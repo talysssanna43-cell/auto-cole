@@ -110,7 +110,13 @@
                 documents
             }
         };
-        const order = await call('paypal-create-order', prepared);
+        let order;
+        try { order = await call('paypal-create-order', prepared); }
+        catch (error) {
+            message(error.message, 'error');
+            if (error.code === 'REGISTRATION_ALREADY_STARTED') window.appendRegistrationRecoveryLink?.(feedback());
+            throw error;
+        }
         if (window.handleRegistrationEmailResponse(order)) { prepared = null; return; }
         const paypal = await loadSdk();
         if (!paypal.FUNDING?.PAYLATER) throw new Error('Le paiement en plusieurs fois PayPal n’est pas proposé pour cet achat.');

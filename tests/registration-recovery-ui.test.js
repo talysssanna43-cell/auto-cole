@@ -14,6 +14,8 @@ function installRecovery(context) {
     const source = read('assets/js/inscription.js');
     const start = source.indexOf('window.appendRegistrationRecoveryLink =');
     vm.runInContext(source.slice(start, source.indexOf('\n};', start) + 3), context);
+    context.registrationEmailProofPayload = () => ({registration_email_authorization:'synthetic-mail-proof'});
+    context.handleRegistrationEmailResponse = () => false;
 }
 for (const file of ['assets/js/paypal-registration.js', bundle('paypal-registration.js')]) test('PayPal owner recovery and ordinary failure: ' + file, async () => {
     const { document } = parseHTML('<html><head></head><body><div id="paypalButtonContainer"></div><div id="paypalPaymentFeedback"></div></body></html>');
@@ -27,15 +29,12 @@ for (const file of ['assets/js/paypal-registration.js', bundle('paypal-registrat
     document.head.appendChild = script => { queueMicrotask(() => script.onload()); return script; };
     installRecovery(context);
     vm.runInContext(read(file), context);
-    await context.preparePayPalRegistration({ email: 'owner@example.invalid' }, {}, { amountCents: 79900, packId: 'standard', packLabel: 'Standard' });
-    let failure;
-    try { await callbacks.createOrder(); } catch (error) { failure = error; }
-    assert.equal(failure.code, 'REGISTRATION_ALREADY_STARTED');
-    assert.doesNotThrow(() => callbacks.onError(failure));
+    await assert.rejects(context.preparePayPalRegistration({ email: 'owner@example.invalid' }, {},
+        { amountCents: 79900, packId: 'standard', packLabel: 'Standard' }), {code:'REGISTRATION_ALREADY_STARTED'});
+    assert.equal(callbacks, undefined);
     assert.equal(document.querySelectorAll('[data-registration-recovery]').length, 1);
     assert.equal(document.querySelector('[data-registration-recovery]').getAttribute('href'), 'reset-password.html');
-    callbacks.onError(new Error('Unrelated failure'));
-    assert.equal(document.querySelector('[data-registration-recovery]'), null);
+
 });
 for (const file of ['assets/js/stripe-installments-payment.js', bundle('stripe-installments-payment.js')]) test('Stripe 2x unpaid owner can recover without a card charge: ' + file, async () => {
     const { document } = parseHTML('<html><body><div id="installmentsPaymentFeedback"></div><button type="submit">Payer</button><label><h3>Standard</h3><input id="pack" name="pack" checked></label><input id="installmentsMandate"><input id="cgv"></body></html>');

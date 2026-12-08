@@ -79,6 +79,7 @@ function endpoint(name, enabled = true, { now, role = 'admin' } = {}) {
             }, assertSessionActive: async () => {}
         };
         // These business scenarios submit an already verified email. No production bypass is introduced.
+        if (key === './_lib/paid-registration-email') return { verifyPaidRegistrationEmail: async () => ({verifiedAt:'2030-10-20T10:00:00Z',authorization:'synthetic-mail-proof'}) };
         if (key === './_lib/registration-email-verification') return { verifyRegistrationEmail: async () => null };
         if (key === './_lib/rate-limit') return { consumeRateLimit: () => ({ allowed: true }) };
         if (key === './_lib/checkout-rate-limit') return { checkoutRateLimit: async () => null };

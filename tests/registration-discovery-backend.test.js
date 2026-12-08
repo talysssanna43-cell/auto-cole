@@ -90,6 +90,7 @@ function endpoint(name, options = {}) {
             verifySession: () => ({ email: 'admin@example.test' }), assertSessionActive: async () => {}
         };
         // These business scenarios submit an already verified email. The proof boundary has dedicated end-to-end tests.
+        if (id === './_lib/paid-registration-email') return { verifyPaidRegistrationEmail: async () => ({verifiedAt:'2030-10-20T10:00:00Z',authorization:'synthetic-mail-proof'}) };
         if (id === './_lib/registration-email-verification') return { verifyRegistrationEmail: async () => null };
         if (id === './_lib/rate-limit') return { consumeRateLimit: () => ({ allowed: true }) };
         if (id === './_lib/decision-email') return { sendDecisionEmail: async () => false };
