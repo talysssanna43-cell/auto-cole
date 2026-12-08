@@ -1,0 +1,48 @@
+name: Verify remaining security fixes
+on:
+  push:
+    branches: [security/daybreak-17-2026-12-08]
+    paths:
+      - '.github/workflows/security-open-findings.yml'
+      - 'netlify/functions/**'
+      - 'assets/js/inscription.js'
+      - 'assets/js/reset-password.js'
+      - 'supabase/migrations/**'
+      - 'tests/security-open-audit*'
+      - 'tests/helpers/postgres-ci.mjs'
+permissions:
+  contents: read
+jobs:
+  isolated-security-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    services:
+      postgres:
+        image: postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: codex-ci-synthetic
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      NODE_ENV: test
+      PGHOST: 127.0.0.1
+      PGPORT: '55432'
+      SECURITY_PG_HARNESS: ${{ github.workspace }}/tests/helpers/postgres-ci.mjs
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - name: Install locked application dependencies
+        run: npm ci --ignore-scripts
+      - name: Install the pinned isolated PostgreSQL test driver
+        run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
+      - name: Test attack boundaries, ordinary flows and concurrent writes
+        run: node --test tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js
