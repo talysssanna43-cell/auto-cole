@@ -1,3 +1,4 @@
+import { authorizeEmailService } from '../_shared/email-service-auth.ts'
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')
@@ -8,6 +9,9 @@ const corsHeaders = {
 }
 
 serve(async (req) => {
+  const denied = await authorizeEmailService(req, Deno.env.get('EMAIL_SERVICE_TOKEN'))
+  if (denied) return denied
+
   // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })

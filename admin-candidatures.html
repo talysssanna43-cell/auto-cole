@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <meta name="robots" content="noindex, nofollow">
     <title>Gestion des Candidatures - Admin</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         * {
@@ -185,6 +187,14 @@
             padding: 24px;
             border: 1px solid rgba(0,0,0,0.06);
         }
+        .candidate-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 12px; margin-bottom: 24px; }
+        .candidate-filters label { display: grid; gap: 6px; font-size: 14px; font-weight: 600; }
+        .candidate-filters select { width: 100%; min-height: 44px; padding: 10px; border: 1px solid #d2d2d7; border-radius: 10px; background: white; font: inherit; }
+        .candidate-profile { display: grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr)); gap: 10px; margin-bottom: 18px; }
+        .candidate-profile p { display: grid; gap: 3px; font-size: 14px; overflow-wrap: anywhere; }
+        .candidate-profile strong { color: #6e6e73; font-size: 12px; }
+        .candidate-profile a { display: inline-flex; align-items: center; min-height: 48px; color: #f00078; font-weight: 700; overflow-wrap: anywhere; }
+        .candidate-receipt { margin: 12px 0; color: #6e6e73; font-size: 13px; }
 
         .candidature-header {
             display: flex;
@@ -307,6 +317,13 @@
             color: white;
         }
 
+        .candidate-documents { display: flex; flex-wrap: wrap; gap: 12px; }
+        .btn-seen { background: #f00078; color: #fff; }
+        .btn-seen.is-seen { background: #168340; opacity: 1; cursor: default; }
+        .btn-seen:disabled:not(.is-seen) { opacity: .65; cursor: wait; }
+        .candidature-state { display: inline-block; margin-top: 10px; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; background: #f00078; color: #fff; }
+        .candidature-state.is-seen { background: #168340; }
+
         .btn-secondary {
             background: #f5f5f7;
             color: #1d1d1f;
@@ -339,8 +356,14 @@
             margin-top: 16px;
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-c5cacc649ce8.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -355,6 +378,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -377,235 +401,33 @@
 
         <div class="stats-grid">
             <div class="stat-card">
-                <h3>Total</h3>
+                <h3 id="candidaturesCountLabel">Total</h3>
                 <div class="stat-value" id="totalCandidatures">0</div>
             </div>
         </div>
 
-        <div class="candidatures-list" id="candidaturesList">
+        <div class="candidate-filters" aria-label="Filtrer les candidatures">
+            <label>Poste<select id="candidatePoste"><option value="">Tous les postes</option><option value="Moniteur">Moniteur</option><option value="Accueil">Accueil / Secrétariat</option><option value="Administratif">Administratif</option><option value="Alternance">Alternance / Stage</option><option value="Communication et réseaux">Communication et réseaux</option><option value="Autre">Autre</option></select></label>
+            <label>Travail souhaité<select id="candidateWorkload"><option value="">Tous</option><option value="full_time">Plein temps</option><option value="half_time">Mi-temps</option></select></label>
+            <label>Horaires<select id="candidatePeriod"><option value="">Tous</option><option value="morning">Matin</option><option value="afternoon">Après-midi</option><option value="evening">Soir</option></select></label>
+            <label>Les samedis<select id="candidateSaturday"><option value="">Tous</option><option value="yes">Oui</option><option value="no">Non</option></select></label>
+        </div>
+        <div class="candidatures-list" id="candidaturesList" aria-live="polite">
             <div class="loading">
                 <p>Chargement des candidatures...</p>
             </div>
         </div>
     </div>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
-    <script>
-        let loadedCandidatures = [];
-
-        function escapeHtml(value) {
-            return String(value || '').replace(/[&<>"']/g, (character) => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            })[character]);
-        }
-
-        function isSafeCandidateDocument(value) {
-            const data = String(value || '');
-            return /^data:(application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|rtf)|text\/rtf|image\/(png|jpe?g|webp));base64,/i.test(data)
-                && data.length <= 2100000;
-        }
-
-        async function loadCandidatures() {
-            try {
-                console.log('Chargement des candidatures...');
-                console.log('URL Supabase:', window.supabaseClient?.supabaseUrl);
-                
-                // Vérifier d'abord si l'utilisateur est authentifié
-                const { data: { user } } = await window.supabaseClient.auth.getUser();
-                console.log('Utilisateur authentifié:', user);
-                
-                if (!user) {
-                    console.warn('Utilisateur non authentifié, tentative de lecture publique...');
-                }
-                
-                // Sélectionner toutes les colonnes y compris l'id pour pouvoir supprimer
-                const { data: candidatures, error } = await window.supabaseClient
-                    .from('candidatures')
-                    .select('created_at, prenom, nom, email, telephone, poste, disponibilites, message, cv_url, lettre_url, status');
-                
-                console.log('Réponse Supabase:', { candidatures, error });
-                
-                if (error) {
-                    console.error('Erreur Supabase:', error);
-                    throw new Error(`Erreur Supabase: ${error.message} (Code: ${error.code})`);
-                }
-                
-                console.log('Nombre de candidatures:', candidatures ? candidatures.length : 0);
-                console.log('Première candidature:', candidatures?.[0]);
-
-                // Update stats
-                loadedCandidatures = Array.isArray(candidatures) ? candidatures : [];
-                document.getElementById('totalCandidatures').textContent = loadedCandidatures.length;
-
-                // Display candidatures
-                const container = document.getElementById('candidaturesList');
-                
-                if (loadedCandidatures.length === 0) {
-                    container.innerHTML = `
-                        <div class="empty-state">
-                            <i class="fas fa-inbox"></i>
-                            <p>Aucune candidature pour le moment</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                container.innerHTML = loadedCandidatures.map((candidature, index) => {
-                    const date = new Date(candidature.created_at);
-                    const dateStr = date.toLocaleDateString('fr-FR', {
-                        day: '2-digit',
-                        month: 'long',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    });
-
-                    return `
-                        <div class="candidature-card">
-                            <div class="candidature-header">
-                                <button class="btn-delete" data-index="${index}" title="Supprimer cette candidature">
-                                    <i class="fas fa-times"></i>
-                                </button>
-                                <div class="candidature-info">
-                                    <h3>${escapeHtml(candidature.prenom)} ${escapeHtml(candidature.nom)}</h3>
-                                    <p><i class="far fa-clock"></i> ${dateStr}</p>
-                                </div>
-                            </div>
-
-                            <div class="candidature-details">
-                                <div class="detail-item">
-                                    <i class="fas fa-envelope"></i>
-                                    <span>${escapeHtml(candidature.email)}</span>
-                                </div>
-                                <div class="detail-item">
-                                    <i class="fas fa-phone"></i>
-                                    <span>${escapeHtml(candidature.telephone)}</span>
-                                </div>
-                                <div class="detail-item">
-                                    <i class="fas fa-calendar"></i>
-                                    <span>${candidature.disponibilites || 'Non renseignées'}</span>
-                                </div>
-                            </div>
-
-                            ${candidature.message ? `
-                                <div class="candidature-message">
-                                    <strong>MESSAGE</strong>
-                                    <p>${escapeHtml(candidature.message)}</p>
-                                </div>
-                            ` : ''}
-
-                            <div class="candidature-actions">
-                                ${isSafeCandidateDocument(candidature.cv_url) ? `
-                                    <button class="btn btn-download" data-index="${index}" data-document="cv">
-                                        <i class="fas fa-download"></i>
-                                        Télécharger CV
-                                    </button>
-                                ` : '<span style="color: #6c757d;">Pas de CV</span>'}
-                                
-                                ${isSafeCandidateDocument(candidature.lettre_url) ? `
-                                    <button class="btn btn-download" data-index="${index}" data-document="lettre">
-                                        <i class="fas fa-download"></i>
-                                        Télécharger Lettre
-                                    </button>
-                                ` : '<span style="color: #6c757d;">Pas de lettre</span>'}
-                            </div>
-                        </div>
-                    `;
-                }).join('');
-
-                container.querySelectorAll('.btn-delete').forEach((button) => {
-                    button.addEventListener('click', () => deleteCandidatureByIndex(Number(button.dataset.index)));
-                });
-                container.querySelectorAll('.btn-download').forEach((button) => {
-                    button.addEventListener('click', () => {
-                        const candidature = loadedCandidatures[Number(button.dataset.index)];
-                        const isCv = button.dataset.document === 'cv';
-                        const documentData = isCv ? candidature?.cv_url : candidature?.lettre_url;
-                        if (!isSafeCandidateDocument(documentData)) return;
-                        downloadFile(documentData, isCv ? 'CV-candidature' : 'Lettre-de-motivation');
-                    });
-                });
-
-            } catch (err) {
-                console.error('Erreur complète:', err);
-                console.error('Message:', err.message);
-                console.error('Stack:', err.stack);
-                document.getElementById('candidaturesList').innerHTML = `
-                    <div class="empty-state">
-                        <i class="fas fa-exclamation-triangle"></i>
-                        <p>Erreur lors du chargement</p>
-                        <p style="font-size: 0.9rem; margin-top: 1rem; color: #dc3545;">${escapeHtml(err.message)}</p>
-                    </div>
-                `;
-            }
-        }
-
-        function downloadFile(base64Data, filename) {
-            try {
-                if (!isSafeCandidateDocument(base64Data)) throw new Error('Fichier invalide');
-                // Create a link and trigger download
-                const link = document.createElement('a');
-                link.href = base64Data;
-                link.download = filename;
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-            } catch (err) {
-                console.error('Erreur téléchargement:', err);
-                alert('Erreur lors du téléchargement du fichier');
-            }
-        }
-
-        function deleteCandidatureByIndex(index) {
-            const candidature = loadedCandidatures[index];
-            if (!candidature) return;
-            return deleteCandidature(
-                candidature.email,
-                candidature.created_at,
-                candidature.prenom,
-                candidature.nom
-            );
-        }
-
-        async function deleteCandidature(email, createdAt, prenom, nom) {
-            if (!confirm(`ï¿½Stes-vous sûr de vouloir supprimer la candidature de ${prenom} ${nom} ?`)) {
-                return;
-            }
-
-            console.log('Tentative de suppression:', { email, createdAt, prenom, nom });
-
-            try {
-                const { data, error } = await window.supabaseClient
-                    .from('candidatures')
-                    .delete()
-                    .eq('email', email)
-                    .eq('created_at', createdAt);
-
-                console.log('Résultat suppression:', { data, error });
-
-                if (error) {
-                    console.error('Erreur suppression complète:', error);
-                    alert(`Erreur lors de la suppression: ${error.message}\n\nVérifie les permissions RLS dans Supabase (politique DELETE pour authenticated)`);
-                    return;
-                }
-
-                console.log('Suppression réussie, rechargement...');
-                // Recharger les candidatures
-                await loadCandidatures();
-            } catch (err) {
-                console.error('Erreur exception:', err);
-                alert('Erreur lors de la suppression: ' + err.message);
-            }
-        }
-
-        // Load candidatures on page load
-        document.addEventListener('DOMContentLoaded', loadCandidatures);
-    </script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/recruitment-details.js?v=20261028-communication2" defer></script>
+    <script src="assets/js/admin-candidatures.js?v=20261028-communication" defer></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>
 

@@ -1,0 +1,159 @@
+/* One app layout for every student section. This layer changes presentation only. */
+body.student-journey-app { --app-ink:#191919; --app-muted:#666; --app-line:#e5e5e5; --app-radius:18px; }
+body.student-journey-app .sj-panel { min-width:0; }
+body.student-journey-app #journeyTab > .sj-back-link { display:none; }
+body.student-journey-app .sj-panel > .sj-heading,
+body.student-journey-app #studentProfilePanel > .sj-heading { margin-bottom:26px; gap:16px; }
+body.student-journey-app :is(.sj-heading,.sp-code-simple .sj-heading) h1 { margin:0 0 8px; color:#191919; font-size:clamp(28px,3vw,38px); line-height:1.2; font-weight:700; }
+body.student-journey-app :is(.sj-heading,.sp-code-simple .sj-heading) p { color:#666; font-size:15px; line-height:1.6; }
+body.student-journey-app .sj-heading .sj-eyebrow { display:none; }
+/* Frequent access to conversations stays visible, with the same brand action in every state. */
+body.student-journey-app .sj-message-shortcut { display:none; }
+body.student-journey-app .sj-sidebar .sj-nav-item[data-sj-target="messages"],
+body.student-journey-app .sj-more-grid button[data-sj-target="messages"],
+body.student-journey-app .sj-message-shortcut {
+    min-height:50px; border:2px solid #f00078; border-radius:999px; background:#f00078 !important;
+    color:#fff !important; font-weight:700; box-shadow:0 4px 12px #1111110d;
+}
+body.student-journey-app :is(.sj-sidebar,.sj-more-grid) [data-sj-target="messages"] .student-line-icon,
+body.student-journey-app .sj-message-shortcut .student-line-icon { color:#fff !important; }
+body.student-journey-app .sj-sidebar .sj-nav-item[data-sj-target="messages"] { margin:8px 0 12px; }
+body.student-journey-app :is(.sj-sidebar,.sj-more-grid) [data-sj-target="messages"]:hover,
+body.student-journey-app .sj-message-shortcut:hover { background:#f00078 !important; border-color:#f00078; }
+@media(max-width:900px) {
+    body.student-journey-app .sj-app-header { grid-template-columns:minmax(0,1fr) auto auto; gap:6px; padding-inline:12px; }
+    body.student-journey-app .sj-message-shortcut { display:inline-flex; align-items:center; justify-content:center; gap:6px; padding:10px 12px; font-size:14px; }
+    body.student-journey-app .sj-message-shortcut .student-line-icon { width:19px; height:19px; }
+}
+body.student-journey-app :is(.sj-grid,.sp-stack,.sp-list,.sj-document-list) { gap:18px; }
+body.student-journey-app .sj-panel > section,
+body.student-journey-app .sp-stack > section { padding-block:0; }
+
+/* White, rounded surfaces, with no heavy decorative banners. */
+body.student-journey-app :is(.sj-card,.sp-card,.sp-list-item,.sp-contract-card,.sp-contract-empty,.sj-document,.sj-report,.sp-buy-summary,.profile-section,.pack-change-box,.student-documents-box,.dl-trip) {
+    min-width:0; padding:22px; border:1px solid #e5e5e5; border-radius:18px; background:#fff; color:#191919; box-shadow:0 4px 18px #11111103;
+}
+body.student-journey-app :is(.sp-ticket-item,.sp-code-history,.sp-code-metrics article,.profile-info-card) { border-color:#e5e5e5; border-radius:16px; background:#fff; }
+body.student-journey-app :is(.sp-card-header,.sj-card > header) { align-items:flex-start; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
+body.student-journey-app :is(.sp-card,.sj-card,.profile-section,.pack-change-box,.sp-list-item) :is(h2,h3) { color:#191919; font-size:20px; font-weight:700; line-height:1.35; }
+body.student-journey-app :is(.sp-card,.sj-card,.profile-section,.pack-change-box,.sp-contract-empty) > p,
+body.student-journey-app :is(.sp-card-header,.sj-card > header) p { color:#666; font-size:14px; line-height:1.65; }
+body.student-journey-app :is(.sp-contract-meta,.sp-purchase-meta,.sp-ticket-head small) { color:#666; font-size:13px; line-height:1.6; gap:8px 16px; overflow-wrap:anywhere; }
+body.student-journey-app :is(.sp-list-item strong,.profile-info-card strong) { color:#191919; font-size:16px; line-height:1.5; overflow-wrap:anywhere; }
+body.student-journey-app :is(.sp-status,.sj-level,.sj-doc-status) { padding:7px 11px; border-radius:999px; background:#f2f2f2; color:#555; font-size:13px; font-weight:400; line-height:1.4; }
+body.student-journey-app .sp-empty { min-height:120px; padding:28px 22px; border:1px solid #e5e5e5; border-radius:18px; background:#fff; color:#666; font-size:15px; line-height:1.65; }
+body.student-journey-app .sp-empty > i { color:#f00078; }
+body.student-journey-app :is(.sp-notice,.sj-authority-notice) { padding:16px 18px; border:1px solid #e5e5e5; border-left:3px solid #f00078; border-radius:12px; background:#fff; color:#555; font-size:14px; line-height:1.65; }
+body.student-journey-app .sj-authority-notice :is(strong,p) { color:#555; font-size:14px; }
+
+.sj-document-identity { margin-bottom:18px; }
+.sj-document-identity dl { display:flex; flex-wrap:wrap; gap:8px 18px; margin:16px 0 0; font-size:15px; }
+.sj-document-identity dt { color:#666; }
+.sj-document-identity dd { margin:0; font-weight:700; overflow-wrap:anywhere; }
+
+/* Buttons and fields follow the booking screen's dimensions. */
+body.student-journey-app :is(.sp-button,.sj-primary-button,.sj-secondary-button,.pack-change-submit,.dl-action) { min-height:48px; padding:12px 20px; font-size:14px; line-height:1.4; font-weight:700; border-radius:999px; }
+body.student-journey-app .sp-form { gap:20px; }
+body.student-journey-app :is(.sp-field,.sp-field label,.sp-contract-confirm,.sp-consent,.sp-scope-field label,.pack-change-form label) { color:#333; font-size:14px; line-height:1.6; }
+body.student-journey-app :is(.sp-field,.pack-change-form) :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea),
+body.student-journey-app :is(.sp-copy-row,.sp-stepper) input { min-height:50px; padding:12px 14px; border:1px solid #d7d7d7; border-radius:12px; background:#fff; color:#191919; font-size:16px; }
+body.student-journey-app .pack-change-form :is(label,select,input) { min-width:0; max-width:100%; width:100%; }
+body.student-journey-app :is(.sp-contract-signatory,.sp-scope-field) { padding:18px; border-color:#e1e1e1; border-radius:14px; }
+body.student-journey-app :is(.sp-contract-signatory,.sp-scope-field) legend { padding-inline:8px; color:#191919; font-size:15px; }
+body.student-journey-app :is(.sp-contract-intro,.sp-contract-signatory p) { color:#666; font-size:14px; line-height:1.65; }
+body.student-journey-app :is(.sp-contract-confirm,.sp-consent,.sp-scope-field label) { min-height:48px; align-items:center; }
+body.student-journey-app :is(.sp-contract-confirm,.sp-consent,.sp-scope-field) input[type="checkbox"] { flex:0 0 20px; width:20px; height:20px; accent-color:#f00078; }
+body.student-journey-app .sp-feedback { font-size:14px; line-height:1.6; overflow-wrap:anywhere; }
+body.student-journey-app :is(.sp-contract-icon,.sp-contract-illustration) { border-radius:14px; background:#f3f3f3; border-color:#e5e5e5; color:#f00078; }
+body.student-journey-app .sp-contract-empty { grid-template-columns:72px minmax(0,1fr); gap:22px; }
+body.student-journey-app .sp-contract-illustration { width:72px; height:88px; font-size:30px; }
+
+/* Home, dossier and exam retain the same light visual hierarchy as Conduite. */
+body.student-journey-app :is(.sj-next-action,.sj-availability-tip,.sj-home-next,.sj-home-summary,.sj-exam-next,.sj-document-summary) { padding:22px; border:1px solid #e5e5e5; border-radius:18px; background:#fff; color:#191919; box-shadow:none; }
+body.student-journey-app .sj-next-action :is(h2,strong),
+body.student-journey-app .sj-exam-next h2 { color:#191919; font-size:21px; }
+body.student-journey-app :is(.sj-next-action,.sj-exam-next,.sj-document-summary) > p,
+body.student-journey-app .sj-next-action p,
+body.student-journey-app .sj-exam-next li { color:#666; font-size:14px; line-height:1.6; }
+body.student-journey-app .sj-next-action > div > span { color:#f00078; font-size:13px; }
+body.student-journey-app .sj-next-action .sj-primary-button { color:#fff; }
+body.student-journey-app .sj-availability-tip :is(h2,p,small) { color:#555; }
+body.student-journey-app .sj-availability-tip h2 { font-size:18px; }
+body.student-journey-app .sj-availability-tip > i { background:#f3f3f3; border:0; color:#f00078; }
+body.student-journey-app .sj-availability-tip button { border:1px solid #e1e1e1; background:#fff; color:#f00078; }
+body.student-journey-app .sj-document-summary strong { color:#f00078; font-size:28px; }
+body.student-journey-app .sj-document-summary .sj-progress { background:#eee; }
+body.student-journey-app .sj-document :is(h2,strong) { font-size:16px; }
+body.student-journey-app .sj-document p { font-size:14px; line-height:1.6; }
+body.student-journey-app .sj-document.attention { border-color:#e2e2e2; background:#fff; }
+body.student-journey-app .sj-check { gap:14px; padding-block:18px; }
+body.student-journey-app .sj-check strong { font-size:16px; }
+body.student-journey-app .sj-check p { font-size:14px; }
+body.student-journey-app .sj-check > span { width:34px; height:34px; background:#f1f1f1; color:#f00078; }
+body.student-journey-app .sj-exam-next li span { border-color:#ddd; color:#f00078; }
+
+/* Profiles, payments, messages and availability use the same component sizes. */
+body.student-journey-app .profile-section > p,
+body.student-journey-app .pack-change-box > p { font-size:14px; color:#666; }
+body.student-journey-app .profile-info-card { min-width:0; padding:16px; border:1px solid #e5e5e5; background:#f7f7f7; }
+body.student-journey-app .profile-info-card > span { color:#666; font-size:13px; }
+body.student-journey-app .pack-change-summary { padding:16px; background:#f5f5f5; border-radius:14px; }
+body.student-journey-app .pack-change-feedback { font-size:14px !important; }
+body.student-journey-app .student-document-row { min-width:0; padding:18px; border-color:#e5e5e5; border-radius:14px; background:#fff; }
+body.student-journey-app .student-document-row small { font-size:14px; line-height:1.6; }
+body.student-journey-app :is(.student-document-upload,.student-document-remove,.student-document-send) { min-height:48px; font-size:14px; }
+body.student-journey-app .sp-ticket-head h2 { font-size:18px; }
+body.student-journey-app .sp-ticket-head > div > span,
+body.student-journey-app .sp-ticket-request > strong { font-size:12px; font-weight:400; }
+body.student-journey-app :is(.sp-ticket-request,.sp-ticket-response) p { font-size:14px; line-height:1.65; }
+body.student-journey-app .sp-ticket-response small,
+body.student-journey-app .sp-ticket-waiting { font-size:13px; }
+body.student-journey-app .sp-availability-panel { border-radius:18px !important; border-color:#e5e5e5 !important; }
+body.student-journey-app .sp-availability-panel :is(.day-availability,.sp-popup-day,.wa-day) { border-radius:12px; background:#f6f6f6; }
+body.student-journey-app .sp-availability-panel .day-availability > label { font-size:14px !important; }
+body.student-journey-app .sp-availability-panel #saveAvailability { min-height:48px; font-size:14px !important; }
+body.student-journey-app .sp-availability-panel :is(.time-slots label,#availabilityFeedback) { font-size:14px !important; }
+body.student-journey-app .sp-referral-share { gap:22px; }
+body.student-journey-app .sp-copy-row { min-width:0; }
+body.student-journey-app .sp-copy-row input { min-width:0; width:100%; }
+body.student-journey-app .sp-metrics article { padding:20px; border-radius:16px; background:#fff; }
+body.student-journey-app .sp-metrics span { font-size:14px; }
+body.student-journey-app .sp-stepper button { min-width:48px; min-height:50px; font-size:18px; }
+body.student-journey-app .driving-journal { padding:0; background:transparent; }
+body.student-journey-app .driving-journal h1 { font-size:clamp(28px,3vw,38px); }
+body.student-journey-app :is(.dl-entry,.dl-history) { padding:22px; margin-top:20px; border:1px solid #e5e5e5; border-radius:18px; background:#fff; }
+
+/* Linked learning pages share the app's light surfaces and spacing. */
+body[data-student-space] :is(.cb-card,.cb-panel,.session-card,.book-sidebar,.book-content) { border-color:#e5e5e5; border-radius:18px; box-shadow:none; }
+body[data-student-space] .book-page :is(.competency-hero,.lesson-hero,.lesson-video-message) { background:#fff; color:#191919; border:1px solid #e5e5e5; border-radius:18px; }
+body[data-student-space] .book-page :is(.competency-hero,.lesson-hero) :is(h1,h2,strong) { color:#191919; }
+body[data-student-space] .book-page :is(.competency-hero,.lesson-hero) :is(p,small,span) { color:#666; }
+
+body[data-student-space] .book-page .lesson-hero-meta span { background:#f2f2f2; color:#555; }
+body[data-student-space] .book-page .lesson-video-message small { color:#666; }
+
+/* Never draw a ring or curved underline around the fixed bottom navigation. */
+body.student-journey-app .sj-mobile-nav button,
+body[data-student-space] .student-bottom-links a { border:0 !important; border-radius:0 !important; box-shadow:none !important; }
+body.student-journey-app .sj-mobile-nav button.active,
+body[data-student-space] .student-bottom-links a[aria-current="page"] { background:#fff; color:#f00078; box-shadow:none !important; }
+
+@media(max-width:900px) {
+    body.student-journey-app :is(.sj-grid,.sp-profile-grid) { grid-template-columns:minmax(0,1fr); }
+    body.student-journey-app .sj-panel > .sj-heading { margin-bottom:22px; }
+}
+@media(max-width:700px) {
+    body.student-journey-app :is(.sj-card,.sp-card,.sp-list-item,.sp-contract-card,.sp-contract-empty,.sj-document,.sj-report,.profile-section,.pack-change-box,.student-documents-box,.sj-next-action,.sj-home-next,.sj-home-summary,.sj-exam-next,.sj-document-summary) { padding:18px; }
+    body.student-journey-app .student-document-row { grid-template-columns:minmax(0,1fr); }
+    body.student-journey-app :is(.sp-form-grid,.profile-grid,.pack-change-form,.pack-change-summary,.profile-addons .pack-change-form,.sp-referral-share,.sp-buy-grid) { grid-template-columns:minmax(0,1fr); }
+    body.student-journey-app .sp-actions { gap:10px; }
+    body.student-journey-app .sp-actions > .sp-button { flex:1 1 160px; }
+    body.student-journey-app .sp-contract-empty { grid-template-columns:minmax(0,1fr); }
+    body.student-journey-app .sp-contract-illustration { width:48px; height:58px; font-size:23px; }
+    body.student-journey-app .sp-scope-field { grid-template-columns:1fr !important; }
+    body.student-journey-app .sj-document { grid-template-columns:40px minmax(0,1fr); }
+    body.student-journey-app .sj-document .sj-secondary-button { grid-column:1 / -1; grid-row:auto; }
+    body.student-journey-app .sp-referral-share > img { justify-self:center; max-width:100%; height:auto; }
+    body.student-journey-app .sp-copy-row { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+    body.student-journey-app .sp-amount { font-size:19px; }
+}

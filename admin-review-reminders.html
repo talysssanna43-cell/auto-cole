@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <title>Relances d'avis - Auto-Ecole Breteuil</title>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body { margin: 0; color: #1d1d2b; background: #f5f5f7; font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif; }
+        button, a { font: inherit; }
+        .topbar { position: fixed; inset: 0 0 auto; z-index: 100; min-height: 52px; background: rgba(255,255,255,.96); border-bottom: 1px solid #e9e9ed; }
+        .topbar-inner { max-width: 1440px; min-height: 52px; margin: auto; padding: 0 20px; display: flex; align-items: center; gap: 16px; }
+        .topbar-brand { flex: none; color: #1d1d2b; text-decoration: none; font-weight: 750; white-space: nowrap; }
+        .topbar-tabs { min-width: 0; display: flex; gap: 3px; overflow-x: auto; padding: 3px; border-radius: 9px; background: #f3f3f5; }
+        .topbar-tabs a { flex: none; padding: 6px 10px; border-radius: 6px; color: #555563; text-decoration: none; white-space: nowrap; font-size: .8rem; }
+        .topbar-tabs a.active { color: #1d1d2b; background: #fff; font-weight: 700; }
+        .topbar-right { margin-left: auto; display: flex; gap: 8px; flex: none; }
+        .btn-inscription, .btn-logout { border: 0; border-radius: 8px; padding: 7px 12px; font-size: .82rem; font-weight: 700; white-space: nowrap; text-decoration: none; }
+        .btn-inscription { color: #fff; background: #34a853; }
+        .btn-logout { color: #555563; background: #f3f3f5; cursor: pointer; }
+        .admin-menu-toggle { display: none; flex-direction: column; gap: 4px; padding: 8px; border: 0; background: transparent; }
+        .admin-menu-toggle span { width: 20px; height: 2px; border-radius: 2px; background: #1d1d2b; }
+        main { max-width: 1140px; padding: 86px 20px 60px; margin: auto; }
+        .heading { display: flex; align-items: start; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+        h1 { margin: 0 0 8px; font-size: clamp(1.65rem, 3vw, 2.25rem); line-height: 1.2; }
+        .intro { max-width: 760px; margin: 0; color: #595968; }
+        .back-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 9px 14px; border-radius: 10px; color: #f00078; border: 1px solid #f5f5f7; background: #fff; text-decoration: none; font-weight: 700; }
+        .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 28px 0 16px; }
+        .view-button, .refresh-button, .pager button { min-height: 44px; border-radius: 9px; border: 1px solid #d9d9e1; background: #fff; padding: 9px 16px; color: #252535; cursor: pointer; font-weight: 650; }
+        .view-button[aria-pressed="true"] { border-color: #f00078; background: #f5f5f7; color: #f00078; }
+        .refresh-button { margin-left: auto; }
+        button:disabled { opacity: .55; cursor: wait; }
+        button:focus-visible, a:focus-visible { outline: 3px solid #f00078; outline-offset: 3px; }
+        #feedback { min-height: 1.5em; margin: 0 0 14px; color: #4d4d5c; }
+        #feedback[data-type="error"] { color: #b11724; font-weight: 650; }
+        #feedback[data-type="success"] { color: #196e37; font-weight: 650; }
+        .campaign-list { display: grid; gap: 14px; }
+        .campaign-card { background: #fff; border: 1px solid #e9e9ed; border-radius: 15px; padding: 20px; box-shadow: 0 3px 14px rgba(20,20,40,.04); }
+        .campaign-head { display: flex; align-items: start; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; }
+        .campaign-name { margin: 0; font-size: 1.1rem; overflow-wrap: anywhere; }
+        .campaign-email { color: #555563; overflow-wrap: anywhere; }
+        .campaign-status { display: inline-flex; padding: 4px 9px; border-radius: 999px; background: #f5f5f7; color: #f00078; font-size: .8rem; font-weight: 750; }
+        .campaign-status.closed { background: #f0f1f4; color: #555563; }
+        .campaign-status.warning { background: #fff1d6; color: #805000; }
+        .campaign-meta { display: flex; gap: 8px 24px; flex-wrap: wrap; margin: 13px 0 0; color: #555563; font-size: .92rem; }
+        .campaign-meta strong { color: #252535; }
+        .campaign-warning { margin: 13px 0 0; color: #805000; font-weight: 650; }
+        .campaign-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+        .campaign-actions button { min-height: 44px; border: 1px solid #f00078; border-radius: 9px; padding: 9px 13px; color: #f00078; background: #fff; cursor: pointer; font-weight: 700; }
+        .campaign-actions button:first-child { color: #fff; background: #f00078; }
+        .campaign-actions button:last-child { border-color: #d9d9e1; color: #555563; }
+        .empty { padding: 40px 20px; border: 1px dashed #d9d9e1; border-radius: 14px; background: #fff; text-align: center; color: #555563; }
+        .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 18px; }
+        @media (max-width: 600px) {
+            .topbar, .topbar-inner { min-height: 62px; }
+            .topbar-inner { padding: 0 12px; }
+            .admin-menu-toggle { display: flex; }
+            .btn-inscription { display: none !important; }
+            main { padding-top: 86px; }
+        }
+        @media (max-width: 580px) {
+            main { padding: 78px 14px 40px; }
+            .toolbar { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); }
+            .view-button { padding-inline: 5px; font-size: .85rem; }
+            .refresh-button { margin-left: 0; grid-column: 1 / -1; }
+            .campaign-card { padding: 16px; }
+            .campaign-actions { display: grid; }
+        }
+    </style>
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-623291e6eb12.css">
+</head>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
+    <nav class="topbar" aria-label="Administration">
+        <div class="topbar-inner">
+            <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
+            <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Ouvrir le menu admin"><span></span><span></span><span></span></button>
+            <div class="topbar-tabs" id="adminTabs">
+                <a href="admin-planning.html">Planning</a>
+                <a href="admin-candidatures.html">Candidatures</a>
+                <a href="admin-analytics.html">Analytics</a>
+                <a href="admin-comptabilite.html">Comptabilité</a>
+                <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
+                <a href="admin-support.html">Support</a>
+                <a href="admin-contact.html">Contact</a>
+                <a href="admin-code-rousseau.html">Code Rousseau</a>
+                <a href="admin-reviews.html" class="active">Avis</a>
+            </div>
+            <div class="topbar-right">
+                <a href="inscription.html?admin=true" class="btn-inscription">Nouvelle inscription</a>
+                <button class="btn-logout" id="logoutBtn" type="button">Quitter</button>
+            </div>
+        </div>
+    </nav>
+    <main class="aa-main">
+        <div class="heading">
+            <div>
+                <h1>Relances d’avis</h1>
+                <p class="intro">Suivi des anciens élèves invités à donner un avis sur Google ou VroomVroom. Si un élève répond par e-mail, signale sa réponse ici pour arrêter ses relances. La file « À vérifier » regroupe les envois dont le résultat est incertain.</p>
+            </div>
+        </div>
+        <nav class="aa-review-tabs" aria-label="Rubriques des avis"><a href="admin-reviews.html">Avis</a><a href="admin-review-reminders.html" aria-current="page">Relances d’avis</a></nav>
+        <div class="toolbar" role="group" aria-label="Filtrer les invitations">
+            <button class="view-button" type="button" data-view="active" aria-pressed="true">À relancer</button>
+            <button class="view-button" type="button" data-view="review" aria-pressed="false">À vérifier</button>
+            <button class="view-button" type="button" data-view="history" aria-pressed="false">Historique</button>
+            <button class="refresh-button" id="refreshButton" type="button">Actualiser</button>
+        </div>
+        <p id="feedback" role="status" aria-live="polite"></p>
+        <div id="campaignList" class="campaign-list" aria-live="polite"></div>
+        <div class="pager">
+            <button id="previousButton" type="button" hidden>Page précédente</button>
+            <button id="nextButton" type="button" hidden>Voir la suite</button>
+        </div>
+    </main>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/admin-review-reminders.js?v=1"></script>
+    <script src="assets/js/admin-mobile-menu.js?v=3"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
+</body>
+</html>

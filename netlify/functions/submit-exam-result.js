@@ -1,5 +1,6 @@
-const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
-const { resultReceivedHtml, sendResendEmail } = require('./_lib/exam-email');
+const { assertSessionActive, getBearerToken, getEnv, getSupabaseAdmin, verifySession } = require('./_lib/auth');
+const { resultReceivedHtml, reviewTokenForResult, sendResendEmail } = require('./_lib/exam-email');
+const { requestInsuranceInvitation } = require('./_lib/auto-insurance-consent');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 const { consumeRateLimit } = require('./_lib/rate-limit');
 
@@ -50,7 +51,7 @@ exports.handler = async (event) => {
 
         const body = parseJsonBody(event);
         if (!body) return response(400, { ok: false, error: 'INVALID_BODY' });
-        const rate = consumeRateLimit(event, {
+        const rate = await consumeRateLimit(event, {
             scope: 'exam-result',
             identifier: session.email,
             limit: 2,
@@ -72,33 +73,29 @@ exports.handler = async (event) => {
             return response(400, { ok: false, error: 'INVALID_EXAM_RESULT' });
         }
 
-        const [{ data: student, error: studentError }, { data: reservations, error: reservationsError }] = await Promise.all([
-            supabase.from('users').select('prenom,nom').ilike('email', session.email).maybeSingle(),
-            supabase.from('reservations')
-                .select('status,slots(instructor,end_at)')
-                .ilike('email', session.email)
-                .in('status', ['upcoming', 'done', 'completed'])
-        ]);
+        const { data: student, error: studentError } = await supabase.from('users')
+            .select('prenom,nom').ilike('email', session.email.replace(/[\\%_]/g, '\\$&')).maybeSingle();
         if (studentError) throw studentError;
+        // A course history cannot establish that an examination took place.
+        let examQuery = supabase.from('driving_exam_dates').select('id,instructor,exam_date')
+            .ilike('student_email', session.email.replace(/[\\%_]/g, '\\$&')).eq('exam_date', examDate);
+        if (examDateId) examQuery = examQuery.eq('id', examDateId);
+        const { data: scheduledExam, error: scheduledExamError } = await examQuery.maybeSingle();
+        if (scheduledExamError) throw scheduledExamError;
+        if (!scheduledExam?.instructor) return response(400, { ok: false, error: 'EXAM_NOT_SCHEDULED' });
+        // Keep the existing 75% teaching attribution rule, after establishing
+        // that this student's dated examination actually exists.
+        const { data: reservations, error: reservationsError } = await supabase.from('reservations')
+            .select('status,slots(instructor,end_at)')
+            .ilike('email', session.email.replace(/[\\%_]/g, '\\$&'))
+            .in('status', ['upcoming', 'done', 'completed']);
         if (reservationsError) throw reservationsError;
-
-        let instructor = mainInstructor(reservations);
-        if (!student || !instructor) {
-            const { data: scheduledExam, error: scheduledExamError } = await supabase
-                .from('driving_exam_dates')
-                .select('id,instructor')
-                .eq('id', examDateId || '00000000-0000-0000-0000-000000000000')
-                .ilike('student_email', session.email)
-                .maybeSingle();
-            if (scheduledExamError) throw scheduledExamError;
-            instructor = scheduledExam?.instructor || null;
-            if (!instructor) return response(400, { ok: false, error: 'INSTRUCTOR_NOT_ELIGIBLE' });
-        }
+        const instructor = mainInstructor(reservations) || scheduledExam.instructor;
 
         const { data: existing, error: existingError } = await supabase
             .from('exam_results')
             .select('id')
-            .ilike('student_email', session.email)
+            .ilike('student_email', session.email.replace(/[\\%_]/g, '\\$&'))
             .eq('exam_date', examDate)
             .maybeSingle();
         if (existingError) throw existingError;
@@ -120,10 +117,15 @@ exports.handler = async (event) => {
             result_pdf: resultPdf || null
         };
 
-        const { error: insertError } = await supabase.from('exam_results').insert(examResultData);
+        const { data: insertedResult, error: insertError } = await supabase.from('exam_results')
+            .insert(examResultData).select('id').single();
         if (insertError) throw insertError;
+        if (result === 'passed') {
+            await require('./_lib/weekly-availability').disablePassedAvailability(supabase, session.email)
+                .catch((error) => console.error('Passed availability cleanup:', error.message));
+        }
 
-        if (examDateId) {
+        if (scheduledExam.id) {
             await supabase
                 .from('driving_exam_dates')
                 .update({
@@ -133,9 +135,21 @@ exports.handler = async (event) => {
                     result_pdf: resultPdf || null,
                     result_submitted_at: new Date().toISOString()
                 })
-                .eq('id', examDateId)
-                .ilike('student_email', session.email);
+                .eq('id', scheduledExam.id)
+                .ilike('student_email', session.email.replace(/[\\%_]/g, '\\$&'));
         }
+
+        let reviewToken = '';
+        if (result === 'passed') {
+            try {
+                reviewToken = await reviewTokenForResult(supabase, insertedResult.id);
+            } catch (error) {
+                console.error('review reminder token unavailable:', error.code || 'LOOKUP_FAILED');
+            }
+        }
+
+        const insuranceRequested = result === 'passed' && body.insurance_email_opt_in === true;
+        const insuranceScheduled = insuranceRequested && await requestInsuranceInvitation(supabase, { p_student_email: session.email });
 
         try {
             await sendResendEmail({
@@ -143,14 +157,18 @@ exports.handler = async (event) => {
                 subject: result === 'passed'
                     ? 'Bravo pour ton permis - Auto-Ecole Breteuil'
                     : 'On continue ensemble - Auto-Ecole Breteuil',
-                html: resultReceivedHtml(examResultData)
+                html: resultReceivedHtml({ ...examResultData, review_token: reviewToken }),
+                replyTo: result === 'passed' ? (getEnv('ADMIN_EMAIL') || 'breteuilautoecole@gmail.com') : '',
+                idempotencyKey: `exam-result-received-${insertedResult.id}`
             });
         } catch (emailError) {
             console.error('exam result received email:', emailError.message);
         }
 
-        return response(200, { ok: true, instructor });
+        return response(200, { ok: true, instructor,
+            ...(insuranceRequested ? { insurance_invitation_scheduled: insuranceScheduled } : {}) });
     } catch (error) {
+        if (error.code === '23505') return response(409, { ok: false, error: 'EXAM_RESULT_ALREADY_SUBMITTED' });
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
         console.error('submit-exam-result:', error.message);
         return response(authErrors.includes(error.message) ? 401 : 500, {

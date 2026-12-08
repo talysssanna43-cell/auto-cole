@@ -1,0 +1,252 @@
+/* Home testimonials, isolated from the formation page and its pricing cards. */
+:where(.eco-page) .eco-reviews {
+    --primary-color: #f00078;
+    --primary-dark: #f00078;
+    --secondary-color: #6b7280;
+    --text-dark: #1a1a2e;
+    --text-light: #6b7280;
+    padding: 4rem 0;
+    background: #fff;
+    color: var(--text-dark);
+    line-height: 1.6;
+}
+
+:where(.eco-page) .eco-reviews :where(h2, p, div, a) {
+    margin: 0;
+    padding: 0;
+}
+
+:where(.eco-page) .eco-reviews > .container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+    gap: 4rem;
+    align-items: start;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-left {
+    min-width: 0;
+    position: sticky;
+    top: 100px;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-title {
+    margin: 0 0 0.5rem;
+    color: var(--text-dark);
+    font-size: clamp(2rem, 5vw, 2.75rem);
+    font-weight: 900;
+    line-height: 1.2;
+}
+
+:where(.eco-page) .eco-reviews .text-highlight {
+    color: #10b981;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-count {
+    margin: 0 0 1.5rem;
+    color: #10b981;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.6;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-rating-block {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+}
+
+:where(.eco-page) .eco-reviews .rating-stars-big {
+    display: flex;
+    gap: 0.15rem;
+    color: #f6b800;
+    font-size: 1.5rem;
+}
+
+:where(.eco-page) .eco-reviews .rating-number {
+    color: var(--text-dark);
+    font-size: 2.5rem;
+    font-weight: 800;
+}
+
+:where(.eco-page) .eco-reviews .rating-label {
+    color: var(--text-light);
+    font-size: 1.1rem;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-source {
+    margin: 0 0 1.5rem;
+    color: var(--text-light);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+:where(.eco-page) .eco-reviews .btn-outline-dark {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.85rem 1.75rem;
+    border: 2px solid #10b981;
+    border-radius: 999px;
+    color: #10b981;
+    font-size: 0.95rem;
+    font-weight: 700;
+    line-height: 1.6;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+:where(.eco-page) .eco-reviews .btn-outline-dark:hover {
+    background: #10b981;
+    color: #fff;
+}
+
+:where(.eco-page) .eco-reviews .google-review-cta {
+    width: fit-content;
+    margin-top: 1rem;
+}
+
+:where(.eco-page) .eco-reviews .testimonials-right {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+:where(.eco-page) .eco-reviews .avis-card {
+    min-width: 0;
+    padding: 1rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 6px -1px rgb(0 0 0 / 10%);
+    transition: box-shadow 0.2s ease;
+}
+
+:where(.eco-page) .eco-reviews .avis-card:hover {
+    box-shadow: 0 8px 25px rgb(0 0 0 / 8%);
+}
+
+:where(.eco-page) .eco-reviews .avis-card-header {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 0.65rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-avatar {
+    display: flex;
+    width: 40px;
+    height: 40px;
+    overflow: hidden;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--primary-color);
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-meta {
+    min-width: 0;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-name {
+    overflow: hidden;
+    color: var(--text-dark);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-date {
+    color: var(--text-light);
+    font-size: 0.72rem;
+    line-height: 1.6;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-stars {
+    display: flex;
+    gap: 0.25rem;
+    color: #f6b800;
+    font-size: 0.7rem;
+    white-space: nowrap;
+}
+
+:where(.eco-page) .eco-reviews .avis-google-mark {
+    margin-left: 0.2rem;
+    color: var(--secondary-color);
+}
+
+:where(.eco-page) .eco-reviews .avis-card-text {
+    margin: 0 0 1rem;
+    color: var(--text-dark);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+:where(.eco-page) .eco-reviews .avis-card-text.is-collapsed {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+}
+
+:where(.eco-page) .eco-reviews .avis-read-more {
+    margin-top: 0.55rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--primary-dark);
+    font: inherit;
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+@media (max-width: 900px) {
+    :where(.eco-page) .eco-reviews .testimonials-layout {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2rem;
+    }
+}
+
+@media (max-width: 768px) {
+    :where(.eco-page) .eco-reviews .testimonials-left {
+        position: relative;
+        top: auto;
+    }
+}
+
+@media (max-width: 600px) {
+    :where(.eco-page) .eco-reviews .testimonials-right {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :where(.eco-page) .eco-reviews :is(.btn-outline-dark, .avis-card) {
+        transition: none;
+    }
+}

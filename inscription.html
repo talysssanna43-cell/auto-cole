@@ -3,37 +3,96 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <title>Inscription - Auto-Ecole Breteuil</title>
     <meta name="description" content="Inscrivez-vous en ligne à l'Auto-Ecole Breteuil à Marseille et transmettez les informations nécessaires à votre dossier de formation.">
     <meta name="robots" content="noindex,nofollow,noarchive">
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="assets/css/forms.css?v=2">
-    <link rel="stylesheet" href="assets/css/file-upload.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/performance/min-a62789455246/style.css" data-minify-source="assets/css/style.css">
+    <link rel="stylesheet" href="/assets/performance/min-f0838c32d52a/forms.css" data-minify-source="assets/css/forms.css?v=20261105-payment">
+    <link rel="stylesheet" href="/assets/performance/min-031bcabc44af/mobile-pack-disclosure.css" data-minify-source="assets/css/mobile-pack-disclosure.css?v=20260924-desktop-compact">
+    <link rel="stylesheet" href="/assets/performance/min-6c3ee7070838/file-upload.css" data-minify-source="assets/css/file-upload.css">
+    <link data-site-icons="fontawesome" rel="stylesheet" href="/assets/performance/public-icons-d27915a5ca21.css">
+    <link rel="stylesheet" href="/assets/performance/min-efcafc0085d5/button-shapes.css" data-minify-source="assets/css/button-shapes.css?v=1">
+    <script data-seasonal-offer-bar src="/assets/performance/min-9d84efb34543/seasonal-offer-bar.js" defer data-minify-source="/assets/js/seasonal-offer-bar.js?v=20261110"></script>
+    <link rel="stylesheet" href="/assets/performance/min-a0477adfe4a6/registration-layout.css" data-minify-source="assets/css/registration-layout.css?v=20261117">
+    <link rel="preload" href="assets/vendor/fonts/lato/lato-400-latin-918b7dc3e2e2.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="assets/vendor/fonts/lato/lato-700-latin-c447dd7677b4.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/assets/performance/min-0f007752c070/eco-tariff-cards.css" data-minify-source="assets/css/eco-tariff-cards.css?v=20261117-inscription">
+    <link rel="stylesheet" href="/assets/performance/min-da9b47b57976/pack-discounts.css" data-minify-source="assets/css/pack-discounts.css?v=20261117-inscription">
+    <link rel="stylesheet" href="/assets/performance/min-07cf95de9a6a/registration-pack-picker.css" data-minify-source="assets/css/registration-pack-picker.css?v=20261117-tariff-cards">
+    <script data-navigation-performance>(function(){function isMobileNavigationDevice() {
+        var userAgentDataMobile = navigator.userAgentData && navigator.userAgentData.mobile;
+        var mobileUserAgent = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+        var iPadDesktopMode = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+        var coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var compactTouchViewport = window.innerWidth <= 1024
+            && navigator.maxTouchPoints > 0
+            && coarsePointer;
+        var compactTouchScreen = window.screen
+            && window.screen.width <= 1024
+            && window.screen.height <= 1366
+            && navigator.maxTouchPoints > 0
+            && coarsePointer;
+        var compactPhoneScreen = window.screen
+            && Math.min(window.screen.width, window.screen.height) <= 560
+            && Math.max(window.screen.width, window.screen.height) <= 1000;
+        return Boolean(
+            userAgentDataMobile
+            || mobileUserAgent
+            || iPadDesktopMode
+            || compactTouchViewport
+            || compactTouchScreen
+            || compactPhoneScreen
+            || window.innerWidth <= 768
+        );
+    }
+document.documentElement.dataset.siteMobileNavigation=String(isMobileNavigationDevice());})();</script>
+    <link data-navigation-performance data-navigation-source="ccc92656bc3e86dd137916521d3ef3e700241c1b99caccdbc06cb2368f4d5d65" rel="stylesheet" href="/assets/performance/navigation-cf56d1c44df2.css">
+    <link data-site-mobile-nav rel="stylesheet" href="/assets/performance/min-120ec58f0318/site-mobile-nav.css" data-minify-source="/assets/css/site-mobile-nav.css?v=20261019b">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-b4756cca3880.css">
 </head>
-<body>
+<body class="registration-page">
     <!-- Navigation -->
-    <nav class="navbar" id="navbar">
+    <nav data-navigation-prepared="true" class="navbar site-unified-navigation" id="navbar">
         <div class="container">
             <div class="nav-wrapper">
+                <a class="registration-login-link" href="connexion.html">Connexion</a>
                 <a href="index.html" class="logo">
-                    <img src="assets/logo.png" alt="Auto-Ecole Breteuil">
+                    <img src="assets/logo.png" alt="Auto-Ecole Breteuil" width="332" height="259" srcset="/assets/performance/logo-160-c77293e61b43.webp 160w, /assets/performance/logo-332-d4c31104e6e3.webp 332w" sizes="103px" decoding="async">
                     <span>Auto-Ecole <strong>Breteuil</strong></span>
                 </a>
                 
-                <button class="mobile-menu-toggle" id="mobileMenuToggle">
+                <button aria-expanded="false" aria-label="Ouvrir le menu" type="button" class="mobile-menu-toggle" id="mobileMenuToggle">
                     <span></span>
                     <span></span>
                     <span></span>
                 </button>
 
-                <ul class="nav-menu" id="navMenu">
-                    <li><a href="index.html">Accueil</a></li>
-                    <li><a href="recrutement.html">Recrutement</a></li>
-                    <li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li>
-                    <li><a href="tarifs.html">Tarifs</a></li>
-                    <li><a href="contact.html">Contact</a></li>
-                </ul>
+                <ul data-unified-navigation="true" class="nav-menu" id="navMenu">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="recrutement.html">Recrutement</a></li>
+            <li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li>
+            <li class="site-training-menu">
+            <button class="site-training-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+                <span>Permis de conduire</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="site-training-panel">
+                <a class="site-training-heading" href="permis-b.html">
+                    <i class="fas fa-car-side" aria-hidden="true"></i>
+                    <span>Permis B</span>
+                </a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=manual#permis-b">Boîte manuelle</a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=auto#permis-b">Boîte automatique</a>
+                <a class="site-training-link" href="permis-accelere.html">Permis accéléré</a>
+                <a class="site-training-link" href="permis-intensif.html">Permis Express</a>
+                <div class="site-training-separator" aria-hidden="true"></div>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html?formation=aac&packs=1#conduite-accompagnee"><i class="fas fa-people-roof" aria-hidden="true"></i>Conduite accompagnée / conduite supervisée</a>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html"><i class="fas fa-tags" aria-hidden="true"></i>Nos tarifs</a>
+            </div>
+        </li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
 
                 <div class="nav-actions">
                     <a href="connexion.html" class="btn-secondary">Se connecter</a>
@@ -47,23 +106,20 @@
     <section class="form-section">
         <div class="container">
             <div class="form-wrapper">
-                <div class="form-header">
-                    <h1>Inscription</h1>
-                    <p>Commence ton aventure vers le permis de conduire</p>
-                </div>
+                <div class="form-header"><h1>Ton inscription chez Breteuil</h1><p>Crée ton compte, choisis ton forfait et prépare ton permis.</p></div>
 
                 <div class="form-progress">
                     <div class="progress-step active">
                         <div class="step-number">1</div>
-                        <div class="step-label">Informations</div>
+                        <div class="step-label">Création de compte</div>
                     </div>
                     <div class="progress-line"></div>
-                    <div class="progress-step">
+                    <div class="progress-step" id="adminPackProgress" style="display:none">
                         <div class="step-number">2</div>
-                        <div class="step-label">Pack</div>
+                        <div class="step-label">Choix du forfait</div>
                     </div>
-                    <div class="progress-line"></div>
-                    <div class="progress-step">
+                    <div class="progress-line" id="adminPackProgressLine" style="display:none"></div>
+                    <div class="progress-step" id="registrationPaymentProgress">
                         <div class="step-number">3</div>
                         <div class="step-label">Paiement</div>
                     </div>
@@ -72,39 +128,55 @@
                 <form id="inscriptionForm" class="form-container" novalidate>
                     <!-- Step 1: Personal Information -->
                     <div class="form-step active" data-step="1">
-                        <h2>Informations personnelles</h2>
+                        <h2>Crée ton compte</h2><p class="registration-required"><span aria-hidden="true">*</span> Champs obligatoires</p>
+                        
                         
                         <div class="form-row">
                             <div class="form-group">
                                 <label for="prenom">Prénom *</label>
-                                <input type="text" id="prenom" name="prenom" required>
+                                <input type="text" id="prenom" name="prenom" required placeholder="Ex. : Nicolas" autocomplete="given-name">
                             </div>
                             <div class="form-group">
                                 <label for="nom">Nom *</label>
-                                <input type="text" id="nom" name="nom" required>
+                                <input type="text" id="nom" name="nom" required placeholder="Ex. : Dumont" autocomplete="family-name">
                             </div>
                         </div>
 
                         <div class="form-group">
                             <label for="email">Email *</label>
-                            <input type="email" id="email" name="email" required>
+                            <input type="email" id="email" name="email" required placeholder="Ex. : prenom.nom@contact.fr" autocomplete="email">
                         </div>
 
                         <div class="form-group">
                             <label for="motdepasse">Mot de passe *</label>
-                            <input type="password" id="motdepasse" name="password" minlength="8" placeholder="Créer un mot de passe" required>
-                            <small style="color: var(--text-light); display: block; margin-top: 0.25rem;">8 caractères minimum</small>
-                        </div>
+                                <div class="registration-password"><input type="password" id="motdepasse" name="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="Créer un mot de passe" required><button type="button" data-toggle-registration-password aria-label="Afficher le mot de passe" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+                                <small>8 caractères minimum</small>
+                            </div>
 
                         <div class="form-group">
                             <label for="telephone">Téléphone *</label>
-                            <input type="tel" id="telephone" name="telephone" required>
+                            <input type="tel" id="telephone" name="telephone" required placeholder="Ex. : 06 11 22 33 44" autocomplete="tel">
                         </div>
 
                         <div class="form-group">
                             <label for="dateNaissance">Date de naissance *</label>
                             <input type="date" id="dateNaissance" name="dateNaissance" required>
                         </div>
+
+                        <div class="form-group" id="lieuNaissanceGroup">
+                            <label for="lieuNaissance">Lieu de naissance <span id="lieuNaissanceRequired" hidden>*</span></label>
+                            <input type="text" id="lieuNaissance" name="lieuNaissance" maxlength="160" placeholder="Ville et pays de naissance">
+                            <small style="color: var(--text-light); display: block; margin-top: 0.25rem;">Cette information figurera dans votre contrat de formation au permis B.</small>
+                        </div>
+
+                        <fieldset id="codeObtainedField" class="form-group" style="margin-top:1.5rem;padding:1.25rem;border:1px solid #e5e7eb;border-left:4px solid #f00078;border-radius:8px;">
+                            <legend style="padding:0 0.4rem;font-weight:700;">Avez-vous d&eacute;j&agrave; obtenu le code de la route ? *</legend>
+                            <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+                                <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="radio" name="codeObtained" value="oui" required> Oui</label>
+                                <label style="display:flex;align-items:center;gap:0.5rem;cursor:pointer;"><input type="radio" name="codeObtained" value="non" required> Non</label>
+                            </div>
+                            <small style="display:block;margin-top:0.65rem;color:var(--text-light);">Cette r&eacute;ponse nous permet de ne demander une activation Code Rousseau que si elle est n&eacute;cessaire.</small>
+                        </fieldset>
 
                         <div class="form-group">
                             <label for="genre">Genre *</label>
@@ -127,7 +199,8 @@
                             <p style="color: #64748b; font-size: 0.9rem; margin-bottom: 1rem;">
                                 Le NEPH (Numéro d'Enregistrement Préfectoral Harmonisé) est un numéro unique de 12 chiffres attribué lors de votre inscription au permis de conduire.
                             </p>
-                            <div style="display: flex; gap: 2rem; margin-bottom: 1rem;">
+                            <p id="nephAlreadyCodeNotice" hidden style="margin-bottom:1rem;color:#555;">Tu as déjà le code : renseigne ton numéro NEPH ci-dessous. Seule ton e-photo sera à transmettre.</p>
+                            <div id="nephChoiceSection" style="display: flex; gap: 2rem; margin-bottom: 1rem;">
                                 <label style="display: flex; align-items: center; cursor: pointer;">
                                     <input type="radio" name="hasNeph" value="oui" style="margin-right: 0.5rem;" onchange="toggleNephInput(true)">
                                     <span>Oui, j'ai un numéro NEPH</span>
@@ -147,6 +220,7 @@
                                     type="text" 
                                     id="numeroNeph" 
                                     name="numeroNeph" 
+                                    inputmode="numeric"
                                     placeholder="Ex: 123456789012"
                                     maxlength="12"
                                     pattern="[0-9]{12}"
@@ -177,6 +251,38 @@
                                     <input type="text" id="parentNom" name="parentNom">
                                 </div>
                             </div>
+                            <div id="parentContractDetailsSection">
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="parentTelephone">Téléphone du représentant légal *</label>
+                                        <input type="tel" id="parentTelephone" name="parentTelephone" maxlength="30" autocomplete="tel">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="parentEmail">Email du représentant légal *</label>
+                                        <input type="email" id="parentEmail" name="parentEmail" maxlength="254" autocomplete="email">
+                                    </div>
+                                </div>
+                                <label style="display:flex;align-items:center;gap:0.6rem;margin:0.75rem 0 1rem;cursor:pointer;">
+                                    <input type="checkbox" id="parentAdresseIdentique" name="parentAdresseIdentique" value="true">
+                                    Le représentant légal habite à la même adresse que l’élève.
+                                </label>
+                                <div id="parentAdresseFields">
+                                    <div class="form-group">
+                                        <label for="parentAdresse">Adresse du représentant légal *</label>
+                                        <input type="text" id="parentAdresse" name="parentAdresse" maxlength="300" autocomplete="street-address">
+                                    </div>
+                                    <div class="form-row">
+                                        <div class="form-group">
+                                            <label for="parentCodePostal">Code postal *</label>
+                                            <input type="text" id="parentCodePostal" name="parentCodePostal" maxlength="20" autocomplete="postal-code">
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="parentVille">Ville *</label>
+                                            <input type="text" id="parentVille" name="parentVille" maxlength="100" autocomplete="address-level2">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="form-group">
@@ -195,17 +301,91 @@
                             </div>
                         </div>
 
-                        <div class="form-actions">
-                            <button type="button" class="btn-primary" onclick="nextStep()">
-                                Suivant <i class="fas fa-arrow-right"></i>
+                        <div id="publicRegistrationFields"></div>
+                        <fieldset id="registrationContractFramework" class="order-summary" hidden disabled>
+                            <legend>Ta formation au permis B</legend>
+                            <div class="form-group" id="registrationFundingQuestion" hidden>
+                                <label for="registrationOrganizationFunding">Un employeur ou un organisme finance-t-il ta formation ? *</label>
+                                <select id="registrationOrganizationFunding" disabled>
+                                    <option value="">Choisir</option>
+                                    <option value="no" selected>Non</option>
+                                    <option value="yes">Oui</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="registrationOrganizationNameField" hidden>
+                                <label for="registrationOrganizationName">Nom de l’employeur ou de l’organisme *</label>
+                                <input id="registrationOrganizationName" type="text" maxlength="180" autocomplete="organization" aria-describedby="registrationFundingHelp" disabled>
+                                <p id="registrationFundingHelp">L’agence étudiera ta demande de financement avant tout paiement.</p>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group" id="registrationPurposeField">
+                                    <label for="registrationContractPurpose">Quel parcours veux-tu suivre ? *</label>
+                                    <select id="registrationContractPurpose" name="contractPurpose" aria-describedby="registrationContractPurposeHelp">
+                                        <option value="">Choisir</option>
+                                        <option value="personal" selected>Formation classique</option>
+                                        <option value="professional">Contrat individuel de formation professionnelle</option>
+                                    </select>
+                                    <p id="registrationContractPurposeHelp">La formation classique convient aussi si ton permis te servira pour travailler. Le contrat de formation professionnelle correspond à un parcours construit autour de ton projet professionnel.</p>
+                                </div>
+                                <div class="form-group" id="registrationPayerField" hidden>
+                                    <label for="registrationContractPayer">Qui paiera la formation ? *</label>
+                                    <select id="registrationContractPayer" name="contractPayer">
+                                        <option value="">Choisir</option>
+                                        <option value="student">Moi-même / l’élève</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group" id="registrationConclusionField" hidden>
+                                <label for="registrationConclusion">Comment le contrat sera-t-il conclu ? *</label>
+                                <select id="registrationConclusion" name="contractConclusion" disabled>
+                                    <option value="">Choisir</option>
+                                    <option value="agency">À l’agence</option>
+                                    <option value="distance">En ligne</option>
+                                </select>
+                            </div>
+                            <div class="form-group" id="registrationFunderField" hidden>
+                                <label for="registrationFunderName">Nom du payeur *</label>
+                                <input type="text" id="registrationFunderName" name="contractFunderName" maxlength="180">
+                            </div>
+                            <div id="registrationProfessionalFields" hidden>
+                                <div class="form-group">
+                                    <label for="registrationProfessionalProject">Ton projet professionnel *</label>
+                                    <input type="text" id="registrationProfessionalProject" name="contractProfessionalProject" maxlength="500" placeholder="Ex. exercer comme technicien itinérant">
+                                </div>
+                                <div class="form-group">
+                                    <label for="registrationPermitRole">À quoi te servira le permis dans ce projet ? *</label>
+                                    <input type="text" id="registrationPermitRole" name="contractPermitRole" maxlength="500">
+                                </div>
+                            </div>
+                            <p id="registrationFrameworkSummary" role="status"></p>
+                        </fieldset>
+                        <div class="registration-consents">
+                            <div class="form-group checkbox-group" id="codeCustomerOfferChoice">
+                                <input type="checkbox" id="codeCustomerOfferConsent" name="commercial_consent">
+                                <label for="codeCustomerOfferConsent">J’accepte de recevoir des offres commerciales.</label>
+                            </div>
+                            <div class="form-group checkbox-group" id="registrationTerms">
+                                <input type="checkbox" id="cgv" name="cgv" required>
+                                <label for="cgv">J’ai lu et j’accepte les <a href="/assets/legal/cgv-breteuil-2026-11-21.pdf" target="_blank" rel="noopener">CGV du 21 novembre 2026 (PDF)</a> et la <a href="confidentialite.html#droits" target="_blank" rel="noopener">politique de confidentialité des données</a>.</label>
+                            </div>
+                        </div>
+                        <p id="registrationDraftStatus" class="registration-draft-status" role="status" aria-live="polite" hidden></p>
+                        <div class="form-actions"><button type="button" class="btn-primary" onclick="nextStep()">
+                                <span id="registrationNextLabel">Suivant</span> <i class="fas fa-arrow-right"></i>
                             </button>
                         </div>
                     </div>
 
                     <!-- Step 2: Pack Selection -->
                     <div class="form-step" data-step="2">
-                        <h2>Choisis ton pack</h2>
-                        <p class="step-subtitle">Choisis le pack adapté à ton rythme et démarre ta formation en toute sérénité ! (Optionnel)</p>
+                        <div id="registrationOfferFields">
+                        <input type="hidden" id="registrationPickerTransmission" data-registration-picker-state>
+                        <input type="hidden" id="registrationPickerFormation" data-registration-picker-state>
+                        <input type="hidden" id="registrationPickerFamily" data-registration-picker-state>
+                        <div id="registrationPackPickerTitle">
+                            <h2>Choisis ton pack</h2>
+                            <p class="step-subtitle">Tu peux aussi choisir ton pack plus tard depuis ton espace élève.</p>
+                        </div>
                         
                         <!-- Question sur l'invalidation du permis -->
                         <div style="margin-bottom: 2rem; padding: 1.5rem; background: #fff3cd; border-left: 4px solid #ffc107; border-radius: 8px;">
@@ -229,34 +409,16 @@
                                 <input type="radio" name="pack" id="pack-code" value="code">
                                 <label for="pack-code">
                                     <div class="pack-option-header">
-                                        <h3>Code de la route</h3>
-                                        <div class="pack-option-price" id="codePriceDisplay">20€</div>
+                                        <h3>Code en ligne</h3>
+                                        <div class="pack-option-price free">Offert</div>
                                     </div>
-                                    <p>Formation code uniquement</p>
+                                    <p>Code seulement, sans cours de conduite</p>
                                     <ul>
-                                        <li><i class="fas fa-check"></i> Cours théoriques</li>
-                                        <li><i class="fas fa-check"></i> Tests d'entraînement</li>
+                                        <li><i class="fas fa-check"></i> Accès au code en ligne</li>
+                                        <li><i class="fas fa-check"></i> Séries et examens blancs</li>
+                                        <li><i class="fas fa-check"></i> Aucun paiement demandé</li>
                                     </ul>
                                 </label>
-                                
-                                <!-- Case à cocher Étudiant (en dehors du label pour éviter les conflits) -->
-                                <div id="codeStudentSection" style="margin-top: 1rem; padding: 0.75rem; background: #f0f9ff; border-radius: 8px; border: 1px solid #bae6fd; display: none;">
-                                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.95rem;" onclick="event.stopPropagation();">
-                                        <input type="checkbox" id="codeStudentCheckbox" style="width: 18px; height: 18px; cursor: pointer;" onclick="event.stopPropagation();">
-                                        <span style="font-weight: 600; color: #0369a1;">🎓 Je suis étudiant(e) - 15€ au lieu de 20€</span>
-                                    </label>
-                                    
-                                    <!-- Upload carte étudiante (caché par défaut) -->
-                                    <div id="codeStudentCardUpload" style="display: none; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid #bae6fd;">
-                                        <label style="display: block; font-size: 0.9rem; color: #0369a1; margin-bottom: 0.5rem; font-weight: 600;">
-                                            📎 Carte étudiante ou certificat de scolarité (obligatoire) *
-                                        </label>
-                                        <input type="file" id="codeStudentCardFile" accept="image/*,.pdf" style="width: 100%; padding: 0.5rem; border: 1px solid #bae6fd; border-radius: 6px; font-size: 0.9rem; background: white;">
-                                        <p style="font-size: 0.85rem; color: #64748b; margin-top: 0.5rem; margin-bottom: 0;">
-                                            Formats acceptés : JPG, PNG, PDF. Photo lisible de ta carte étudiante ou certificat de scolarité en cours de validité.
-                                        </p>
-                                    </div>
-                                </div>
                             </div>
 
                             <div class="pack-option" data-pack="am">
@@ -279,17 +441,16 @@
                                 <input type="radio" name="pack" id="pack-tarif-chill-auto-13" value="tarif-chill-auto-13">
                                 <label for="pack-tarif-chill-auto-13">
                                     <div class="pack-option-vehicle">
-                                        <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil">
+                                        <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil" width="1400" height="796" srcset="/assets/performance/vehicule-boite-auto-480-478d045b4098.webp 480w, /assets/performance/vehicule-boite-auto-960-e3f898253db7.webp 960w" sizes="(max-width: 767px) 90vw, 560px" decoding="async">
                                     </div>
                                     <div class="pack-option-header">
                                         <h3>Boîte automatique Chill</h3>
-                                        <div class="pack-option-price">599€</div>
+                                        <div class="pack-option-price">565€</div>
                                     </div>
                                     <p>13 cours de conduite</p>
                                     <ul>
                                         <li><i class="fas fa-check"></i> Code en salle 6 mois</li>
                                         <li><i class="fas fa-check"></i> 13 cours de conduite</li>
-                                        <li><i class="fas fa-check"></i> Permis blanc inclus</li>
                                     </ul>
                                 </label>
                             </div>
@@ -298,11 +459,11 @@
                                 <input type="radio" name="pack" id="pack-tarif-premium-20" value="tarif-premium-20">
                                 <label for="pack-tarif-premium-20">
                                     <div class="pack-option-vehicle">
-                                        <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil">
+                                        <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil" width="828" height="506" srcset="/assets/performance/acceuil-480-6025bfaaab32.webp 480w, /assets/performance/acceuil-828-09421e9ca77b.webp 828w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                     </div>
                                     <div class="pack-option-header">
                                         <h3>Premium boîte manuelle</h3>
-                                        <div class="pack-option-price">799€</div>
+                                        <div class="pack-option-price">829€</div>
                                     </div>
                                     <p>20 cours de conduite</p>
                                     <ul>
@@ -318,11 +479,11 @@
                                 <input type="radio" name="pack" id="pack-tarif-chill-20" value="tarif-chill-20">
                                 <label for="pack-tarif-chill-20">
                                     <div class="pack-option-vehicle">
-                                        <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil">
+                                        <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil" width="828" height="506" srcset="/assets/performance/acceuil-480-6025bfaaab32.webp 480w, /assets/performance/acceuil-828-09421e9ca77b.webp 828w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                     </div>
                                     <div class="pack-option-header">
                                         <h3>Chill boîte manuelle</h3>
-                                        <div class="pack-option-price">699€</div>
+                                        <div class="pack-option-price">799€</div>
                                     </div>
                                     <p>20 cours de conduite</p>
                                     <ul>
@@ -337,8 +498,8 @@
                                 <input type="radio" name="pack" id="pack-tarif-accelere-20" value="tarif-accelere-20">
                                 <label for="pack-tarif-accelere-20">
                                     <div class="pack-option-header">
-                                        <h3>Permis Accéléré</h3>
-                                        <div class="pack-option-price">899€</div>
+                                        <h3>Permis Accéléré boîte manuelle</h3>
+                                        <div class="pack-option-price">965€</div>
                                     </div>
                                     <p>20 cours de conduite</p>
                                     <ul>
@@ -354,7 +515,7 @@
                                 <label for="pack-tarif-aac-20">
                                     <div class="pack-option-header">
                                         <h3>Conduite accompagnée (AAC)</h3>
-                                        <div class="pack-option-price">880€</div>
+                                        <div class="pack-option-price">889€</div>
                                     </div>
                                     <p>Dès 15 ans</p>
                                     <ul>
@@ -370,7 +531,7 @@
                                 <label for="pack-tarif-supervisee-20">
                                     <div class="pack-option-header">
                                         <h3>Conduite supervisée</h3>
-                                        <div class="pack-option-price">880€</div>
+                                        <div class="pack-option-price">889€</div>
                                     </div>
                                     <p>Pour les +18 ans</p>
                                     <ul>
@@ -397,34 +558,19 @@
                                 </label>
                             </div>
 
-                            <div class="pack-option" data-pack="second-chance">
-                                <input type="radio" name="pack" id="pack-second-chance" value="second-chance">
-                                <label for="pack-second-chance">
-                                    <div class="pack-option-header">
-                                        <h3>Forfait Second Chance</h3>
-                                        <div class="pack-option-price">569€</div>
-                                    </div>
-                                    <p>Votre nouvelle opportunité</p>
-                                    <ul>
-                                        <li><i class="fas fa-check"></i> Récupération du dossier</li>
-                                        <li><i class="fas fa-check"></i> 3 séances (bilan, correction, permis blanc)</li>
-                                        <li><i class="fas fa-check"></i> Nouvelle date d'examen</li>
-                                    </ul>
-                                </label>
-                            </div>
                         </div>
 
                         <!-- Type de boîte pour certains packs -->
-                        <div id="transmissionTypeSection" style="display: none; margin-top: 2rem; padding: 2rem; background: linear-gradient(135deg, rgba(255, 105, 180, 0.05), rgba(233, 30, 99, 0.05)); border: 2px solid var(--primary-color); border-radius: 12px;">
+                        <div id="transmissionTypeSection" style="display: none; margin-top: 2rem; padding: 2rem; background: linear-gradient(135deg, rgba(28,28,36,0.05), rgba(28,28,36,0.05)); border: 2px solid var(--primary-color); border-radius: 12px;">
                             <h3 style="margin-bottom: 1.5rem; color: var(--primary-color); font-size: 1.5rem;">
                                 <i class="fas fa-cog"></i> Choisis ton type de boîte
                             </h3>
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                            <div class="registration-transmission-grid">
                                 <label class="transmission-choice-pack" style="display: flex; align-items: center; padding: 1.5rem; border: 2px solid var(--border-color); border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
                                     <input type="radio" name="packTransmissionType" value="manual" style="margin-right: 0.75rem;" checked>
                                     <div>
                                         <div class="transmission-vehicle">
-                                            <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil">
+                                            <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil" width="828" height="506" srcset="/assets/performance/acceuil-480-6025bfaaab32.webp 480w, /assets/performance/acceuil-828-09421e9ca77b.webp 828w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                         </div>
                                         <div style="font-weight: 700; margin-bottom: 0.25rem; font-size: 1.1rem;">
                                             <i class="fas fa-cog" style="color: var(--primary-color); margin-right: 0.5rem;"></i>
@@ -438,7 +584,7 @@
                                     <input type="radio" name="packTransmissionType" value="auto" style="margin-right: 0.75rem;">
                                     <div>
                                         <div class="transmission-vehicle">
-                                            <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil">
+                                            <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil" width="1400" height="796" srcset="/assets/performance/vehicule-boite-auto-480-478d045b4098.webp 480w, /assets/performance/vehicule-boite-auto-960-e3f898253db7.webp 960w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                         </div>
                                         <div style="font-weight: 700; margin-bottom: 0.25rem; font-size: 1.1rem;">
                                             <i class="fas fa-magic" style="color: var(--primary-color); margin-right: 0.5rem;"></i>
@@ -450,6 +596,18 @@
                             </div>
                         </div>
 
+                        <fieldset id="adminPackCourseOverride" class="order-summary" hidden disabled style="min-width:0">
+                            <legend>Nombre de cours personnalisé</legend>
+                            <div class="form-group">
+                                <label for="adminPackCourseCount">Cours de 45 minutes inclus dans ce forfait</label>
+                                <input type="number" id="adminPackCourseCount" min="1" max="40" step="1" inputmode="numeric" aria-describedby="adminPackCourseHint" style="width:100%;padding:.65rem">
+                                <small id="adminPackCourseHint">Laisse vide pour garder le nombre de cours du catalogue. Les exigences de formation s’appliquent au parcours complet.</small>
+                            </div>
+                            <div id="adminKeepPackPriceField" class="form-group" hidden>
+                                <label><input type="checkbox" id="adminKeepPackPrice"> Je confirme le nombre de cours saisi et le prix du forfait : <strong id="adminOriginalPackPrice"></strong> TTC.</label>
+                            </div>
+                        </fieldset>
+
                         <!-- Admin: Séances déjà effectuées (shown for all packs in admin mode) -->
                         <div id="adminSeancesSection" style="display: none; margin-top: 2rem; padding: 2rem; background: #e3f2fd; border: 2px solid #1976d2; border-radius: 12px;">
                             <h3 style="margin-bottom: 1rem; color: #1976d2; font-size: 1.3rem;">
@@ -457,7 +615,7 @@
                             </h3>
                             <div style="margin-bottom: 1rem;">
                                 <label for="seancesEffectuees" style="display: block; font-weight: 600; margin-bottom: 0.75rem; font-size: 1rem;">
-                                    Séances déjà effectuées
+                                    Cours déjà effectués
                                 </label>
                                 <input 
                                     type="number" 
@@ -469,18 +627,18 @@
                                     style="width: 100%; padding: 0.75rem; border: 2px solid #1976d2; border-radius: 8px; font-size: 1.1rem; text-align: center;"
                                 >
                                 <small style="color: #1976d2; display: block; margin-top: 0.5rem;">
-                                    <i class="fas fa-info-circle"></i> Nombre de séances de 2h déjà faites
+                                    <i class="fas fa-info-circle"></i> Nombre de cours de 45 minutes déjà effectués dans ce forfait
                                 </small>
                             </div>
                             
                             <div id="heuresRestantesDisplay" style="display: none; background: white; padding: 1rem; border-radius: 8px; text-align: center;">
-                                <div style="font-size: 0.9rem; color: #1976d2; margin-bottom: 0.25rem;">Heures restantes</div>
-                                <div id="heuresRestantesValue" style="font-size: 1.5rem; font-weight: 700; color: #1976d2;">0h</div>
+                                <div style="font-size: 0.9rem; color: #1976d2; margin-bottom: 0.25rem;">Cours restants</div>
+                                <div id="heuresRestantesValue" style="font-size: 1.5rem; font-weight: 700; color: #1976d2;">0 cours</div>
                             </div>
                         </div>
 
                         <!-- Heures de conduite configuration (shown only if heures-conduite is selected) -->
-                        <div id="heuresConduiteConfig" style="display: none; margin-top: 2rem; padding: 2rem; background: linear-gradient(135deg, rgba(255, 105, 180, 0.05), rgba(233, 30, 99, 0.05)); border: 2px solid var(--primary-color); border-radius: 12px;">
+                        <div id="heuresConduiteConfig" style="display: none; margin-top: 2rem; padding: 2rem; background: linear-gradient(135deg, rgba(28,28,36,0.05), rgba(28,28,36,0.05)); border: 2px solid var(--primary-color); border-radius: 12px;">
                             <h3 style="margin-bottom: 1.5rem; color: var(--primary-color); font-size: 1.5rem;">
                                 <i class="fas fa-cog"></i> Configure ton pack de cours
                             </h3>
@@ -489,12 +647,12 @@
                                 <label style="display: block; font-weight: 600; margin-bottom: 0.75rem; font-size: 1rem;">
                                     Type de boîte *
                                 </label>
-                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                                <div class="registration-transmission-grid">
                                     <label class="transmission-choice" style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 10px; cursor: pointer; transition: all 0.3s ease;">
                                         <input type="radio" name="transmissionType" value="manual" data-price="50" style="margin-right: 0.75rem;" onchange="updateHeuresPrice()">
                                         <div>
                                             <div class="transmission-vehicle">
-                                                <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil">
+                                                <img src="assets/acceuil.png" alt="Véhicule boîte manuelle Auto-Ecole Breteuil" width="828" height="506" srcset="/assets/performance/acceuil-480-6025bfaaab32.webp 480w, /assets/performance/acceuil-828-09421e9ca77b.webp 828w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                             </div>
                                             <div style="font-weight: 700; margin-bottom: 0.25rem;">
                                                 <i class="fas fa-cog" style="color: var(--primary-color); margin-right: 0.5rem;"></i>
@@ -508,7 +666,7 @@
                                         <input type="radio" name="transmissionType" value="auto" data-price="60" style="margin-right: 0.75rem;" onchange="updateHeuresPrice()">
                                         <div>
                                             <div class="transmission-vehicle">
-                                                <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil">
+                                                <img src="assets/vehicule-boite-auto.png" alt="Véhicule boîte automatique Auto-Ecole Breteuil" width="1400" height="796" srcset="/assets/performance/vehicule-boite-auto-480-478d045b4098.webp 480w, /assets/performance/vehicule-boite-auto-960-e3f898253db7.webp 960w" sizes="(max-width: 767px) 90vw, 560px" loading="lazy" decoding="async">
                                             </div>
                                             <div style="font-weight: 700; margin-bottom: 0.25rem;">
                                                 <i class="fas fa-magic" style="color: var(--primary-color); margin-right: 0.5rem;"></i>
@@ -529,6 +687,7 @@
                                     id="nombreHeures" 
                                     name="nombreHeures" 
                                     min="1" 
+                                    max="40"
                                     step="1" 
                                     placeholder="Ex: 1, 2, 5, 10..." 
                                     oninput="updateHeuresPrice()"
@@ -546,6 +705,22 @@
                             </div>
                         </div>
 
+                        <section id="discoverySourceSection" class="form-group" hidden style="display:none;margin-top:2rem;">
+                            <label for="discoverySource">Comment avez-vous connu l’auto-école Breteuil ? <span id="discoverySourceRequired" aria-hidden="true">*</span></label>
+                            <select id="discoverySource" name="discovery_source" disabled>
+                                <option value="">Sélectionner une réponse</option>
+                                <option value="google">Google</option>
+                                <option value="word_of_mouth">Bouche à oreille</option>
+                                <option value="social_media">Réseaux sociaux</option>
+                                <option value="artificial_intelligence">Intelligence artificielle</option>
+                                <option value="other">Autre</option>
+                            </select>
+                            <div id="discoverySourceDetailGroup" class="form-group" hidden style="display:none;margin-top:1rem;">
+                                <label for="discoverySourceDetail">Précisez où vous avez connu l’auto-école *</label>
+                                <input type="text" id="discoverySourceDetail" name="discovery_source_detail" maxlength="200" placeholder="Par exemple : un événement, un site…" disabled>
+                            </div>
+                        </section>
+
                         <!-- Champ commentaire optionnel -->
                         <div id="commentaireSection" style="display: none; margin-top: 2rem; padding: 1.5rem; background: #fff9e6; border-left: 4px solid #ffc107; border-radius: 8px;">
                             <label for="commentaireInscription" style="display: block; font-weight: 600; margin-bottom: 0.75rem; color: #856404; font-size: 1rem;">
@@ -562,13 +737,57 @@
                             </small>
                         </div>
 
-                        <!-- Documents Section (shown only if pack is selected) -->
+                        </div>
+
+                        <fieldset id="adminCashPayment" class="order-summary" hidden disabled style="min-width:0">
+                            <legend>Règlement en agence</legend>
+                            <div class="form-group">
+                                <label for="adminCashSchedule">Nombre de règlements</label>
+                                <select id="adminCashSchedule">
+                                    <option value="full">En une fois en espèces</option>
+                                    <option value="installments">En deux fois</option>
+                                </select>
+                            </div>
+                            <div id="adminCashScheduleDetails" hidden>
+                                <div class="form-group">
+                                    <label for="adminInstallmentMethod">Mode de règlement</label>
+                                    <select id="adminInstallmentMethod">
+                                        <option value="cash" selected>Espèces</option>
+                                        <option value="cheque">Chèque</option>
+                                        <option value="virement">Virement</option>
+                                    </select>
+                                </div>
+                                <div class="form-row">
+                                    <div class="form-group">
+                                        <label for="adminCashFirstAmount">Premier montant encaissé (€)</label>
+                                        <input type="number" id="adminCashFirstAmount" min="0.01" step="0.01" inputmode="decimal">
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="adminCashFirstDate">Date réelle de l’encaissement</label>
+                                        <input type="date" id="adminCashFirstDate">
+                                    </div>
+                                </div>
+                                <div class="form-group" id="adminInstallmentReferenceField" hidden>
+                                    <label for="adminInstallmentReference">Référence du premier règlement</label>
+                                    <input type="text" id="adminInstallmentReference" minlength="3" maxlength="200">
+                                </div>
+                                <p id="adminCashSecondSummary" role="status"></p>
+                                <label class="checkbox-label">
+                                    <input type="checkbox" id="adminCashFirstConfirmed">
+                                    <span>Je confirme avoir reçu le premier règlement.</span>
+                                </label>
+                                <p id="adminCashFeedback" role="alert" style="color:#a61b3a"></p>
+                            </div>
+                        </fieldset>
+
+                        <!-- Pièces jointes réservées aux inscriptions saisies par l’administration -->
                         <div id="documentsSection" style="display: none; margin-top: 2rem; padding: 2rem; background: #f8f9fa; border-radius: 12px;">
-                            <h3 style="margin-bottom: 0.5rem; color: #ff1493; font-size: 1.75rem;">
+                            <h3 id="registrationDocumentsTitle" style="margin-bottom: 0.5rem; color: #f00078; font-size: 1.75rem;">
                                 <i class="fas fa-file-upload"></i> Documents requis pour l'inscription
                             </h3>
-                            <p style="margin-bottom: 1.5rem; color: #6c757d; font-size: 1rem;">
-                                Pour finaliser ton inscription, merci de fournir les documents suivants :
+                            <p id="registrationDocumentsIntro" style="margin-bottom: 1.5rem; color: #6c757d; font-size: 1rem;">
+                                Tu peux ajouter ces documents maintenant ou plus tard depuis ton espace élève.
+                                PDF, JPG, PNG ou WebP : 720 Ko par fichier et 2,5 Mo au total.
                             </p>
 
                             <div class="file-upload-wrapper">
@@ -576,11 +795,11 @@
                                     <i class="fas fa-id-card"></i> Pièce d'identité (recto-verso) *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="pieceIdentite" name="pieceIdentite" accept="image/*,.pdf" class="file-input-hidden">
+                                    <input type="file" id="pieceIdentite" name="pieceIdentite" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('pieceIdentite').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
@@ -592,11 +811,11 @@
                                     <i class="fas fa-certificate"></i> ASSR (Attestation Scolaire de Sécurité Routière) *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="assr" name="assr" accept="image/*,.pdf" class="file-input-hidden">
+                                    <input type="file" id="assr" name="assr" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('assr').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
@@ -608,11 +827,11 @@
                                     <i class="fas fa-flag"></i> Journée Défense et Citoyenneté (JDC) ou Attestation de recensement *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="jdc" name="jdc" accept="image/*,.pdf" class="file-input-hidden">
+                                    <input type="file" id="jdc" name="jdc" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('jdc').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
@@ -624,18 +843,18 @@
                                     <i class="fas fa-home"></i> Justificatif de domicile (moins de 6 mois) *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="justifDomicile" name="justifDomicile" accept="image/*,.pdf" class="file-input-hidden">
+                                    <input type="file" id="justifDomicile" name="justifDomicile" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('justifDomicile').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
                                 <small style="color: #6c757d; display: block; margin-top: 0.5rem;">Facture EDF, gaz, box internet, ou feuille d'impôts</small>
                             </div>
 
-                            <div class="form-group" style="margin-top: 1.5rem;">
+                            <div id="hebergementQuestion" class="form-group" style="margin-top: 1.5rem;">
                                 <label style="font-weight: 600; color: #333; font-size: 1rem; margin-bottom: 0.75rem; display: block;">
                                     <i class="fas fa-question-circle"></i> Êtes-vous hébergé(e) ?
                                 </label>
@@ -657,11 +876,11 @@
                                         <i class="fas fa-file-signature"></i> Certificat d'hébergement daté et signé *
                                     </label>
                                     <div class="custom-file-upload">
-                                        <input type="file" id="certifHebergement" name="certifHebergement" accept="image/*,.pdf" class="file-input-hidden">
+                                        <input type="file" id="certifHebergement" name="certifHebergement" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                         <div class="file-upload-area" onclick="document.getElementById('certifHebergement').click()">
                                             <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                            <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                            <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                            <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                            <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                             <p class="file-selected-name" style="display: none;"></p>
                                         </div>
                                     </div>
@@ -672,11 +891,11 @@
                                         <i class="fas fa-id-card"></i> Pièce d'identité de l'hébergeur *
                                     </label>
                                     <div class="custom-file-upload">
-                                        <input type="file" id="pieceHebergeur" name="pieceHebergeur" accept="image/*,.pdf" class="file-input-hidden">
+                                        <input type="file" id="pieceHebergeur" name="pieceHebergeur" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                         <div class="file-upload-area" onclick="document.getElementById('pieceHebergeur').click()">
                                             <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                            <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                            <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                            <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                            <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                             <p class="file-selected-name" style="display: none;"></p>
                                         </div>
                                     </div>
@@ -688,11 +907,11 @@
                                     <i class="fas fa-camera"></i> E-photo (photo d'identité numérique) *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="ephoto" name="ephoto" accept="image/*" class="file-input-hidden">
+                                    <input type="file" id="ephoto" name="ephoto" accept="image/jpeg,image/png,image/webp" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('ephoto').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
@@ -705,11 +924,11 @@
                                     <i class="fas fa-id-card"></i> Pièce d'identité du représentant légal *
                                 </label>
                                 <div class="custom-file-upload">
-                                    <input type="file" id="pieceIdentiteParent" name="pieceIdentiteParent" accept="image/*,.pdf" class="file-input-hidden">
+                                    <input type="file" id="pieceIdentiteParent" name="pieceIdentiteParent" accept="image/jpeg,image/png,image/webp,.pdf" class="file-input-hidden">
                                     <div class="file-upload-area" onclick="document.getElementById('pieceIdentiteParent').click()">
                                         <i class="fas fa-folder" style="font-size: 2.5rem; color: #4285f4;"></i>
-                                        <p class="file-upload-text">Glissez vos fichiers ici ou cliquez pour parcourir</p>
-                                        <p class="file-upload-subtext"><span class="file-link">Choisir des fichiers</span> • 2 fichiers max • 10 Mo par fichier</p>
+                                        <p class="file-upload-text">Glisse ton fichier ici ou clique pour le choisir</p>
+                                        <p class="file-upload-subtext"><span class="file-link">Choisir un fichier</span> • 720 Ko maximum</p>
                                         <p class="file-selected-name" style="display: none;"></p>
                                     </div>
                                 </div>
@@ -723,7 +942,7 @@
                             </div>
                         </div>
 
-                        <div class="form-actions">
+                        <div class="form-actions registration-step-navigation">
                             <button type="button" class="btn-secondary" onclick="prevStep()">
                                 <i class="fas fa-arrow-left"></i> Précédent
                             </button>
@@ -731,42 +950,49 @@
                                 <i class="fas fa-check"></i> Continuer
                             </button>
                         </div>
-                        <div class="skip-option">
-                            <a href="javascript:void(0)" onclick="skipPackSelection()" class="skip-link">
-                                Je choisirai mon pack plus tard
-                            </a>
-                        </div>
                     </div>
 
-                    <!-- Step 3: Payment -->
-                    <div class="form-step" data-step="3">
-                        <h2>Paiement</h2>
+                    <!-- Paiement : deuxième écran de l’inscription publique -->
+                    <div class="form-step registration-payment" data-step="3">
+                        <h2 id="registrationPaymentHeading">Paiement</h2>
+                        <p class="step-subtitle">Tu pourras déposer tes justificatifs après l’inscription, depuis ton espace élève.</p>
                         
                         <div class="order-summary">
-                            <h3>Récapitulatif de ta commande</h3>
+                            <h3>Ton inscription</h3>
                             <div class="summary-item">
-                                <span>Pack sélectionné</span>
+                                <span>Forfait</span>
                                 <span id="selectedPack">Permis Premium</span>
                             </div>
                             <div class="summary-item">
-                                <span>Nombre de cours</span>
+                                <span>Cours inclus</span>
                                 <span id="selectedHours">20 cours</span>
                             </div>
                             <div class="summary-divider"></div>
                             <div class="summary-item total">
-                                <span>Total</span>
-                                <span id="totalPrice">799€</span>
+                                <span id="registrationTotalLabel">Total</span>
+                                <span id="totalPrice">829€</span>
                             </div>
                         </div>
 
-                        <div class="payment-methods">
-                            <h3>Mode de paiement</h3>
+                        <div id="freeCodeNotice" style="display:none;margin:1.25rem 0;padding:1rem 1.1rem;border:1px solid #9de2c2;border-left:4px solid #078a55;border-radius:8px;background:#effcf5;color:#075c3b;">
+                            <strong><i class="fas fa-gift"></i> Code en ligne offert</strong>
+                            <p style="margin:0.35rem 0 0;">Aucune carte bancaire ne sera demandée. Ton compte et la notification « Code seulement » seront créés après validation du formulaire.</p>
+                        </div>
+                        <div id="registrationContractReviewNotice" class="order-summary" hidden role="status">
+                            <strong>Demande sans règlement</strong>
+                            <p id="registrationContractReviewDetail">L’agence vérifiera ton dossier et t’indiquera les documents et les modalités du règlement qui s’appliquent à ta formation.</p>
+                            <p id="registrationProfessionalPayment" hidden>Si tu finances toi-même ta formation, tu règles le premier versement après le délai de rétractation, par carte dans ton espace élève ou en agence par chèque ou en espèces. Il est limité à 30 % du prix. Le solde est réparti en deux versements au fil de la formation. Chaque versement confirmé ouvre la réservation des cours qu’il couvre.</p>
+                        </div>
+
+                        <div class="payment-methods" id="paymentMethods">
+                            <fieldset class="registration-payment-options">
+                                <legend>Choisis ton mode de paiement</legend>
                             
                             <div class="payment-option">
                                 <input type="radio" name="payment" id="payment-card" value="card" checked onchange="updatePaymentMethod()">
                                 <label for="payment-card">
                                     <i class="fas fa-credit-card"></i>
-                                    <span>Paiement comptant</span>
+                                    <span>1 fois par carte</span>
                                 </label>
                             </div>
                             
@@ -774,20 +1000,27 @@
                                 <input type="radio" name="payment" id="payment-installments" value="installments" onchange="updatePaymentMethod()">
                                 <label for="payment-installments">
                                     <i class="fas fa-calendar-alt"></i>
-                                    <span>Paiement en plusieurs fois</span>
-                                    <small style="display: block; color: #666; font-size: 0.85rem; margin-top: 0.25rem;">
-                                        Frais de 3% pour tous les paiements en plusieurs fois
-                                    </small>
+                                    <span>2 fois par carte <small>+3 % de frais</small></span>
                                 </label>
                             </div>
 
-                            <div class="card-payment-block" id="cardPaymentBlock">
+                            <div class="payment-option" id="paypalPaymentOption" hidden style="display: none;">
+                                <input type="radio" name="payment" id="payment-paypal" value="paypal" onchange="updatePaymentMethod()">
+                                <label for="payment-paypal">
+                                    <i class="fab fa-paypal"></i>
+                                    <span>4 fois avec PayPal <small>Selon ton éligibilité</small></span>
+                                </label>
+                            </div>
+
+                            </fieldset>
+
+                            <div class="card-payment-block registration-card-details" id="cardPaymentBlock">
                                 <div class="form-group">
                                     <label for="cardholderName">Nom complet sur la carte</label>
                                     <input type="text" id="cardholderName" placeholder="Prénom Nom">
                                 </div>
                                 <div class="form-group">
-                                    <label>Moyen de paiement</label>
+                                    <label>Informations de carte</label>
                                     <div class="card-info-box">
                                         <div class="stripe-split-card">
                                             <div id="card-number" class="stripe-card-element"></div>
@@ -802,37 +1035,16 @@
                                 <p class="payment-feedback" id="paymentFeedback"></p>
                             </div>
 
-                            <div class="installments-payment-block" id="installmentsPaymentBlock" style="display: none;">
-                                <div class="installments-info-box" style="background: #f8f9fa; padding: 1.5rem; border-radius: 8px; margin-bottom: 1rem;">
-                                    <h4 style="margin: 0 0 0.5rem 0; color: #333; font-size: 1rem;">
-                                        <i class="fas fa-calendar-check" style="color: #635BFF;"></i>
-                                        Paiement en plusieurs fois
-                                    </h4>
-                                    <p style="margin: 0; color: #666; font-size: 0.9rem;">
-                                        Paye en 2x ou 3x. Le premier paiement est effectué aujourd'hui, puis les échéances suivantes sont prélevées chaque mois.
-                                    </p>
-                                </div>
-                                <div class="form-group">
-                                    <label for="installmentsCount">Nombre de mensualités</label>
-                                    <select id="installmentsCount" class="form-control" onchange="updateInstallmentsPreview()">
-                                        <option value="2">2x - frais de 3%</option>
-                                        <option value="3" selected>3x - frais de 3%</option>
-                                    </select>
-                                </div>
-                                <div id="installmentsPreview" style="background: white; padding: 1rem; border: 1px solid #e0e0e0; border-radius: 6px; margin-top: 1rem;">
-                                    <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
-                                        <span style="color: #666;">Montant total avec frais</span>
-                                        <strong id="installmentsTotal">0€</strong>
-                                    </div>
-                                    <div style="display: flex; justify-content: space-between;">
-                                        <span style="color: #666;">Montant par mensualité</span>
-                                        <strong id="installmentsMonthly" style="color: #28a745;">0€</strong>
-                                    </div>
+                            <div class="installments-payment-block registration-card-details" id="installmentsPaymentBlock" style="display: none;">
+                                <input type="hidden" id="installmentsCount" value="2">
+                                <div id="installmentsPreview" class="registration-installments-preview">
+                                    <p><strong>Aujourd’hui</strong><span id="installmentsToday"></span></p>
+                                    <p><strong>Le mois prochain</strong><span id="installmentsNextMonth"></span></p>
                                 </div>
                                 <div class="form-group checkbox-group" style="margin-top: 1rem;">
                                     <input type="checkbox" id="installmentsMandate" name="installmentsMandate">
                                     <label for="installmentsMandate">
-                                        J'autorise Auto-Ecole Breteuil a prelever les echeances suivantes chaque mois sur cette carte, selon le montant et le calendrier affiches.
+                                        J’autorise l’Auto-École Breteuil à prélever la deuxième échéance sur cette carte le mois prochain, selon le montant affiché.
                                     </label>
                                 </div>
                                 <div class="form-group" style="margin-top: 1.5rem;">
@@ -840,7 +1052,7 @@
                                     <input type="text" id="installmentsCardholderName" placeholder="Prénom Nom">
                                 </div>
                                 <div class="form-group">
-                                    <label>Moyen de paiement</label>
+                                    <label>Informations de carte</label>
                                     <div class="card-info-box">
                                         <div class="stripe-split-card">
                                             <div id="installments-card-number" class="stripe-card-element"></div>
@@ -854,13 +1066,11 @@
                                 </div>
                                 <p class="payment-feedback" id="installmentsPaymentFeedback"></p>
                             </div>
-                        </div>
-
-                        <div class="form-group checkbox-group">
-                            <input type="checkbox" id="cgv" name="cgv" required>
-                            <label for="cgv">
-                                J'accepte les <a href="cgv.html" target="_blank">conditions générales de vente</a> *
-                            </label>
+                            <div class="paypal-payment-block" id="paypalPaymentBlock" style="display: none;">
+                                <p>Après avoir accepté les CGV, continue avec PayPal. PayPal te montrera les échéances si tu es éligible.</p>
+                                <div id="paypalButtonContainer"></div>
+                                <p class="payment-feedback" id="paypalPaymentFeedback" role="status" aria-live="polite"></p>
+                            </div>
                         </div>
 
                         <div class="form-actions">
@@ -868,7 +1078,7 @@
                                 <i class="fas fa-arrow-left"></i> Précédent
                             </button>
                             <button type="submit" class="btn-primary">
-                                <i class="fas fa-check"></i> Finaliser l'inscription
+                                <i class="fas fa-check"></i> Commander avec obligation de paiement
                             </button>
                         </div>
                     </div>
@@ -924,34 +1134,27 @@
         </div>
     </footer>
         
-        <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="https://js.stripe.com/v3/"></script>
-    <script src="assets/js/supabaseClient.js?v=6"></script>
-    <script src="assets/js/main.js"></script>
-    <script src="assets/js/april-notice.js?v=2"></script>
-    <script src="assets/js/stripe-installments-payment.js?v=2"></script>
-    <script src="assets/js/inscription.js?v=21"></script>
-    <script src="assets/js/support-ticket.js?v=6"></script>
+        <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="/assets/performance/min-acb539565364/stripe-loader.js" data-minify-source="assets/js/stripe-loader.js?v=20261006"></script>
+    <script src="/assets/performance/min-6bd2dc350cb0/supabaseClient.js" data-minify-source="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="/assets/performance/min-169bfe00a914/main.js" data-minify-source="assets/js/main.js"></script>
+    <script defer src="/assets/performance/min-d2e426bd8a49/april-notice.js" data-minify-source="assets/js/april-notice.js?v=4"></script>
+    <script src="/assets/performance/min-cde863f4166f/stripe-installments-payment.js" data-minify-source="assets/js/stripe-installments-payment.js?v=20261105-two-payments"></script>
+    <script src="/assets/performance/min-e63e47ff4a0b/paypal-registration.js" data-minify-source="assets/js/paypal-registration.js?v=20261105-paylater"></script>
+    <script src="/assets/performance/min-8d1b9106f1a8/home-school-calendar.js" data-minify-source="assets/js/home-school-calendar.js?v=20261103-official-calendar"></script>
+    <script src="/assets/performance/min-ec9224262458/home-campaign.js" data-calendar-only data-minify-source="assets/js/home-campaign.js?v=20261110-seasonal-prices"></script>
+    <script src="/assets/performance/min-19e3462290a5/seasonal-pack-offer.js" data-minify-source="assets/js/seasonal-pack-offer.js?v=20261110-seasonal-prices"></script>
+    <script src="/assets/performance/min-39d7c0ed95c8/inscription.js" data-minify-source="assets/js/inscription.js?v=20261125-ba10"></script>
     
-    <script>
-        // Fonction pour afficher/masquer le champ NEPH
-        function toggleNephInput(show) {
-            const nephSection = document.getElementById('nephInputSection');
-            const nephInput = document.getElementById('numeroNeph');
-            
-            if (show) {
-                nephSection.style.display = 'block';
-                nephInput.required = true;
-            } else {
-                nephSection.style.display = 'none';
-                nephInput.required = false;
-                nephInput.value = '';
-            }
-        }
-    </script>
-    <script src="assets/js/site-footer.js?v=22"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script defer src="/assets/performance/min-76e5f27a72f6/registration-draft.js" data-minify-source="assets/js/registration-draft.js?v=20261120-contract-defaults"></script>
+    <script defer src="/assets/performance/min-9a957556632f/registration-tariff-content.js" data-minify-source="assets/js/registration-tariff-content.js?v=20261117"></script>
+    <script defer src="/assets/performance/min-80e4ac3f68a0/pack-discounts.js" data-minify-source="assets/js/pack-discounts.js?v=20261117-inscription"></script>
+    <script defer src="/assets/performance/min-1e39a934d0cf/registration-pack-picker.js" data-minify-source="assets/js/registration-pack-picker.js?v=20261117-tariff-cards"></script>
+    <script defer src="/assets/performance/min-c0205174cf25/mobile-pack-disclosure.js" data-minify-source="assets/js/mobile-pack-disclosure.js?v=20260924-desktop-compact"></script>
+    <script defer src="/assets/performance/min-b0cf02a6306b/support-ticket.js" data-minify-source="assets/js/support-ticket.js?v=6"></script>
+    
+
+    <script defer src="/assets/performance/min-96503ff9e954/site-footer.js" data-minify-source="assets/js/site-footer.js?v=20261204-menu-aac"></script>
+    <script defer src="/assets/performance/min-845b83f2bb91/text-encoding-fix.js" data-minify-source="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
 </body>
 </html>
-
-

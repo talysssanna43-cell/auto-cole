@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Aperçu Mon parcours - Auto-Ecole Breteuil</title>
+    <link rel="stylesheet" href="/assets/performance/poppins-0b9aa28d15d1.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/prototype-mon-parcours.css?v=1">
+</head>
+<body>
+    <header class="app-header">
+        <a class="brand" href="index.html" aria-label="Auto-Ecole Breteuil">
+            <img src="assets/logo.png" alt="">
+            <span>Auto-Ecole <strong>Breteuil</strong></span>
+        </a>
+        <div class="header-title">Espace élève</div>
+        <button class="profile-button" type="button" aria-label="Ouvrir mon profil">
+            <span class="profile-copy"><strong>Élève test</strong><small>Permis B manuel</small></span>
+            <span class="avatar">ET</span>
+        </button>
+    </header>
+
+    <div class="app-layout">
+        <aside class="side-navigation" aria-label="Navigation de l'espace élève">
+            <button class="nav-item active" type="button" data-view="overview"><i class="fa-solid fa-route"></i><span>Mon parcours</span></button>
+            <button class="nav-item" type="button" data-view="lessons"><i class="fa-regular fa-calendar-check"></i><span>Mes séances</span></button>
+            <button class="nav-item" type="button" data-view="documents"><i class="fa-regular fa-folder-open"></i><span>Mes documents</span></button>
+            <button class="nav-item" type="button" data-view="invoices"><i class="fa-regular fa-file-lines"></i><span>Mes factures</span></button>
+            <button class="nav-item" type="button" data-view="preparation"><i class="fa-solid fa-graduation-cap"></i><span>Préparation permis</span></button>
+            <button class="nav-item" type="button" data-view="profile"><i class="fa-regular fa-user"></i><span>Mon profil</span></button>
+        </aside>
+
+        <main class="main-content">
+            <div class="mobile-section-tabs" aria-label="Sections de Mon parcours">
+                <button class="section-tab active" type="button" data-section="overview">Vue d'ensemble</button>
+                <button class="section-tab" type="button" data-section="skills">Compétences</button>
+                <button class="section-tab" type="button" data-section="exam">Examen</button>
+                <button class="section-tab" type="button" data-section="documents">Dossier</button>
+            </div>
+
+            <section class="path-view active" data-panel="overview">
+                <div class="page-heading">
+                    <div><p class="eyebrow">Mon parcours</p><h1>Bonjour, voici où tu en es</h1><p>Une vue claire de ta formation et de la prochaine étape.</p></div>
+                    <button class="icon-button" type="button" title="Actualiser" aria-label="Actualiser"><i class="fa-solid fa-rotate"></i></button>
+                </div>
+
+                <section class="next-action">
+                    <div class="action-icon"><i class="fa-solid fa-bullseye"></i></div>
+                    <div><span>Prochaine action</span><h2>Prépare ton prochain cours</h2><p>Revois les priorités à droite et les contrôles avant ta séance.</p></div>
+                    <button class="primary-button" type="button" data-open-learning><i class="fa-solid fa-play"></i> Commencer</button>
+                </section>
+
+                <ol class="journey" aria-label="Étapes de la formation">
+                    <li class="done"><span><i class="fa-solid fa-check"></i></span><strong>Inscription</strong><small>Terminée</small></li>
+                    <li class="done"><span><i class="fa-solid fa-check"></i></span><strong>Dossier</strong><small>Presque complet</small></li>
+                    <li class="current"><span>3</span><strong>Formation</strong><small>Étape actuelle</small></li>
+                    <li><span>4</span><strong>Examen</strong><small>À venir</small></li>
+                    <li><span>5</span><strong>Résultat</strong><small>À venir</small></li>
+                </ol>
+
+                <div class="overview-grid">
+                    <article class="dashboard-card">
+                        <header><div><h2>Ma progression</h2><p>Formation pratique</p></div><button class="text-button" type="button" data-open-section="skills">Détails <i class="fa-solid fa-arrow-right"></i></button></header>
+                        <div class="metric-line"><strong>12 cours réalisés</strong><span>sur 20</span></div>
+                        <div class="progress-track"><span style="width:60%"></span></div>
+                        <p class="supporting">2 cours réservés · 6 cours disponibles</p>
+                        <dl><div><dt>Objectifs validés par le moniteur</dt><dd class="positive">8 sur 32</dd></div><div><dt>À consolider</dt><dd class="warning">3 objectifs</dd></div></dl>
+                    </article>
+
+                    <article class="dashboard-card">
+                        <header><div><h2>Mon dossier</h2><p>Préparation administrative</p></div><button class="text-button" type="button" data-open-section="documents">Ouvrir <i class="fa-solid fa-arrow-right"></i></button></header>
+                        <div class="metric-line"><strong>5 documents validés</strong><span>sur 6</span></div>
+                        <div class="progress-track"><span style="width:83%"></span></div>
+                        <p class="supporting">Une pièce demande ton attention</p>
+                        <dl><div><dt>Pièce d'identité</dt><dd class="positive">Validée</dd></div><div><dt>E-photo</dt><dd class="warning">À remplacer</dd></div></dl>
+                    </article>
+
+                    <article class="dashboard-card lesson-report-card">
+                        <header><div><h2>Dernier compte rendu</h2><p>2 septembre · 45 min · Nail</p></div><button class="text-button" type="button">Historique <i class="fa-solid fa-arrow-right"></i></button></header>
+                        <div class="report-content"><h3>Bonne progression sur les intersections</h3><p>Les contrôles sont plus réguliers. Il faut encore anticiper davantage à l'approche des priorités à droite.</p><div class="skill-tags"><span><i class="fa-solid fa-check"></i> Intersections acquises</span><span class="needs-work"><i class="fa-solid fa-arrow-trend-up"></i> Allure à consolider</span></div></div>
+                    </article>
+
+                    <article class="dashboard-card exam-summary-card">
+                        <header><div><h2>Mon examen</h2><p>Épreuve pratique</p></div><button class="text-button" type="button" data-open-section="exam">Centre Examen <i class="fa-solid fa-arrow-right"></i></button></header>
+                        <dl><div><dt>Dossier administratif</dt><dd class="warning">Presque complet</dd></div><div><dt>Niveau pédagogique</dt><dd>En formation</dd></div><div><dt>Date d'examen</dt><dd>Non demandée</dd></div></dl>
+                    </article>
+                </div>
+            </section>
+
+            <section class="path-view" data-panel="skills">
+                <div class="page-heading"><div><p class="eyebrow">Livret d'apprentissage</p><h1>Mes compétences</h1><p>Mises à jour par ton moniteur après chaque cours.</p></div></div>
+                <div class="learning-authority"><i class="fa-solid fa-user-shield"></i><div><strong>Seuls les moniteurs valident les compétences.</strong><p>Les pourcentages ci-dessous sont calculés uniquement à partir de leurs notes. Les vidéos et quiz servent à réviser et n’ont aucun effet sur l’évaluation.</p></div></div>
+                <div class="competency-list">
+                    <article class="competency-row"><div class="competency-score"><strong>75%</strong><span></span></div><div><p class="competency-number">Compétence 1</p><h2>Maîtriser le maniement du véhicule</h2><p>Installation, commandes, démarrage, trajectoire et arrêt.</p></div><span class="level good">En bonne voie</span></article>
+                    <article class="competency-row"><div class="competency-score"><strong>55%</strong><span></span></div><div><p class="competency-number">Compétence 2</p><h2>Appréhender la route et circuler</h2><p>Signalisation, allure, placement, intersections et franchissements.</p></div><span class="level medium">À consolider</span></article>
+                    <article class="competency-row"><div class="competency-score"><strong>30%</strong><span></span></div><div><p class="competency-number">Compétence 3</p><h2>Circuler dans des conditions difficiles</h2><p>Trafic dense, vitesse élevée, visibilité et conduite autonome.</p></div><span class="level learning">En apprentissage</span></article>
+                    <article class="competency-row"><div class="competency-score"><strong>15%</strong><span></span></div><div><p class="competency-number">Compétence 4</p><h2>Pratiquer une conduite autonome et sûre</h2><p>Risques, mécanique, aides à la conduite et écoconduite.</p></div><span class="level neutral">À découvrir</span></article>
+                </div>
+            </section>
+
+            <section class="path-view" data-panel="exam">
+                <div class="page-heading"><div><p class="eyebrow">Épreuve pratique</p><h1>Centre Examen</h1><p>Ta situation, les étapes et la prochaine action au même endroit.</p></div></div>
+                <div class="exam-layout">
+                    <article class="dashboard-card exam-checklist"><header><div><h2>Préparation à l'examen</h2><p>Étape actuelle: formation en cours</p></div></header>
+                        <div class="check-row complete"><span><i class="fa-solid fa-check"></i></span><div><strong>Code de la route obtenu</strong><p>Le résultat est enregistré dans ton dossier.</p></div></div>
+                        <div class="check-row complete"><span><i class="fa-solid fa-check"></i></span><div><strong>Minimum réglementaire atteint</strong><p>Le volume minimal de formation est réalisé.</p></div></div>
+                        <div class="check-row pending"><span><i class="fa-solid fa-hourglass-half"></i></span><div><strong>Niveau pédagogique à confirmer</strong><p>Ton moniteur validera ta préparation lorsque les compétences seront suffisamment maîtrisées.</p></div></div>
+                        <div class="check-row attention"><span><i class="fa-solid fa-exclamation"></i></span><div><strong>Une pièce du dossier est à remplacer</strong><p>Corrige-la pour ne pas retarder la demande de place.</p></div><button class="secondary-button" type="button" data-open-section="documents">Corriger</button></div>
+                    </article>
+                    <aside class="exam-next-steps"><h2>Ce qu'il se passe ensuite</h2><p>Tu n'as rien à deviner.</p><ol><li><span>1</span>Validation du moniteur</li><li><span>2</span>Demande de place</li><li><span>3</span>Confirmation de la date</li><li><span>4</span>Convocation et préparation</li></ol><button class="primary-button" type="button"><i class="fa-solid fa-graduation-cap"></i> Préparer l'épreuve</button></aside>
+                </div>
+            </section>
+
+            <section class="path-view" data-panel="documents">
+                <div class="page-heading"><div><p class="eyebrow">Dossier candidat</p><h1>Checklist de mon dossier</h1><p>Chaque pièce indique son état et l'action attendue.</p></div></div>
+                <div class="document-summary"><div><strong>83%</strong><span>Dossier complété</span></div><div class="progress-track"><span style="width:83%"></span></div><p>5 documents validés sur 6</p></div>
+                <div class="document-list">
+                    <article><span class="doc-icon valid"><i class="fa-regular fa-id-card"></i></span><div><h2>Pièce d'identité</h2><p>Vérifie l'identité du candidat.</p></div><span class="document-status valid"><i class="fa-solid fa-check"></i> Validée</span><button class="icon-button" type="button" title="Voir"><i class="fa-regular fa-eye"></i></button></article>
+                    <article><span class="doc-icon valid"><i class="fa-regular fa-file-lines"></i></span><div><h2>ASSR</h2><p>Justifie la formation à la sécurité routière.</p></div><span class="document-status valid"><i class="fa-solid fa-check"></i> Validée</span><button class="icon-button" type="button" title="Voir"><i class="fa-regular fa-eye"></i></button></article>
+                    <article class="document-attention"><span class="doc-icon warning"><i class="fa-solid fa-camera"></i></span><div><h2>E-photo</h2><p>Le code fourni est illisible. Dépose une nouvelle e-photo.</p></div><span class="document-status warning"><i class="fa-solid fa-exclamation"></i> À remplacer</span><button class="secondary-button" type="button"><i class="fa-solid fa-upload"></i> Remplacer</button></article>
+                    <article><span class="doc-icon valid"><i class="fa-regular fa-file-lines"></i></span><div><h2>Justificatif de domicile</h2><p>Confirme ton adresse actuelle.</p></div><span class="document-status valid"><i class="fa-solid fa-check"></i> Validée</span><button class="icon-button" type="button" title="Voir"><i class="fa-regular fa-eye"></i></button></article>
+                </div>
+            </section>
+
+            <section class="path-view placeholder-view" data-panel="lessons"><i class="fa-regular fa-calendar-check"></i><h1>Mes séances</h1><p>Cette fonction existe déjà et restera inchangée.</p><button class="secondary-button" type="button" data-back-to-path>Retour à Mon parcours</button></section>
+            <section class="path-view placeholder-view" data-panel="invoices"><i class="fa-regular fa-file-lines"></i><h1>Mes factures</h1><p>Cette fonction existe déjà et restera inchangée.</p><button class="secondary-button" type="button" data-back-to-path>Retour à Mon parcours</button></section>
+            <section class="path-view learning-view" data-panel="preparation">
+                <div class="learning-header">
+                    <button class="learning-back" type="button" data-back-to-path><i class="fa-solid fa-arrow-left"></i> Mon parcours</button>
+                    <div class="learning-heading">
+                        <div><p class="eyebrow">Académie Breteuil</p><h1>Prépare chaque compétence, à ton rythme</h1><p>Des vidéos courtes, des fiches visuelles et un quiz avant de retrouver ton moniteur en voiture.</p></div>
+                        <div class="learning-total"><strong>37%</strong><span>Parcours réalisé</span><div class="progress-track"><span style="width:37%"></span></div></div>
+                    </div>
+                </div>
+
+                <div class="learning-shell">
+                    <aside class="course-catalog" aria-label="Compétences de conduite">
+                        <div class="catalog-intro"><span>4 compétences</span><strong>Ton programme pratique</strong></div>
+                        <button class="course-card active" type="button" data-course="c1"><span class="course-index">01</span><span><small>6 séquences · 28 min</small><strong>Maîtriser le véhicule</strong><em>62% terminé</em></span><i class="fa-solid fa-chevron-right"></i></button>
+                        <button class="course-card" type="button" data-course="c2"><span class="course-index">02</span><span><small>7 séquences · 34 min</small><strong>Circuler en sécurité</strong><em>20% terminé</em></span><i class="fa-solid fa-chevron-right"></i></button>
+                        <button class="course-card" type="button" data-course="c3"><span class="course-index">03</span><span><small>6 séquences · 31 min</small><strong>Situations complexes</strong><em>À découvrir</em></span><i class="fa-solid fa-chevron-right"></i></button>
+                        <button class="course-card" type="button" data-course="c4"><span class="course-index">04</span><span><small>5 séquences · 24 min</small><strong>Conduite autonome</strong><em>À découvrir</em></span><i class="fa-solid fa-chevron-right"></i></button>
+                        <div class="certificate-card"><i class="fa-solid fa-user-shield"></i><div><strong>Deux progressions séparées</strong><p>Réviser aide à progresser, mais seul le moniteur attribue la note.</p></div></div>
+                    </aside>
+
+                    <div class="lesson-workspace">
+                        <div class="lesson-stage" data-lesson-stage>
+                            <div class="video-placeholder">
+                                <span class="video-kicker"><i class="fa-solid fa-video"></i> Vidéo à tourner · 3 min</span>
+                                <button class="video-play" type="button" data-play-demo aria-label="Lire la présentation"><i class="fa-solid fa-play"></i></button>
+                                <div class="video-caption"><small>Compétence 1 · Séquence 1</small><strong>S’installer et repérer les commandes</strong><span>Avec Nail, enseignant de la conduite</span></div>
+                            </div>
+                            <div class="lesson-copy">
+                                <div><p class="eyebrow">Objectif de la séquence</p><h2>Être prêt avant même de démarrer</h2></div>
+                                <p>À la fin de cette vidéo, tu sauras régler ton siège, tes rétroviseurs et ton volant, puis identifier les commandes indispensables sans quitter la route des yeux.</p>
+                                <div class="lesson-takeaways"><span><i class="fa-solid fa-check"></i> Installation</span><span><i class="fa-solid fa-check"></i> Visibilité</span><span><i class="fa-solid fa-check"></i> Commandes</span></div>
+                            </div>
+                        </div>
+
+                        <div class="sequence-list">
+                            <div class="sequence-heading"><div><p class="eyebrow">Dans cette compétence</p><h2>6 séquences courtes</h2></div><span>3 sur 6 terminées</span></div>
+                            <button class="sequence-row current" type="button" data-lesson="install"><span class="sequence-status"><i class="fa-solid fa-play"></i></span><span><small>Vidéo · 3 min</small><strong>S’installer et repérer les commandes</strong></span><em>En cours</em></button>
+                            <button class="sequence-row done" type="button" data-lesson="dashboard"><span class="sequence-status"><i class="fa-solid fa-check"></i></span><span><small>Fiche visuelle · 4 min</small><strong>Lire le tableau de bord et ses voyants</strong></span><em>Terminé</em></button>
+                            <button class="sequence-row done" type="button" data-lesson="checks"><span class="sequence-status"><i class="fa-solid fa-check"></i></span><span><small>Démonstration · 5 min</small><strong>Faire les vérifications avant le départ</strong></span><em>Terminé</em></button>
+                            <button class="sequence-row" type="button" data-lesson="start"><span class="sequence-status">4</span><span><small>Vidéo · 5 min</small><strong>Démarrer, ralentir et s’arrêter</strong></span><em>À voir</em></button>
+                            <button class="sequence-row" type="button" data-lesson="trajectory"><span class="sequence-status">5</span><span><small>Mise en situation · 6 min</small><strong>Tenir la trajectoire et adapter l’allure</strong></span><em>À voir</em></button>
+                            <button class="sequence-row quiz-row" type="button" data-open-quiz><span class="sequence-status"><i class="fa-solid fa-list-check"></i></span><span><small>Révision · 3 questions</small><strong>Tester mes connaissances</strong></span><em>À faire</em></button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <section class="path-view placeholder-view" data-panel="profile"><i class="fa-regular fa-user"></i><h1>Mon profil</h1><p>Cette fonction existe déjà et restera accessible.</p><button class="secondary-button" type="button" data-back-to-path>Retour à Mon parcours</button></section>
+        </main>
+    </div>
+
+    <nav class="mobile-navigation" aria-label="Navigation mobile">
+        <button class="active" type="button" data-view="overview"><i class="fa-solid fa-route"></i><span>Parcours</span></button>
+        <button type="button" data-view="lessons"><i class="fa-regular fa-calendar-check"></i><span>Séances</span></button>
+        <button type="button" data-view="documents"><i class="fa-regular fa-folder-open"></i><span>Dossier</span></button>
+        <button type="button" data-view="profile"><i class="fa-regular fa-user"></i><span>Profil</span></button>
+    </nav>
+
+    <div class="quiz-overlay" data-quiz-overlay hidden>
+        <section class="quiz-dialog" role="dialog" aria-modal="true" aria-labelledby="quizTitle">
+            <header><div><p class="eyebrow">Quiz de révision</p><h2 id="quizTitle">Tester mes connaissances</h2></div><button type="button" data-close-quiz aria-label="Fermer"><i class="fa-solid fa-xmark"></i></button></header>
+            <div class="quiz-progress"><span data-quiz-count>Question 1 sur 3</span><div><i data-quiz-bar></i></div></div>
+            <div data-quiz-content></div>
+        </section>
+    </div>
+    <script src="assets/js/prototype-mon-parcours.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Partenaires — Auto-École Breteuil</title><link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/css/site-fonts.css"><link rel="stylesheet" href="/assets/css/partner-portal.css?v=20261204-acces">
+    <link rel="stylesheet" href="/assets/css/auto-insurance.css?v=20261126-orientation">
+    <link rel="stylesheet" href="/assets/css/admin-friday-code.css?v=20261204">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-46f5aecf331d.css">
+</head>
+<body data-partner-view="admin" data-insurance-view="admin">
+<header class="pp-header"><a href="/admin-planning.html" class="pp-brand"><img src="/assets/performance/logo-332-d4c31104e6e3.webp" width="64" height="50" alt=""><span><strong>Auto-École <b>Breteuil</b></strong><small>Administration</small></span></a><nav><a href="/admin-planning.html">Planning</a><a href="/admin-contact.html">Contact</a><a href="/admin-partenaires.html" aria-current="page">Partenaires</a><a id="adminFridayLink" href="#code-du-vendredi">Code du vendredi <span id="adminFridayBadge" class="pp-status pending" hidden></span></a><a id="partnerCandidateInboxLink" href="#profils-a-etudier">Profils reçus <span id="partnerCandidateInboxBadge" class="pp-status pending" hidden></span></a></nav></header>
+<main class="pp-main"><p id="partnerDemo" class="pp-demo" hidden>Démonstration · données fictives · aucune action sur les comptes réels.</p><div class="pp-heading"><div><p class="pp-eyebrow">Réseau & accompagnement</p><h1>Les partenaires</h1><p>Les organismes, leurs candidats et les inscriptions rattachées.</p></div><div class="pp-org-actions"><a class="pp-button pp-secondary" href="/admin-suivi-financeurs.html">Suivi des financeurs</a><button id="partnerCreate" type="button">Créer un compte partenaire</button></div></div>
+<p id="partnerFeedback" role="status" aria-live="polite">Chargement…</p>
+<section class="pp-panel fc-admin" id="code-du-vendredi" aria-labelledby="adminFridayTitle" hidden>
+    <div class="fc-header">
+        <div>
+            <h2 id="adminFridayTitle">Formation au code du vendredi</h2>
+            <p id="adminFridayDateLabel"></p>
+        </div>
+        <div class="fc-date-controls">
+            <button type="button" class="pp-secondary" id="adminFridayPrevious" aria-label="Vendredi précédent">‹</button>
+            <label for="adminFridayDate">Choisir un vendredi<input type="date" id="adminFridayDate"></label>
+            <button type="button" class="pp-secondary" id="adminFridayNext" aria-label="Vendredi suivant">›</button>
+            <button type="button" class="pp-secondary" id="adminFridayReload">Actualiser</button>
+        </div>
+    </div>
+    <p id="adminFridayFeedback" class="fc-feedback" role="status" hidden></p>
+    <div id="adminFridayContent" hidden>
+        <dl class="fc-totals" id="adminFridayTotals" aria-label="Totaux du vendredi"></dl>
+        <p id="adminFridayOverflow" class="fc-overflow" hidden></p>
+        <form id="adminFridaySessions" class="fc-sessions" aria-labelledby="adminFridayHoursTitle">
+            <div class="fc-block-heading">
+                <h3 id="adminFridayHoursTitle">Créneaux et places</h3>
+                <span>10 personnes maximum par séance</span>
+            </div>
+            <div id="adminFridayHours" class="fc-slots"></div>
+            <button type="submit" class="pp-secondary" id="adminFridaySaveHours" disabled>Enregistrer les créneaux</button>
+        </form>
+        <div class="fc-block-heading fc-requests-header">
+            <h3 id="adminFridayRequestsTitle">Demandes et affectations</h3>
+            <label for="adminFridayFilter">Afficher
+                <select id="adminFridayFilter">
+                    <option value="all">Toutes les demandes</option>
+                    <option value="pending">À répartir</option>
+                    <option value="waiting">Liste d’attente</option>
+                    <option value="assigned">Affectés</option>
+                    <option value="to_confirm">Présence à confirmer</option>
+                </select>
+            </label>
+        </div>
+        <details id="adminFridayAdd">
+            <summary>Ajouter un élève du portail</summary>
+            <form id="adminFridayAddForm" class="fc-add-form">
+                <label for="adminFridaySearch">Prénom ou nom<input type="search" id="adminFridaySearch" placeholder="Rechercher un élève" autocomplete="off"></label>
+                <div id="adminFridaySearchResults" class="fc-search-results" role="group" aria-label="Élèves trouvés" hidden></div>
+                <p id="adminFridaySearchFeedback" role="status" hidden></p>
+                <div class="fc-add-fields">
+                    <label for="adminFridayPreference">Horaire préféré
+                        <select id="adminFridayPreference">
+                            <option value="">Sans préférence</option>
+                            <option value="14">14 h – 15 h</option>
+                            <option value="15">15 h – 16 h</option>
+                            <option value="16">16 h – 17 h</option>
+                        </select>
+                    </label>
+                    <label for="adminFridayCertainty">Présence
+                        <select id="adminFridayCertainty">
+                            <option value="to_confirm">À confirmer</option>
+                            <option value="sure">Sûre à 100 %</option>
+                        </select>
+                    </label>
+                    <label for="adminFridayAddHour">Affecter à
+                        <select id="adminFridayAddHour"><option value="">À répartir</option></select>
+                    </label>
+                </div>
+                <button type="submit" id="adminFridayAddSubmit" disabled>Ajouter l’élève</button>
+            </form>
+        </details>
+        <div id="adminFridayRequests" aria-labelledby="adminFridayRequestsTitle"></div>
+    </div>
+</section>
+<section class="pp-toolbar" aria-label="Période et organisme"><label>Organisme<select id="partnerOrganization"><option value="">Tous les organismes</option></select></label><label>Période<select id="partnerPeriod"><option value="month">Ce mois</option><option value="year">Cette année</option><option value="all">Tout l’historique</option><option value="custom">Personnalisée</option></select></label><label>Du<input id="partnerFrom" type="date" required></label><label>Au<input id="partnerTo" type="date" required></label><button id="partnerReload" type="button" class="pp-secondary">Actualiser</button></section>
+<section class="pp-panel" id="profils-a-etudier" aria-labelledby="partnerCandidateInboxTitle">
+    <div class="pp-section-heading">
+        <h2 id="partnerCandidateInboxTitle">Profils candidats reçus</h2>
+        <span id="partnerCandidateInboxCount" role="status"></span>
+    </div>
+    <div id="partnerCandidateInboxList" class="pp-invoice-list"></div>
+    <p id="partnerCandidateInboxFeedback" role="status" hidden></p>
+</section>
+<dialog id="partnerCandidateReviewDialog" class="pp-inbox-details" aria-labelledby="partnerCandidateReviewTitle">
+    <div class="pp-dialog-head">
+        <h2 id="partnerCandidateReviewTitle">Profil du candidat</h2>
+        <button id="partnerCandidateReviewClose" class="pp-secondary" type="button">Fermer</button>
+    </div>
+    <dl id="partnerCandidateReviewFields" class="pp-detail"></dl>
+    <button id="partnerCandidateReviewDone" type="button">Marquer comme étudié</button>
+    <p id="partnerCandidateReviewFeedback" role="alert" hidden></p>
+</dialog>
+<section id="partnerMetrics" class="pp-metrics" aria-label="Indicateurs"></section><section class="pp-panel"><h2>Évolution du réseau</h2><div id="partnerChart"></div></section>
+<section class="pp-panel"><div class="pp-section-heading"><h2 id="partnerListTitle">Les organismes</h2><div class="pp-org-actions"><button id="partnerOrgTeam" class="pp-secondary" type="button" hidden>Voir les accès</button><button id="partnerLink" type="button" hidden>Rattacher un élève</button></div></div><div id="partnerList"></div></section>
+<section class="pp-panel insurance-panel" id="insuranceAdminPanel" aria-labelledby="insuranceAdminTitle" hidden>
+    <h2 id="insuranceAdminTitle">Accès aux demandes d’assurance</h2>
+    <p>Autorisez l’accès pour chaque assureur partenaire.</p>
+    <p id="insuranceStatus" role="status" aria-live="polite" hidden></p>
+    <div class="insurance-list" id="insuranceAdminList"></div>
+</section>
+<section class="pp-panel insurance-panel" id="insuranceOutboundPanel" aria-labelledby="insuranceOutboundTitle" hidden>
+    <h2 id="insuranceOutboundTitle">Demandes d’assurance transmises aux partenaires</h2>
+    <p id="insuranceOutboundStatus" role="status" aria-live="polite" hidden></p>
+    <div class="insurance-list" id="insuranceOutboundList"></div>
+    <button type="button" class="pp-secondary insurance-more" id="insuranceOutboundMore" hidden>Afficher les demandes suivantes</button>
+</section>
+</main><dialog id="partnerDialog"><div class="pp-dialog-head"><h2 id="partnerDialogTitle"></h2><button type="button" id="partnerDialogClose" class="pp-secondary" aria-label="Fermer">Fermer</button></div><div id="partnerDialogBody"></div><p id="partnerDialogFeedback" role="alert"></p></dialog>
+<script src="/assets/vendor/supabase/supabase-2.43.4.js"></script>
+<script src="/assets/js/supabaseClient.js"></script>
+<script src="/assets/js/page-auth-guard.js?v=20261121-partenaires" data-roles="admin" data-shell="custom" data-local-preview="apercu"></script>
+<script src="/assets/js/partner-portal.js?v=20261204-acces"></script><script src="/assets/js/admin-partner-candidates.js?v=20261204-genre" defer></script><script src="/assets/js/admin-friday-code.js?v=20261204" defer></script><script src="/assets/js/auto-insurance.js?v=20261126-orientation"></script><script src="/assets/js/insurance-partner-exchange.js?v=20261126"></script></body></html>

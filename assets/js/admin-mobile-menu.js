@@ -2,7 +2,8 @@
 const adminMenuToggle = document.getElementById('adminMenuToggle');
 const adminTabs = document.getElementById('adminTabs');
 
-if (adminMenuToggle && adminTabs) {
+if (adminMenuToggle && adminTabs && !adminMenuToggle.dataset.adminMenuBound) {
+    adminMenuToggle.dataset.adminMenuBound = 'true';
     adminMenuToggle.addEventListener('click', (e) => {
         e.stopPropagation();
         adminTabs.classList.toggle('active');

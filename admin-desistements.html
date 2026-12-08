@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <meta name="robots" content="noindex, nofollow">
     <title>Planning Désistements - Admin</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         * {
@@ -14,7 +16,7 @@
         }
 
         :root {
-            --primary-color: #ff1493;
+            --primary-color: #f00078;
             --text: #1d1d1f;
             --text2: #86868b;
             --bg: #fbfbfd;
@@ -310,8 +312,14 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-d43cf73ad881.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -327,6 +335,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -341,7 +350,7 @@
         </div>
     </nav>
 
-    <main class="main">
+    <main class="main aa-main">
         <div class="header-row">
             <h1><i class="fas fa-calendar-alt"></i> Planning Désistements</h1>
             <div class="week-selector">
@@ -384,11 +393,12 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="assets/js/supabaseClient.js?v=6"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
     <script src="assets/js/admin-desistements.js"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>

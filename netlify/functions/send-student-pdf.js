@@ -6,6 +6,7 @@ const {
     verifySession
 } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { loadConfirmedStudentProfile } = require('./_lib/confirmed-student-profile');
 
 function escapeHtml(value) {
     return String(value || '').replace(/[&<>"']/g, (character) => ({
@@ -30,13 +31,11 @@ exports.handler = async (event) => {
             return response(400, { ok: false, error: 'INVALID_PDF' });
         }
 
-        const { data: student, error } = await supabase
-            .from('users')
-            .select('prenom,nom,email')
-            .ilike('email', studentEmail)
-            .maybeSingle();
-        if (error) throw error;
-        if (!student) return response(404, { ok: false, error: 'STUDENT_NOT_FOUND' });
+        const bytes = Buffer.from(pdfBase64, 'base64');
+        if (bytes.toString('base64') !== pdfBase64 || !bytes.subarray(0, 5).equals(Buffer.from('%PDF-'))) {
+            return response(400, { ok: false, error: 'INVALID_PDF' });
+        }
+        const student = await loadConfirmedStudentProfile(supabase, { id: body?.studentId, email: studentEmail });
 
         const apiKey = getEnv('RESEND_API_KEY');
         const from = getEnv('RESEND_FROM_EMAIL');
@@ -49,7 +48,7 @@ exports.handler = async (event) => {
             body: JSON.stringify({
                 from,
                 to: student.email,
-                subject: 'Votre fiche r&eacute;capitulative - Auto-Ecole Breteuil',
+                subject: 'Votre fiche récapitulative - Auto-École Breteuil',
                 html: `
                     <div style="font-family:Arial,sans-serif;max-width:600px;margin:auto;color:#17172a">
                         <h1 style="color:#ec4899">Auto-Ecole Breteuil</h1>
@@ -67,8 +66,9 @@ exports.handler = async (event) => {
         return response(200, { ok: true });
     } catch (error) {
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
-        const status = authErrors.includes(error.message) ? 401 : 500;
-        console.error('send-student-pdf:', error.message);
-        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : 'EMAIL_FAILED' });
+        const status = authErrors.includes(error.message) ? 401 : error.message === 'STUDENT_NOT_FOUND' ? 404
+            : ['INVALID_STUDENT_ID', 'INVALID_STUDENT_EMAIL'].includes(error.message) ? 400 : 500;
+        console.error('send-student-pdf:', error.code || 'REQUEST_FAILED');
+        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : status < 500 ? error.message : 'EMAIL_FAILED' });
     }
 };

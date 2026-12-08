@@ -39,7 +39,6 @@ exports.legacyHandler = async function handler(event) {
                 'aac',
                 'supervisee',
                 'accelere',
-                'second-chance',
                 'boite-auto',
                 'chill',
                 'am'

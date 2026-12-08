@@ -1,189 +1,105 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Support - Admin</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <title>Demandes élèves - Administration</title>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
-    <link rel="stylesheet" href="assets/css/admin-inscriptions.css">
-    <style>
-        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-        :root {
-            --bg: #f5f5f7;
-            --card: #ffffff;
-            --border: rgba(0,0,0,0.06);
-            --text: #1d1d1f;
-            --text2: #86868b;
-            --blue: #0071e3;
-            --green: #34c759;
-            --orange: #ff9500;
-            --red: #ff3b30;
-            --radius: 14px;
-            --shadow: 0 4px 24px rgba(0,0,0,0.06);
-        }
-
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* ?"??"? Topbar ?"??"? */
-        .topbar {
-            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-            height: 52px;
-            background: rgba(255,255,255,0.72);
-            backdrop-filter: saturate(180%) blur(20px);
-            border-bottom: 1px solid var(--border);
-        }
-        .topbar-inner {
-            max-width: 1400px; margin: 0 auto; height: 100%; padding: 0 24px;
-            display: flex; align-items: center; justify-content: space-between;
-        }
-        .topbar-brand { font-size: 1.05rem; font-weight: 600; color: var(--text); text-decoration: none; }
-        .topbar-tabs {
-            display: flex; gap: 4px; background: rgba(0,0,0,0.04); border-radius: 8px; padding: 3px;
-            flex-wrap: nowrap;
-            overflow-x: auto;
-        }
-        .topbar-tabs a {
-            padding: 6px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 500;
-            color: var(--text2); text-decoration: none; transition: all 0.15s;
-            white-space: nowrap;
-        }
-        .topbar-tabs a:hover { color: var(--text); }
-        .topbar-tabs a.active {
-            background: var(--card); color: var(--text); font-weight: 600;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-        }
-        .topbar-right { display: flex; align-items: center; gap: 14px; }
-        .topbar-right a { font-size: 0.82rem; color: var(--text2); text-decoration: none; }
-        .topbar-right a:hover { color: var(--text); }
-        .btn-logout {
-            display: inline-flex; align-items: center; gap: 5px;
-            padding: 5px 12px; border-radius: 980px; border: none; background: none;
-            font-size: 0.82rem; font-weight: 500; color: var(--text2); cursor: pointer;
-        }
-        .btn-logout:hover { color: var(--red); background: rgba(255,59,48,0.06); }
-        .notif-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-width: 18px;
-            height: 18px;
-            padding: 0 5px;
-            background: var(--red);
-            color: white;
-            border-radius: 9px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            margin-left: 6px;
-            vertical-align: middle;
-        }
-
-        /* ?"??"? Layout ?"??"? */
-        .main-content {
-            max-width: 1400px; margin: 0 auto; padding: 76px 24px 24px;
-        }
-    
-        /* En-tete admin unifie */
-        .topbar { height: 52px !important; background: rgba(255,255,255,0.78) !important; display: flex !important; align-items: center !important; padding: 0 24px !important; }
-        .topbar-inner { max-width: 1440px !important; width: 100% !important; margin: 0 auto !important; display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 16px !important; padding: 0 !important; height: auto !important; }
-        .topbar-brand { font-size: 1.05rem !important; font-weight: 700 !important; color: var(--text) !important; text-decoration: none !important; white-space: nowrap !important; }
-        .topbar-tabs { display: flex !important; flex: 1 1 auto !important; min-width: 0 !important; gap: 4px !important; background: rgba(0,0,0,0.04) !important; border-radius: 8px !important; padding: 3px !important; overflow-x: auto !important; flex-wrap: nowrap !important; scrollbar-width: thin !important; }
-        .topbar-tabs a { padding: 6px 12px !important; border-radius: 6px !important; font-size: 0.78rem !important; font-weight: 500 !important; color: var(--text2) !important; text-decoration: none !important; white-space: nowrap !important; }
-        .topbar-tabs a.active { background: var(--card) !important; color: var(--text) !important; font-weight: 700 !important; box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important; }
-        .topbar-right { display: flex !important; align-items: center !important; gap: 12px !important; flex: 0 0 auto !important; white-space: nowrap !important; }
-        .btn-inscription { display: inline-flex !important; align-items: center !important; gap: 6px !important; padding: 8px 16px !important; border-radius: 8px !important; background: var(--green) !important; color: #fff !important; font-size: 0.82rem !important; font-weight: 800 !important; text-decoration: none !important; border: none !important; }
-        .btn-logout { display: inline-flex !important; align-items: center !important; gap: 6px !important; border: none !important; background: rgba(0,0,0,0.04) !important; color: var(--text2) !important; font-size: 0.82rem !important; font-weight: 800 !important; cursor: pointer !important; padding: 8px 14px !important; border-radius: 999px !important; white-space: nowrap !important; }
-        .btn-logout:hover { color: var(--red) !important; background: rgba(255,59,48,0.08) !important; }
-        .admin-menu-toggle { display: none; flex-direction: column; gap: 4px; background: none; border: none; cursor: pointer; padding: 8px; }
-        .admin-menu-toggle span { width: 20px; height: 2px; background: var(--text); border-radius: 2px; }
-        @media (max-width: 900px) {
-            .topbar { padding: 0 12px !important; }
-            .admin-menu-toggle { display: flex !important; }
-            .topbar-tabs { display: none !important; }
-            .topbar-right { gap: 8px !important; }
-            .btn-inscription { padding: 8px 10px !important; font-size: 0.74rem !important; }
-            .btn-logout { padding: 8px 10px !important; font-size: 0.74rem !important; }
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/admin-support.css?v=20261112-signalements">
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-1f5b9d451ba3.css">
 </head>
-<body>
-    <nav class="topbar">
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
+    <nav class="topbar" aria-label="Navigation administration">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
-            <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Menu admin">
-                <span></span>
-                <span></span>
-                <span></span>
-            </button>
+            <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Ouvrir le menu admin"><span></span><span></span><span></span></button>
             <div class="topbar-tabs" id="adminTabs">
                 <a href="admin-planning.html">Planning</a>
-                <a href="admin-candidatures.html">Candidatures <span class="notif-badge" id="candidaturesBadge" style="display: none;">0</span></a>
+                <a href="admin-candidatures.html">Candidatures <span class="notif-badge" id="candidaturesBadge" hidden>0</span></a>
                 <a href="admin-analytics.html">Analytics</a>
-                <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
+                <a href="admin-comptabilite.html">Comptabilité</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
-                <a href="admin-support.html" class="active">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
-                <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
-                <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
-                <a href="admin-reviews.html">Avis <span class="notif-badge" id="reviewsBadge" style="display: none;">0</span></a>
+                <a href="admin-vehicules.html">Véhicules</a>
+                <a href="admin-support.html" class="active">Demandes <span class="notif-badge" id="supportBadge" hidden>0</span></a>
+                <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" hidden>0</span></a>
+                <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" hidden>0</span></a>
+                <a href="admin-reviews.html">Avis <span class="notif-badge" id="reviewsBadge" hidden>0</span></a>
             </div>
             <div class="topbar-right">
-                <a href="inscription.html?admin=true" class="btn-inscription">
-                    <i class="fas fa-user-plus"></i> Nouvelle inscription
-                </a>
-                <button class="btn-logout" id="logoutBtn" type="button"><i class="fas fa-right-from-bracket"></i> Quitter</button>
+                <a href="inscription.html?admin=true" class="btn-inscription"><i class="fas fa-user-plus"></i> Nouvelle inscription</a>
+                <button class="btn-logout" id="logoutBtn" type="button"><i class="fas fa-right-from-bracket"></i><span>Quitter</span></button>
             </div>
         </div>
     </nav>
 
-    <div class="main-content">
-        <div style="margin-bottom: 2rem;">
-            <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">
-                <i class="fas fa-life-ring"></i> Support & Signalements
-            </h1>
-            <p style="color: var(--text2); font-size: 0.95rem;">Gestion des problemes signales par les eleves</p>
-        </div>
-
-        <!-- Filtres -->
-        <div style="display: flex; gap: 0.75rem; margin-bottom: 2rem; flex-wrap: wrap;">
-            <button class="filter-btn active" data-status="all" style="padding: 8px 16px; border: none; background: var(--blue); color: white; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem; transition: all 0.2s;">
-                Tous
-            </button>
-            <button class="filter-btn" data-status="pending" style="padding: 8px 16px; border: 1px solid var(--border); background: white; color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.85rem; transition: all 0.2s;">
-                En attente
-            </button>
-            <button class="filter-btn" data-status="resolved" style="padding: 8px 16px; border: 1px solid var(--border); background: white; color: var(--text); border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.85rem; transition: all 0.2s;">
-                Resolus
-            </button>
-        </div>
-
-        <!-- Liste des tickets -->
-        <div id="ticketsList" style="display: grid; gap: 1rem;">
-            <div style="text-align: center; padding: 4rem; color: var(--text2);">
-                <i class="fas fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 1rem;"></i>
-                <p>Chargement des signalements...</p>
+    <main class="request-center aa-main">
+        <header class="rc-page-header">
+            <div>
+                <p class="rc-eyebrow">Suivi élèves</p>
+                <h1>Boîte de réception</h1>
+                <p>Retrouvez les demandes des élèves. Cliquez sur « Vue » une fois la demande traitée ; elle restera consultable ici.</p>
             </div>
-        </div>
-    </div>
+            <div class="rc-header-actions">
+                <a href="signaler-un-probleme.html" data-issue-admin-link hidden>Signaler un problème</a>
+                <button class="rc-icon-button" id="refreshTickets" type="button" title="Actualiser" aria-label="Actualiser les demandes"><i class="fas fa-rotate"></i></button>
+            </div>
+        </header>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
-    <script src="assets/js/admin-support.js?v=3"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
-    <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+        <section class="rc-metrics" aria-label="Résumé des demandes">
+            <article class="rc-metric"><span>Toutes les demandes</span><strong id="metricAll">0</strong></article>
+            <article class="rc-metric pending"><span>Non vues</span><strong id="metricPending">0</strong></article>
+            <article class="rc-metric replied"><span>Vues</span><strong id="metricSeen">0</strong></article>
+            <article class="rc-metric resolved"><span>Clôturées</span><strong id="metricResolved">0</strong></article>
+        </section>
+
+        <section class="rc-toolbar" aria-label="Filtres des demandes">
+            <div class="rc-filters" role="tablist" aria-label="Filtrer par statut">
+                <button class="filter-btn active" type="button" data-status="all" role="tab" aria-selected="true">Toutes</button>
+                <button class="filter-btn" type="button" data-status="pending" role="tab" aria-selected="false">Non vues</button>
+                <button class="filter-btn" type="button" data-status="seen" role="tab" aria-selected="false">Vues</button>
+                <button class="filter-btn" type="button" data-status="resolved" role="tab" aria-selected="false">Clôturées</button>
+            </div>
+            <label class="rc-search"><i class="fas fa-magnifying-glass"></i><input id="ticketSearch" type="search" placeholder="Rechercher un élève ou une demande" aria-label="Rechercher une demande"></label>
+            <select id="categoryFilter" aria-label="Filtrer par catégorie">
+                <option value="all">Toutes les catégories</option>
+                <option value="contract">Contrats</option>
+                <option value="availability">Disponibilités</option>
+                <option value="pack_change">Changements de forfait</option>
+                <option value="planning">Planning et cours</option>
+                <option value="payment">Paiements et factures</option>
+                <option value="documents">Dossier et documents</option>
+                <option value="exam">Examen</option>
+                <option value="code">Code et accès numériques</option>
+                <option value="other">Autres demandes</option>
+            </select>
+        </section>
+
+        <section class="rc-layout">
+            <aside class="rc-list-panel" aria-label="Liste des demandes">
+                <header class="rc-list-heading"><h2>Demandes</h2><span id="visibleTicketCount">0 résultat</span></header>
+                <div class="rc-ticket-list" id="ticketsList"><div class="rc-empty"><i class="fas fa-spinner fa-spin"></i><p>Chargement des demandes...</p></div></div>
+            </aside>
+            <section class="rc-detail-panel" id="ticketDetail" aria-live="polite">
+                <div class="rc-empty"><i class="far fa-message"></i><p>Sélectionnez une demande pour la traiter.</p></div>
+            </section>
+        </section>
+    </main>
+
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin,secretary"></script>
+    <script src="assets/js/admin-support.js?v=20261124-activation-forfait"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
+    <script src="assets/js/admin-mobile-menu.js?v=20261104-staff"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>
-
-
-
-
-

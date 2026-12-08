@@ -2,9 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { parseHTML } = require('linkedom');
 
 const root = path.resolve(__dirname, '..');
 const config = JSON.parse(fs.readFileSync(path.join(root, 'seo', 'pages.json'), 'utf8'));
+const publishedLegalPages = new Set(['cgv.html', 'confidentialite.html', 'mentions-legales.html', 'resiliation.html', 'retractation.html']);
 
 function visibleText(html) {
     return html
@@ -28,8 +30,16 @@ test('chaque page SEO possède un titre, une description, une canonical et un se
         const html = fs.readFileSync(path.join(root, page.file), 'utf8');
         assert.equal((html.match(/<h1\b/gi) || []).length, 1, `${page.file}: H1`);
         assert.match(html, new RegExp(`<title>${page.title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}</title>`));
-        const description = html.match(/<meta name="description" content="([^"]{80,180})">/)?.[1];
-        assert.ok(description, `${page.file}: description`);
+        const description = html.match(/<meta name="description" content="([^"]+)">/)?.[1];
+        assert.ok(description && description.length <= 180, `${page.file}: description`);
+        if (publishedLegalPages.has(page.file)) {
+            // Keep the concise descriptions already published for legal services.
+            assert.equal(page.descriptionPolicy, 'published-legal', page.file);
+            assert.equal(description, page.description, `${page.file}: description légale modifiée`);
+        } else {
+            assert.equal(page.descriptionPolicy, undefined, page.file);
+            assert.ok(description.length >= 80, `${page.file}: description commerciale trop courte`);
+        }
         assert.match(html, new RegExp(`<link rel="canonical" href="${config.site.baseUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
         assert.equal((html.match(/application\/ld\+json/gi) || []).length, 1, `${page.file}: JSON-LD`);
         assert.ok(!titles.has(page.title), `${page.file}: titre dupliqué`);
@@ -46,7 +56,8 @@ test('les données structurées locales sont valides sur toutes les pages', () =
         assert.ok(source, `${page.file}: JSON-LD absent`);
         const schema = JSON.parse(source);
         const graph = schema['@graph'] || [];
-        const business = graph.find((item) => item['@type'] === 'LocalBusiness');
+        const business = graph.find((item) => [item['@type']].flat().includes('LocalBusiness'));
+        assert.ok([business?.['@type']].flat().includes('Organization'), `${page.file}: Organization`);
         assert.equal(business?.telephone, config.site.telephone, `${page.file}: téléphone structuré`);
         assert.equal(business?.address?.streetAddress, config.site.streetAddress, `${page.file}: adresse structurée`);
         assert.equal(business?.address?.postalCode, config.site.postalCode, `${page.file}: code postal structuré`);
@@ -85,8 +96,43 @@ test('aucune URL de production ne dépend de l’ancien domaine inexistant', () 
 test('le sitemap ne contient que les URLs publiques configurées', () => {
     const sitemap = fs.readFileSync(path.join(root, 'sitemap.xml'), 'utf8');
     const urls = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
-    assert.deepEqual(urls, config.pages.map((page) => `${config.site.baseUrl}${page.path}`));
+    assert.deepEqual(urls, [...config.pages, ...(config.publishedArticles || [])].map((page) => `${config.site.baseUrl}${page.path}`));
     assert.doesNotMatch(sitemap, /admin-|espace-|connexion|test-/);
+});
+
+test('les variantes sans extension redirigent vers les URLs canoniques', () => {
+    const netlify = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
+    for (const page of config.pages) {
+        if (page.path === '/') continue;
+        const extensionless = page.path.replace(/\.html$/, '');
+        const block = new RegExp(
+            `\\[\\[redirects\\]\\]\\s+from = "${extensionless.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s+to = "${page.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s+status = 301\\s+force = true`
+        );
+        assert.match(netlify, block, `${extensionless}: redirection canonique absente`);
+    }
+});
+
+test('les utilitaires SEO de l audit Semrush sont présents', () => {
+    const login = fs.readFileSync(path.join(root, 'connexion.html'), 'utf8');
+    const article = fs.readFileSync(path.join(root, 'boite-automatique-ou-manuelle.html'), 'utf8');
+    const llms = fs.readFileSync(path.join(root, 'llms.txt'), 'utf8');
+    assert.match(login, /<meta name="robots" content="index,follow">/);
+    assert.match(login, /<link rel="canonical" href="https:\/\/autoecolebreteuil\.com\/connexion\.html">/);
+    assert.doesNotMatch(article, /interieur\.gouv\.fr\/actualites\/communiques-de-presse/);
+    assert.match(article, /securite-routiere\.gouv\.fr\/infolettres\/003eb5-infolettre-de-la-securite-routiere-272/);
+    assert.match(llms, /^# Auto-Ecole Breteuil/m);
+    assert.match(llms, /https:\/\/autoecolebreteuil\.com\/tarifs\.html/);
+});
+
+test('les pages sans pied statique proposent des liens utiles sans JavaScript', () => {
+    for (const page of config.pages) {
+        const html = fs.readFileSync(path.join(root, page.file), 'utf8');
+        if (/<footer\b/i.test(html)) continue;
+        assert.match(html, /<!-- AUTO-SEO:NOSCRIPT-START -->[\s\S]*<noscript>[\s\S]*aria-label="Liens utiles"/);
+        for (const target of config.pages) {
+            assert.match(html, new RegExp(`href="${target.path.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`), `${page.file}: lien absent vers ${target.path}`);
+        }
+    }
 });
 
 test('l’accueil répond aux informations locales essentielles', () => {
@@ -96,9 +142,10 @@ test('l’accueil répond aux informations locales essentielles', () => {
         '1A rue Édouard Delanglade',
         '13006 Marseille',
         'Castellane',
-        'Préfecture',
-        'Lodi',
-        'Vauban',
+        'Estrangin',
+        'Vieux-Port',
+        'Baille',
+        'Joliette',
         'Notre-Dame-du-Mont',
         'Lun-Ven 17h-19h',
         'Lun-Sam 7h-19h',
@@ -131,11 +178,16 @@ test('les liens internes des pages SEO pointent vers des fichiers existants', ()
 test('les pages privées restent hors index', () => {
     const robots = fs.readFileSync(path.join(root, 'robots.txt'), 'utf8');
     const netlify = fs.readFileSync(path.join(root, 'netlify.toml'), 'utf8');
-    for (const privatePath of ['/admin-', '/espace-', '/connexion', '/inscription']) {
+    for (const privatePath of ['/admin-', '/espace-', '/connexion-', '/inscription']) {
         assert.ok(!robots.includes(`Disallow: ${privatePath}`), `robots masque le noindex de ${privatePath}`);
     }
     assert.match(robots, new RegExp(`Sitemap: ${config.site.baseUrl}/sitemap\\.xml`));
     assert.match(netlify, /X-Robots-Tag\s*=\s*"noindex,[^"]*noarchive"/);
+    assert.doesNotMatch(netlify, /for = "\/connexion(?:\*|\.html)"\s+\[headers\.values\]\s+X-Robots-Tag = "noindex/);
+    for (const route of ['/connexion-*', '/reset-password.html', '/admin-*', '/espace-*']) {
+        const rule = netlify.split('[[headers]]').find(block => block.includes(`for = "${route}"`));
+        assert.match(rule || '', /X-Robots-Tag = "noindex, nofollow, noarchive"/, route);
+    }
     for (const file of ['admin-inscription.html', 'espace-eleve.html', 'inscription.html']) {
         const html = fs.readFileSync(path.join(root, file), 'utf8');
         assert.match(html, /<meta name="robots" content="noindex,nofollow,noarchive">/, `${file}: noindex absent`);
@@ -149,7 +201,7 @@ test('la page Tarifs ne conserve aucun ancien pied de page dans son HTML', () =>
     const pricingPage = fs.readFileSync(path.join(root, 'tarifs.html'), 'utf8');
     assert.doesNotMatch(pricingPage, /<footer\b/i);
     assert.doesNotMatch(pricingPage, /04 91 37 28 28|contact@auto-ecole-breteuil\.fr/i);
-    assert.match(pricingPage, /assets\/js\/site-footer\.js\?v=22/);
+    assert.match(pricingPage, /assets\/js\/site-footer\.js\?v=[^"']+/);
 });
 
 test('la preuve sociale Google reste cohérente dans les affichages de secours', () => {
@@ -177,10 +229,10 @@ test('la navigation publique regroupe clairement les formations au permis de con
     const navigation = fs.readFileSync(path.join(root, 'assets/js/site-footer.js'), 'utf8');
     assert.match(navigation, /Permis de conduire/);
     for (const destination of [
-        'tarifs.html?formation=permis&transmission=manual#permis-b',
-        'tarifs.html?formation=permis&transmission=auto#permis-b',
-        'tarifs.html?formation=accelere#permis-b',
-        'tarifs.html?formation=aac&transmission=manual#conduite-accompagnee',
+        'permis-boite-manuelle.html',
+        'permis-boite-automatique.html',
+        'permis-accelere.html',
+        'conduite-accompagnee.html',
         'financement-permis.html',
         'devis.html',
         'tarifs.html',
@@ -226,8 +278,11 @@ test('toutes les pages publiques utilisent les proportions communes de l en-tete
         '404.html'
     ]) {
         const html = fs.readFileSync(path.join(root, file), 'utf8');
-        assert.match(html, /class="(?:navbar|formation-nav)"/, `${file}: en-tete absent`);
-        assert.match(html, /site-footer\.js\?v=22/, `${file}: navigation commune absente`);
+        assert.ok(parseHTML(html).document.querySelector('.navbar, .formation-nav'), `${file}: en-tete absent`);
+        const scripts = Array.from(parseHTML(html).document.querySelectorAll('script[src]'));
+        const sharedNavigation = scripts.map((script) => new URL(script.getAttribute('data-minify-source') || script.getAttribute('src'), config.site.baseUrl + '/'))
+            .find((url) => url.pathname === '/assets/js/site-footer.js');
+        assert.ok(sharedNavigation?.searchParams.get('v'), `${file}: navigation commune versionnee absente`);
     }
 });
 
@@ -238,7 +293,7 @@ test('les sous-liens de formation réutilisent les cartes existantes de la page 
     assert.match(pricingPage, /const requestedParams = new URLSearchParams\(window\.location\.search\)/);
     assert.match(pricingPage, /requestedFormation === 'accelere'/);
     assert.match(pricingPage, /automaticAcceleratedCard/);
-    for (const price of [699, 799, 899, 499, 599, 749, 889, 639]) {
+    for (const price of [799, 829, 965, 565, 599, 775, 889, 639]) {
         assert.match(pricingPage, new RegExp(`>${price}<`), `tarif ${price} absent`);
     }
 });

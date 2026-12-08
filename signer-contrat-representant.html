@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+    <title>Signer en tant que représentant légal | Auto-École Breteuil</title>
+    <link rel="stylesheet" href="/assets/css/representative-contract-signature.css?v=2">
+    <link rel="stylesheet" href="/assets/css/contract-early-start-request.css?v=20261205">
+    <script src="/assets/js/contract-early-start-request.js?v=20261205" defer></script>
+    <script src="/assets/js/representative-contract-signature.js?v=20261205-demande-apres-signature" defer></script>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-42e3949702af.css">
+</head>
+<body>
+    <header class="rcs-header">
+        <img src="/assets/logo.png" width="44" height="44" alt="">
+        <span>Auto-École <strong>Breteuil</strong></span>
+    </header>
+    <main class="rcs-card">
+        <h1>Signer le contrat de formation</h1>
+        <noscript><p>Activez JavaScript, puis rouvrez le lien reçu par e-mail.</p></noscript>
+        <p id="rcsStatus" class="rcs-status" role="status" aria-live="polite">Chargement du contrat…</p>
+        <div class="rcs-actions">
+            <button id="rcsRetry" type="button" class="rcs-button rcs-secondary" hidden>Actualiser le contrat</button>
+            <a id="rcsHelp" href="tel:+33491533698" hidden>Contacter l’auto-école</a>
+        </div>
+        <section id="rcsDocument" class="rcs-document" aria-labelledby="rcsLabel" hidden>
+            <h2 id="rcsLabel"></h2>
+            <p id="rcsReference" class="rcs-reference" hidden></p>
+            <a id="rcsPdf" class="rcs-button rcs-secondary" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" hidden>Lire le contrat PDF</a>
+            <a id="rcsTermsPdf" class="rcs-button rcs-secondary" target="_blank" rel="noopener noreferrer" hidden>Lire les CGV (PDF)</a>
+        </section>
+        <section id="rcsPostSignatureEarlyStart" data-post-signature-early-start aria-label="Début des cours" hidden></section>
+        <form id="rcsForm" hidden>
+            <h2>Représentant légal</h2>
+            <label class="rcs-field" for="rcsName">Votre nom et prénom</label>
+            <input id="rcsName" type="text" autocomplete="name" maxlength="160" required>
+            <label class="rcs-field" for="rcsApproval">Recopiez la mention datée</label>
+            <p id="rcsPhrase" class="rcs-phrase"></p>
+            <input id="rcsApproval" type="text" aria-describedby="rcsPhrase" autocomplete="off" maxlength="100" spellcheck="false" required>
+            <label class="rcs-confirm"><input id="rcsConfirm" type="checkbox" required><span>Je suis le représentant légal indiqué dans ce contrat. J’ai lu le document et je confirme mon accord pour le signer.</span></label>
+            <label id="rcsTerms" class="rcs-confirm" hidden><input id="rcsTermsConfirm" type="checkbox"><span>J’ai lu et j’accepte les conditions générales de vente liées à ce contrat.</span></label>
+            <fieldset id="rcsEarlyStart" class="rcs-early-start" hidden>
+                <legend>Début des cours</legend>
+                <label class="rcs-confirm"><input id="rcsEarlyRequest" type="checkbox"><span><strong id="rcsEarlyRequestText"></strong><br><span id="rcsEarlyAckText"></span></span></label>
+                <p>Vous pouvez signer en laissant cette case vide. L’élève pourra commencer ses cours après le délai de rétractation.</p>
+            </fieldset>
+            <button id="rcsSign" type="submit" class="rcs-button rcs-primary">Signer le contrat</button>
+        </form>
+    </main>
+</body>
+</html>

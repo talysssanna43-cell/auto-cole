@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Inscriptions · Communication · Auto-École Breteuil</title><link rel="icon" href="assets/favicon.png"><link rel="stylesheet" href="assets/css/admin-marketing.css?v=20261104"><link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-2f584a54e762.css">
+</head>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+<main class="main marketing-main aa-main"><header class="marketing-heading"><div><p class="marketing-eyebrow">Marketing et communication</p><h1>Inscriptions cette année</h1></div><label for="marketingYear">Année<select id="marketingYear"></select></label></header>
+<p id="marketingFeedback" role="status" aria-live="polite">Chargement des inscriptions…</p><button id="marketingRetry" type="button" hidden>Réessayer</button>
+<section class="marketing-card" aria-labelledby="marketingChartTitle"><div class="marketing-chart-heading"><div><span class="marketing-total" id="marketingTotal">—</span><p>inscriptions validées</p><p id="marketingEvolution"></p></div><h2 id="marketingChartTitle">Inscriptions par mois</h2></div><div class="marketing-chart-scroll"><div id="marketingChart" class="marketing-chart" aria-label="Inscriptions par mois"></div></div><p class="marketing-help">Sélectionne un mois pour consulter son détail.</p></section>
+<section class="marketing-card" aria-labelledby="marketingDetailsTitle"><div class="marketing-details-heading"><h2 id="marketingDetailsTitle">Détails</h2><label for="marketingMonth">Période<select id="marketingMonth"><option value="">Toute l’année</option></select></label></div><p id="marketingDetailTotal" role="status"></p><div class="marketing-detail-grid"><section><h3>Formules</h3><ul id="marketingPacks" class="marketing-counts"></ul></section><section><h3>Boîtes</h3><ul id="marketingTransmissions" class="marketing-counts"></ul></section></div></section>
+</main><script src="assets/vendor/supabase/supabase-2.43.4.js"></script><script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script><script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin,marketing"></script><script src="assets/js/admin-marketing.js?v=20261104"></script><script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
+</body></html>

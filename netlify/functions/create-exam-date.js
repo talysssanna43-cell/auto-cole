@@ -1,6 +1,9 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
-const { examScheduledHtml, sendResendEmail } = require('./_lib/exam-email');
+const { sendExamScheduledEmail } = require('./_lib/exam-email');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { parseIsoDate } = require('./_lib/booking-date');
+const { readConfirmedPlanningSlot } = require('./_lib/planning-slot-response');
+const { isRetiredInstructor } = require('./_lib/instructor-visibility');
 
 const ALLOWED_LOCATIONS = new Set(['Aubagne', 'Saint-Henri', 'Salon', 'Aix-en-Provence']);
 const PERMIS_NOTES_PREFIX = 'PERMIS_JSON::';
@@ -11,13 +14,11 @@ function text(value, maxLength) {
 
 function validDate(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value || '')) return false;
-    const date = new Date(`${value}T12:00:00`);
-    return !Number.isNaN(date.getTime());
+    return Boolean(parseIsoDate(`${value}T12:00:00Z`));
 }
 
 function validIsoDate(value) {
-    const date = new Date(value || '');
-    return !Number.isNaN(date.getTime()) ? date.toISOString() : '';
+    return parseIsoDate(value)?.toISOString() || '';
 }
 
 function isMissingExamDateTable(error) {
@@ -104,10 +105,11 @@ function mergePermisCandidate(existingNotes, nextCandidate, { location, examDate
 }
 
 async function findStudentProfile(supabase, email) {
+    const emailPattern = email.replace(/[\\%_]/g, character => `\\${character}`);
     let result = await supabase
         .from('users')
         .select('genre,telephone,transmission_type,forfait,prenom,nom')
-        .ilike('email', email)
+        .ilike('email', emailPattern)
         .maybeSingle();
 
     if (result.error) {
@@ -119,11 +121,14 @@ async function findStudentProfile(supabase, email) {
         result = await supabase
             .from('users')
             .select('telephone,transmission_type,forfait,prenom,nom')
-            .ilike('email', email)
+            .ilike('email', emailPattern)
             .maybeSingle();
         if (result.error) throw result.error;
     }
-    return result.data || {};
+    if (!result.data) throw Object.assign(new Error('STUDENT_NOT_FOUND'), {
+        statusCode: 404, publicMessage: 'Cet élève est introuvable. Sélectionne un élève existant.'
+    });
+    return result.data;
 }
 
 async function blockExamSlot(supabase, { studentEmail, studentName, studentPhone, transmission, location, examDate, startAt, endAt, instructor }) {
@@ -206,7 +211,7 @@ async function markExamRequestScheduled(supabase, { studentEmail, examId, reques
         .eq('status', 'pending');
     requestQuery = requestId
         ? requestQuery.eq('id', requestId)
-        : requestQuery.ilike('student_email', studentEmail);
+        : requestQuery.ilike('student_email', studentEmail.replace(/[\\%_]/g, '\\$&'));
     const { error } = await requestQuery;
 
     const message = String(error?.message || error?.details || '');
@@ -220,7 +225,7 @@ async function markExamRequestScheduled(supabase, { studentEmail, examId, reques
             .eq('status', 'exam_pending');
         fallbackQuery = requestId
             ? fallbackQuery.eq('id', requestId)
-            : fallbackQuery.ilike('email', studentEmail);
+            : fallbackQuery.ilike('email', studentEmail.replace(/[\\%_]/g, '\\$&'));
         const { error: fallbackError } = await fallbackQuery;
         if (fallbackError) throw fallbackError;
         return;
@@ -231,7 +236,7 @@ async function markExamRequestScheduled(supabase, { studentEmail, examId, reques
             .eq('status', 'pending');
         retryQuery = requestId
             ? retryQuery.eq('id', requestId)
-            : retryQuery.ilike('student_email', studentEmail);
+            : retryQuery.ilike('student_email', studentEmail.replace(/[\\%_]/g, '\\$&'));
         await retryQuery;
     } else {
         throw error;
@@ -244,7 +249,7 @@ async function markExamRequestScheduled(supabase, { studentEmail, examId, reques
         .eq('status', 'exam_pending');
     fallbackQuery = requestId
         ? fallbackQuery.eq('id', requestId)
-        : fallbackQuery.ilike('email', studentEmail);
+        : fallbackQuery.ilike('email', studentEmail.replace(/[\\%_]/g, '\\$&'));
     const { error: fallbackError } = await fallbackQuery;
     if (fallbackError) throw fallbackError;
 }
@@ -278,71 +283,50 @@ exports.handler = async (event) => {
         if (!studentEmail.includes('@') || !studentName || !ALLOWED_LOCATIONS.has(location) || !validDate(examDate) || !instructor || !startAt || !endAt || endAt <= startAt) {
             return response(400, { ok: false, error: 'INVALID_EXAM_DATE' });
         }
+        if (isRetiredInstructor(instructor)) throw new Error('INSTRUCTOR_NOT_AVAILABLE');
 
-        await assertExamSlotCanBeBlocked(supabase, { startAt, instructor });
         const studentProfile = await findStudentProfile(supabase, studentEmail);
         const studentGenre = normalizeGenre(body.genre) || normalizeGenre(studentProfile.genre);
         const studentPhone = text(body.student_phone || studentProfile.telephone, 30);
         const resolvedStudentName = studentName || [studentProfile.prenom, studentProfile.nom].filter(Boolean).join(' ').trim();
         const resolvedTransmission = transmissionLabel(body.transmission_type || studentProfile.transmission_type, studentProfile.forfait);
 
-        const { data: inserted, error: insertError } = await supabase
-            .from('driving_exam_dates')
-            .insert({
-                student_email: studentEmail,
-                student_name: resolvedStudentName,
-                location,
-                exam_date: examDate,
-                instructor,
-                created_by: session.email
-            })
-            .select('*')
-            .single();
-        if (isMissingExamDateTable(insertError)) {
-            return response(424, {
-                ok: false,
-                error: 'EXAM_DATE_TABLE_MISSING',
-                message: 'La table driving_exam_dates est absente. Execute le fichier sql/exam-date-workflow.sql dans Supabase.'
-            });
-        }
-        if (insertError) throw insertError;
-
-        await blockExamSlot(supabase, {
-            studentEmail,
-            studentName: resolvedStudentName,
-            studentPhone,
-            transmission: resolvedTransmission,
-            location,
-            examDate,
-            startAt,
-            endAt,
-            instructor
+        const parisDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(startAt));
+        if (parisDate !== examDate) return response(400, { ok: false, error: 'INVALID_EXAM_DATE' });
+        // An authenticated admin decides when to schedule the exam; pack entitlements
+        // and lesson assessments do not veto that decision. The atomic RPC checks exam and candidate conflicts.
+        const { data, error } = await supabase.rpc('book_exam_block_atomic', {
+            p_start_at: startAt, p_end_at: endAt, p_instructor: instructor, p_location: location,
+            p_candidates: [{ name: resolvedStudentName, email: studentEmail, phone: studentPhone, transmission: resolvedTransmission }],
+            p_actor_email: session.email, p_register_email: studentEmail, p_request_id: examRequestId || null
         });
-        await markExamRequestScheduled(supabase, { studentEmail, examId: inserted.id, requestId: examRequestId });
+        if (error) throw error;
+        const inserted = data?.exam;
+        if (!data?.ok || !inserted?.id) throw new Error('INVALID_EXAM_RESPONSE');
         const examForEmail = { ...inserted, start_at: startAt, end_at: endAt, genre: studentGenre };
 
-        try {
-            await sendResendEmail({
-                to: studentEmail,
-                subject: 'Ta date d\'examen de conduite - Auto-Ecole Breteuil',
-                html: examScheduledHtml(examForEmail)
-            });
-            await supabase
-                .from('driving_exam_dates')
-                .update({ scheduled_email_sent_at: new Date().toISOString() })
-                .eq('id', inserted.id);
-        } catch (emailError) {
-            console.error('exam scheduled email:', emailError.message);
-        }
-
-        return response(200, { ok: true, exam: inserted });
+        // Both follow-ups happen after the exam transaction has committed.
+        const slotRead = readConfirmedPlanningSlot(supabase, data, { expectedStatuses: ['permis'] });
+        let emailSent = Boolean(inserted.scheduled_email_sent_at);
+        const emailDelivery = (async () => {
+            try {
+                emailSent = await sendExamScheduledEmail(supabase, examForEmail, { timeoutMs: 2000 }) || emailSent;
+            } catch (emailError) {
+                console.error('exam scheduled email:', emailError.message);
+            }
+        })();
+        const [slot] = await Promise.all([slotRead, emailDelivery]);
+        return response(200, { ok: true, exam: inserted, email_sent: emailSent, slot });
     } catch (error) {
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
         console.error('create-exam-date:', error.message);
-        const statusCode = authErrors.includes(error.message) ? 401 : error.statusCode || 500;
+        const conflicts = ['EXAM_SLOT_ALREADY_BOOKED', 'EXAM_LOCATION_CONFLICT', 'EXAM_NOTES_REQUIRE_REVIEW', 'EXAM_VEHICLE_NOT_CONFIGURED', 'VEHICLE_TIME_CONFLICT', 'STUDENT_EXAM_CONFLICT', 'STUDENT_TIME_CONFLICT', 'SLOT_NOT_AVAILABLE', 'INSTRUCTOR_NOT_AVAILABLE'];
+        const invalid = ['INVALID_EXAM_DATE', 'INVALID_EXAM_CANDIDATE'].includes(error.message);
+        const statusCode = authErrors.includes(error.message) ? 401 : conflicts.includes(error.message) ? 409 : invalid ? 400 : error.statusCode || 500;
         return response(statusCode, {
             ok: false,
-            error: authErrors.includes(error.message) ? 'AUTH_REQUIRED' : error.message === 'EXAM_SLOT_ALREADY_BOOKED' ? 'EXAM_SLOT_ALREADY_BOOKED' : 'EXAM_DATE_FAILED'
+            error: authErrors.includes(error.message) ? 'AUTH_REQUIRED' : conflicts.includes(error.message) || invalid || error.publicMessage ? error.message : 'EXAM_DATE_FAILED',
+            message: error.publicMessage
         });
     }
 };

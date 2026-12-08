@@ -1,4 +1,5 @@
-const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
+const { assertSessionActive, getBearerToken, getEnv, getSupabaseAdmin, verifySession } = require('./_lib/auth');
+const { resultReceivedHtml, reviewTokenForResult, sendResendEmail } = require('./_lib/exam-email');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 
 function clean(value, max = 500) {
@@ -39,6 +40,14 @@ exports.handler = async (event) => {
             return response(400, { ok: false, error: 'INVALID_RATING' });
         }
 
+        const { data: existing, error: existingError } = await supabase.from('exam_results')
+            .select('id')
+            .ilike('student_email', studentEmail.replace(/[\\%_]/g, '\\$&'))
+            .eq('exam_date', examDate)
+            .limit(1);
+        if (existingError) throw existingError;
+        if (existing?.length) return response(409, { ok: false, error: 'EXAM_RESULT_ALREADY_SUBMITTED' });
+
         const examResultData = {
             student_email: studentEmail,
             student_name: studentName,
@@ -51,10 +60,14 @@ exports.handler = async (event) => {
             submitted_by_admin: true
         };
 
-        const { error: insertError } = await supabase
+        const { data: insertedResult, error: insertError } = await supabase
             .from('exam_results')
-            .insert(examResultData);
+            .insert(examResultData).select('id').single();
         if (insertError) throw insertError;
+        if (result === 'passed') {
+            await require('./_lib/weekly-availability').disablePassedAvailability(supabase, studentEmail)
+                .catch((error) => console.error('Passed availability cleanup:', error.message));
+        }
 
         await supabase
             .from('driving_exam_dates')
@@ -64,8 +77,28 @@ exports.handler = async (event) => {
                 appreciation: examResultData.appreciation,
                 result_submitted_at: new Date().toISOString()
             })
-            .ilike('student_email', studentEmail)
+            .ilike('student_email', studentEmail.replace(/[\\%_]/g, '\\$&'))
             .eq('exam_date', examDate);
+
+        if (result === 'passed') {
+            let reviewToken = '';
+            try {
+                reviewToken = await reviewTokenForResult(supabase, insertedResult.id);
+            } catch (error) {
+                console.error('admin review reminder token unavailable:', error.code || 'LOOKUP_FAILED');
+            }
+            try {
+                await sendResendEmail({
+                    to: studentEmail,
+                    subject: 'Bravo pour ton permis - Auto-Ecole Breteuil',
+                    html: resultReceivedHtml({ ...examResultData, review_token: reviewToken }),
+                    replyTo: getEnv('ADMIN_EMAIL') || 'breteuilautoecole@gmail.com',
+                    idempotencyKey: `exam-result-received-${insertedResult.id}`
+                });
+            } catch (error) {
+                console.error('admin exam result received email:', error.code || 'EMAIL_SEND_FAILED');
+            }
+        }
 
         return response(200, { ok: true, instructor });
     } catch (error) {

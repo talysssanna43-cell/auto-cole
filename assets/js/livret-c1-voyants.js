@@ -1,0 +1,38 @@
+(function(root){
+    // Les libellés ne prétendent pas reproduire le dessin exact d'un constructeur.
+    root.BRETEUIL_C1_VOYANTS = [
+        ['urgence','STOP','Alerte majeure','S’arrêter dès que possible en sécurité, couper le moteur et demander de l’aide.'],
+        ['urgence','Huile','Pression de lubrification','Moteur tournant : arrêt sûr et moteur coupé. Ce témoin ne mesure pas simplement le niveau.'],
+        ['urgence','Température','Liquide de refroidissement','Arrêt sûr et moteur coupé en cas de surchauffe. Ne jamais ouvrir un circuit chaud.'],
+        ['urgence','Batterie','Circuit de charge','Moteur tournant : faire traiter l’anomalie de charge. Adapter la réaction au message et à la notice.'],
+        ['urgence','Freinage','Frein desserré, alerte persistante','Ne pas partir ou s’arrêter en sécurité. Un défaut de freinage exige une vérification.'],
+        ['urgence','Frein de stationnement','Serrage ou défaut signalé','Le serrage à l’arrêt peut être normal. Une alerte persistante après desserrage se fait examiner.'],
+        ['urgence','Ceinture','Occupant non attaché','Faire boucler et ajuster la ceinture avant de partir. S’arrêter pour corriger si nécessaire.'],
+        ['urgence','Portière','Fermeture incomplète','Vérifier les ouvrants à l’arrêt. Ne pas tenter de refermer une porte en roulant.'],
+        ['urgence','Capot','Verrouillage à vérifier','S’arrêter et faire contrôler la fermeture du capot avant tout nouveau départ.'],
+        ['urgence','Coffre','Fermeture à vérifier','Contrôler à l’arrêt et vérifier que le chargement permet le verrouillage.'],
+        ['urgence','Direction','Assistance ou système en défaut','L’effort au volant peut changer. Immobiliser en sécurité et suivre la notice ; couleur variable.'],
+        ['urgence','Airbag','Système de retenue en défaut','Faire vérifier rapidement. Ne pas confondre avec la désactivation volontaire du passager ; couleur variable.'],
+        ['urgence','Transmission','Alerte de boîte ou surchauffe','Lire le message et suivre la procédure constructeur. Ne pas insister si l’arrêt est demandé ; couleur variable.'],
+        ['vigilance','Moteur','Antipollution ou gestion moteur','Lire le message. Clignotement, perte de puissance ou fonctionnement irrégulier peuvent imposer l’arrêt.'],
+        ['vigilance','ABS','Antiblocage indisponible','Faire contrôler. Le freinage de base peut rester présent, mais les roues risquent de se bloquer.'],
+        ['vigilance','ESC / ESP','Stabilité ou antipatinage','Clignotant : intervention possible. Fixe : désactivation ou défaut à identifier dans la notice.'],
+        ['vigilance','Pneus','Pression insuffisante ou système en défaut','Contrôler l’état et la pression. Ne réinitialiser qu’après correction selon la procédure.'],
+        ['vigilance','Carburant','Niveau de réserve','Prévoir un ravitaillement adapté. L’autonomie restante n’est pas une distance garantie.'],
+        ['vigilance','Préchauffage','Moteur diesel','Attendre son extinction avant de démarrer si la notice le demande. Une anomalie persistante se vérifie.'],
+        ['vigilance','Filtre à particules','Saturation ou défaut','Suivre la notice et le message. Ne pas improviser un trajet à haut régime pour effacer l’alerte.'],
+        ['vigilance','AdBlue','Niveau ou système SCR','Anticiper l’appoint du produit prescrit. Une autonomie nulle peut empêcher un prochain démarrage.'],
+        ['vigilance','Service','Entretien ou anomalie associée','Lire l’information complémentaire : ce mot seul ne permet pas d’identifier la cause.'],
+        ['vigilance','Plaquettes','Usure des freins','Faire vérifier et remplacer selon le diagnostic ; ne pas attendre une dégradation du freinage.'],
+        ['vigilance','Lave-glace','Niveau bas','Compléter avec le produit adapté dès que possible afin de conserver une bonne visibilité.'],
+        ['vigilance','Airbag passager OFF','Désactivation signalée','Vérifier que cet état correspond à l’installation du passager ou du siège enfant et à la notice.'],
+        ['vigilance','Éclairage défectueux','Ampoule ou système de feux','Identifier le feu concerné et faire corriger. Adapter le déplacement à la visibilité disponible.'],
+        ['fonction','Clignotants','Changement de direction annoncé','Vérifier le côté et l’extinction après le mouvement. Ils ne donnent aucune priorité.'],
+        ['fonction','Détresse','Clignotants des deux côtés','Signaler une situation nécessitant un avertissement. Ne pas les utiliser comme autorisation de stationner.'],
+        ['fonction','Feux de position','Signal de présence','Ils signalent la voiture mais n’éclairent pas suffisamment la route pour conduire de nuit.'],
+        ['fonction','Feux de croisement','Éclairage courant','Vérifier qu’ils conviennent à la luminosité et aux conditions de circulation.'],
+        ['fonction','Feux de route','Témoin bleu','Repasser en croisement lorsque leur usage risque d’éblouir un autre usager.'],
+        ['fonction','Brouillard avant','Éclairage additionnel','Utiliser selon les conditions autorisées et éteindre lorsque son usage ne se justifie plus.'],
+        ['fonction','Brouillard arrière','Témoin généralement orange','Très éblouissant : réservé au brouillard ou à la neige, pas à la pluie seule. Éteindre dès qu’inutile.']
+    ];
+})(globalThis);

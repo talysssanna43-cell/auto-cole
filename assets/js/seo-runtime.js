@@ -39,6 +39,8 @@
         // Storage is optional.
     }
 
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') return;
+
     fetch('/.netlify/functions/public-seo-settings?page=' + encodeURIComponent(pagePath), { cache: 'no-store' })
         .then(function (result) { return result.ok ? result.json() : null; })
         .then(function (payload) {

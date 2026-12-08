@@ -1,5 +1,11 @@
 ﻿const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { isFinishedSlot, globalProfitability } = require('./_lib/analytics-metrics');
+const { readVehicleRegistry, validVehicleId, dateOnly, parisDate } = require('./_lib/vehicle-registry');
+const { calculateFleetProfitability, slotProduction } = require('./_lib/vehicle-profitability');
+const { parseParisLocal } = require('./_lib/booking-date');
+const { loadFixedExpenseVersions, fixedChargesForMonth, SHARED_VEHICLE_INSURANCE_ID } = require('./_lib/accounting-fixed-expenses');
+const { normalizeInstructorName, isRetiredInstructor } = require('./_lib/instructor-visibility');
 
 function parseDate(value, fallback) {
     const date = new Date(value || fallback);
@@ -13,66 +19,60 @@ async function fetchAll(buildQuery) {
         const { data, error } = await buildQuery().range(from, from + pageSize - 1);
         if (error) throw error;
         rows.push(...(data || []));
-        if (!data || data.length < pageSize) break;
+        if (!data || data.length < pageSize) return rows;
     }
-    return rows;
+    // A truncated ledger would show a convincing but incorrect margin.
+    throw new Error('PROFITABILITY_DATA_LIMIT_EXCEEDED');
 }
 
 function monthBounds(params = {}) {
     const now = new Date();
-    const fallbackStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const fallbackEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const currentMonth = parisDate(now).slice(0, 7);
+    const nextMonth = new Date(`${currentMonth}-15T12:00:00Z`);
+    nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+    const fallbackStart = parseParisLocal(`${currentMonth}-01`, '00:00');
+    const fallbackEnd = parseParisLocal(`${nextMonth.toISOString().slice(0, 7)}-01`, '00:00');
     const start = parseDate(params.start, fallbackStart.toISOString());
     const end = parseDate(params.end, fallbackEnd.toISOString());
-    if (end <= start) return { start, end: fallbackEnd };
+    if (end <= start || end - start > 366 * 86400000) {
+        const error = new Error('INVALID_PROFITABILITY_RANGE');
+        error.statusCode = 400;
+        throw error;
+    }
     return { start, end };
 }
 
 function countWeekdays(start, end) {
     let count = 0;
-    const cursor = new Date(start);
-    cursor.setHours(12, 0, 0, 0);
-    const limit = new Date(end);
-    limit.setHours(12, 0, 0, 0);
+    const cursor = new Date(`${parisDate(start)}T12:00:00Z`);
+    const limit = new Date(`${parisDate(end)}T12:00:00Z`);
     while (cursor < limit) {
-        const day = cursor.getDay();
+        const day = cursor.getUTCDay();
         if (day >= 1 && day <= 5) count += 1;
-        cursor.setDate(cursor.getDate() + 1);
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return count;
 }
 
 function countOpenDays(start, end) {
     let count = 0;
-    const cursor = new Date(start);
-    cursor.setHours(12, 0, 0, 0);
-    const limit = new Date(end);
-    limit.setHours(12, 0, 0, 0);
+    const cursor = new Date(`${parisDate(start)}T12:00:00Z`);
+    const limit = new Date(`${parisDate(end)}T12:00:00Z`);
     while (cursor < limit) {
-        count += 1;
-        cursor.setDate(cursor.getDate() + 1);
+        if (cursor.getUTCDay() !== 0) count += 1;
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return count;
-}
-
-function hoursBetween(startAt, endAt) {
-    const start = new Date(startAt).getTime();
-    const end = new Date(endAt).getTime();
-    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
-    return (end - start) / 3600000;
 }
 
 function normaliseName(value) {
     return String(value || '').trim() || 'Non attribue';
 }
 
-function normaliseKey(value) {
-    return String(value || '').trim().toLowerCase();
-}
-
 function isMissingColumnError(error) {
     const message = String(error?.message || '').toLowerCase();
-    return error?.code === 'PGRST204' || message.includes('monthly_salary_charges') || message.includes('schema cache');
+    return ['PGRST204', '42703'].includes(error?.code)
+        || message.includes('monthly_salary_charges') || message.includes('schema cache');
 }
 
 function isMissingSettingsTableError(error) {
@@ -81,213 +81,102 @@ function isMissingSettingsTableError(error) {
 }
 
 function moneyValue(value, fallback = 0) {
+    if (value === null || value === undefined || value === '') return fallback;
     const number = Number(value);
     return Number.isFinite(number) && number >= 0 ? number : fallback;
 }
 
-function isExcludedInstructor(value) {
-    return normaliseKey(value) === 'sammy';
+const DAY_MS = 86400000;
+const round = value => Number(value.toFixed(2));
+
+function payrollApplies(profile, month) {
+    const name = profile.prenom || profile.nom;
+    if (profile.is_active !== true || isRetiredInstructor(name)) return false;
+    const firstName = normalizeInstructorName(name).split(' ')[0];
+    if (firstName === 'sammy' || (firstName === 'elodie' && month < '2027-01')) return false;
+    const created = Date.parse(profile.created_at);
+    return !Number.isFinite(created) || parisDate(created).slice(0, 7) <= month;
 }
 
-const STAFF_SALARY_START = Object.freeze({ year: 2026, month: 9 });
-
-function parisYearMonth(date) {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Paris',
-        year: 'numeric',
-        month: '2-digit'
-    }).formatToParts(date);
-    return {
-        year: Number(parts.find((part) => part.type === 'year')?.value),
-        month: Number(parts.find((part) => part.type === 'month')?.value)
-    };
-}
-
-function staffSalaryApplies(start) {
-    const { year, month } = parisYearMonth(start);
-    return year > STAFF_SALARY_START.year || (year === STAFF_SALARY_START.year && month >= STAFF_SALARY_START.month);
-}
-
-function usesDeferredStaffSalary(instructorName) {
-    const key = normaliseKey(instructorName)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
-    return key === 'eric' || key === 'elodie';
-}
-
-const VEHICLES = Object.freeze([
-    { id: 'c3-1', name: 'C3 N°1 EW-426-SR', transmission: 'manual', label: 'BM', hourlyRate: 45, monthlyInsurance: 1500 },
-    { id: 'c3-2', name: 'C3 N°2 permis', transmission: 'manual', label: 'BM', hourlyRate: 45, monthlyInsurance: 1500 },
-    { id: 'c4', name: 'C4', transmission: 'auto', label: 'BA', hourlyRate: 50, monthlyInsurance: 1500 }
-]);
-
-function normaliseVehicleText(value) {
-    return normaliseKey(value)
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^\w]+/g, ' ')
-        .trim();
-}
-
-function vehicleFromText(value) {
-    const text = normaliseVehicleText(value);
-    if (!text) return null;
-    if (text.includes('ew 426 sr') || text.includes('c3 n 1') || text.includes('c3 1')) return VEHICLES[0];
-    if (text.includes('c3 n 2') || text.includes('c3 2') || (text.includes('c3') && text.includes('permis'))) return VEHICLES[1];
-    if (text.includes('c4')) return VEHICLES[2];
-    return null;
-}
-
-function vehicleForSlot(slot, index = 0) {
-    const explicit = vehicleFromText([
-        slot.vehicle,
-        slot.vehicule,
-        slot.vehicle_name,
-        slot.vehicle_plate,
-        slot.notes
-    ].filter(Boolean).join(' '));
-    if (explicit) return explicit;
-
-    const transmission = normaliseKey(slot.transmission_type || slot.transmission || slot.gearbox);
-    if (transmission.includes('auto') || transmission === 'ba') return VEHICLES[2];
-
-    const instructor = normaliseKey(slot.instructor).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    if (instructor === 'elodie') return VEHICLES[0];
-    if (instructor === 'eric') return VEHICLES[1];
-
-    const manualVehicles = VEHICLES.filter((vehicle) => vehicle.transmission === 'manual');
-    return manualVehicles[index % manualVehicles.length] || VEHICLES[0];
-}
-
-function vehicleForExpense(expense) {
-    return vehicleFromText([
-        expense.vehicle,
-        expense.vehicule,
-        expense.vehicle_name,
-        expense.vehicle_plate,
-        expense.plaque,
-        expense.motif,
-        expense.notes
-    ].filter(Boolean).join(' '));
-}
-
-function monthlyChargeModel(config = 2200) {
-    const source = typeof config === 'object' && config !== null ? config : { salaryAndSocialCharges: config };
-    const vehiclesCount = 3;
-    const monitoredCount = vehiclesCount;
-    const salaryCharges = moneyValue(source.salaryAndSocialCharges ?? source.salary_and_social_charges, 2200);
-    const vehicleInsurance = moneyValue(source.vehicleInsurance ?? source.vehicle_insurance, 0);
-    const entoriaShare = moneyValue(source.entoriaShare ?? source.entoria_share, 2700 / 12 / monitoredCount);
-    const parkingShare = moneyValue(source.parkingShare ?? source.parking_share, 3000 / 12 / vehiclesCount);
-    const maintenanceShare = moneyValue(source.maintenanceShare ?? source.maintenance_share, 5687 / 12 / vehiclesCount);
-    const extraFixedCharges = moneyValue(source.extraFixedCharges ?? source.extra_fixed_charges, 0);
-    const fixedCharges = salaryCharges + entoriaShare + parkingShare + maintenanceShare + extraFixedCharges;
-
-    return {
-        vehiclesCount,
-        monitoredCount,
-        salaryAndSocialCharges: Number(salaryCharges.toFixed(2)),
-        vehicleInsurance: Number(vehicleInsurance.toFixed(2)),
-        entoriaShare: Number(entoriaShare.toFixed(2)),
-        parkingShare: Number(parkingShare.toFixed(2)),
-        maintenanceShare: Number(maintenanceShare.toFixed(2)),
-        extraFixedCharges: Number(extraFixedCharges.toFixed(2)),
-        fixedCharges: Number(fixedCharges.toFixed(2))
-    };
-}
-
-async function fetchActiveInstructors(supabase) {
-    try {
-        return await fetchAll(() => supabase
-            .from('instructors')
-            .select('prenom, nom, email, is_active, monthly_salary_charges')
-            .eq('is_active', true)
-            .order('prenom', { ascending: true }));
-    } catch (error) {
-        if (!isMissingColumnError(error)) throw error;
-        return fetchAll(() => supabase
-            .from('instructors')
-            .select('prenom, nom, email, is_active')
-            .eq('is_active', true)
-            .order('prenom', { ascending: true }));
+async function fetchInstructors(supabase) {
+    const base = 'id,prenom,nom,email,is_active';
+    for (const extra of [',monthly_salary_charges,created_at', ',monthly_salary_charges', ',created_at', '']) {
+        try {
+            return await fetchAll(() => supabase.from('instructors').select(base + extra).order('id'));
+        } catch (error) {
+            if (!extra || !isMissingColumnError(error)) throw error;
+        }
     }
 }
 
 async function fetchProfitabilitySettings(supabase, endIso) {
     try {
-        return await fetchAll(() => supabase
-            .from('instructor_profitability_settings')
-            .select('*')
-            .lt('effective_date', endIso.slice(0, 10))
-            .order('effective_date', { ascending: true }));
+        return await fetchAll(() => supabase.from('instructor_profitability_settings')
+            .select('instructor_name,effective_date,hours_per_day,salary_and_social_charges,extra_fixed_charges,created_at')
+            .lt('effective_date', parisDate(endIso))
+            .order('effective_date', { ascending: true }).order('created_at', { ascending: true }));
     } catch (error) {
         if (isMissingSettingsTableError(error)) return [];
         throw error;
     }
 }
 
-function daysBetween(start, end) {
-    return Math.max(0, (startOfDay(end).getTime() - startOfDay(start).getTime()) / 86400000);
+function calendarDays(start, end) {
+    const days = [];
+    const limit = Date.parse(parisDate(end) + 'T12:00:00Z');
+    for (let date = Date.parse(parisDate(start) + 'T12:00:00Z'); date < limit; date += DAY_MS) {
+        const cursor = new Date(date);
+        const day = cursor.toISOString().slice(0, 10);
+        const monthDays = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
+        days.push({ day, month: day.slice(0, 7), weight: 1 / monthDays, weekday: cursor.getUTCDay() });
+    }
+    return days;
 }
 
-function startOfDay(value) {
-    const d = new Date(value);
-    d.setHours(0, 0, 0, 0);
-    return d;
+function fixedCostSummary(days, fixedHistory, monthlyInsurance) {
+    const weights = new Map();
+    for (const { month, weight } of days) weights.set(month, (weights.get(month) || 0) + weight);
+    let fixedEntered = 0;
+    let insuranceOverlap = 0;
+    const sharedInsuranceMonths = new Set();
+    const fixedRows = [];
+    for (const [month, weight] of weights) {
+        for (const charge of fixedChargesForMonth(fixedHistory.versions, month)) {
+            const amount = round(charge.amount * weight);
+            if (amount <= 0) continue;
+            const sharedInsurance = charge.id === SHARED_VEHICLE_INSURANCE_ID;
+            const overlap = sharedInsurance ? round(Math.min(amount, monthlyInsurance.get(month) || 0)) : 0;
+            if (sharedInsurance) sharedInsuranceMonths.add(month);
+            fixedEntered += amount;
+            insuranceOverlap += overlap;
+            fixedRows.push({ month, label: charge.label, category: charge.category, amount, overlap });
+        }
+    }
+    return { fixedEntered: round(fixedEntered), insuranceOverlap: round(insuranceOverlap),
+        fixedAdded: round(fixedEntered - insuranceOverlap), sharedInsuranceMonths, fixedRows };
 }
 
-function settingFromRow(row, fallbackSalary = 2200) {
-    return {
-        effectiveDate: row?.effective_date || null,
-        hoursPerDay: moneyValue(row?.hours_per_day, 10),
-        salaryAndSocialCharges: moneyValue(row?.salary_and_social_charges, fallbackSalary),
-        vehicleInsurance: moneyValue(row?.vehicle_insurance, 0),
-        entoriaShare: moneyValue(row?.entoria_share, 75),
-        parkingShare: moneyValue(row?.parking_share, 83.33),
-        maintenanceShare: moneyValue(row?.maintenance_share, 157.97),
-        extraFixedCharges: moneyValue(row?.extra_fixed_charges, 0)
-    };
-}
-
-function resolveMonthlySettings(baseSetting, settings, start, end) {
-    const monthDays = Math.max(1, daysBetween(start, end));
-    const sorted = settings
-        .filter((setting) => setting.effectiveDate && startOfDay(setting.effectiveDate) < end)
-        .sort((a, b) => startOfDay(a.effectiveDate) - startOfDay(b.effectiveDate));
-
-    let active = baseSetting;
-    sorted.forEach((setting) => {
-        if (startOfDay(setting.effectiveDate) <= start) active = setting;
-    });
-
-    const segments = [];
-    let cursor = startOfDay(start);
-    sorted.forEach((setting) => {
-        const effective = startOfDay(setting.effectiveDate);
-        if (effective <= start || effective >= end) return;
-        segments.push({ start: cursor, end: effective, setting: active });
-        active = setting;
-        cursor = effective;
-    });
-    segments.push({ start: cursor, end: startOfDay(end), setting: active });
-
-    let capacityHours = 0;
-    let fixedCharges = 0;
-    segments.forEach((segment) => {
-        const segmentDays = daysBetween(segment.start, segment.end);
-        const model = monthlyChargeModel(segment.setting);
-        capacityHours += countWeekdays(segment.start, segment.end) * segment.setting.hoursPerDay;
-        fixedCharges += model.fixedCharges * (segmentDays / monthDays);
-    });
-
-    const current = active;
-    const currentModel = monthlyChargeModel(current);
-    return {
-        ...current,
-        capacityHours: Number(capacityHours.toFixed(2)),
-        fixedCharges: Number(fixedCharges.toFixed(2)),
-        currentChargeModel: currentModel
-    };
+function instructorCosts(profile, settings, days, currentMonth, historical) {
+    let salary = 0, extra = 0, capacity = 0;
+    let salaryMissing = false, capacityMissing = false;
+    let activeSetting = null, index = 0;
+    for (const { day, month, weight, weekday } of days) {
+        while (index < settings.length && settings[index].effective_date <= day) activeSetting = settings[index++];
+        const payroll = profile && payrollApplies(profile, month);
+        if (!payroll && !historical) continue;
+        const historicalSalary = moneyValue(activeSetting?.salary_and_social_charges, null);
+        const currentSalary = payroll ? moneyValue(profile.monthly_salary_charges, null) : null;
+        const monthlySalary = payroll && month >= currentMonth ? currentSalary : historicalSalary ?? currentSalary;
+        if (monthlySalary === null) salaryMissing = true;
+        else salary += monthlySalary * weight;
+        extra += moneyValue(activeSetting?.extra_fixed_charges) * weight;
+        const dailyHours = moneyValue(activeSetting?.hours_per_day, null);
+        if (dailyHours === null) capacityMissing = true;
+        else if (weekday > 0 && weekday < 6) capacity += dailyHours;
+    }
+    return { salaryAndSocialCharges: salaryMissing && salary === 0 ? null : round(salary), salaryMissing,
+        extraFixedCharges: round(extra), fixedCharges: round(salary + extra),
+        hoursPerDay: moneyValue(activeSetting?.hours_per_day, null), capacityHours: capacityMissing ? null : round(capacity) };
 }
 
 exports.handler = async (event) => {
@@ -311,9 +200,20 @@ exports.handler = async (event) => {
             const montant = Number(body.montant);
             const date = String(body.date || '').trim();
             const photoUrl = String(body.photo_url || '').trim() || null;
+            const vehicleId = String(body.vehicle_id || '').trim() || null;
+            const costKind = String(body.vehicle_cost_kind || 'unplanned');
 
-            if (!motif || !Number.isFinite(montant) || montant <= 0 || !date) {
+            if (!motif || !Number.isFinite(montant) || montant <= 0 || !dateOnly(date)) {
                 return response(400, { ok: false, error: 'INVALID_EXPENSE' });
+            }
+            if (!['insurance','financing','energy','other','unplanned'].includes(costKind) || (!vehicleId && costKind !== 'unplanned')) {
+                return response(400, { ok: false, error: 'INVALID_VEHICLE_COST_KIND' });
+            }
+            if (vehicleId) {
+                const registry = await readVehicleRegistry(supabase, { includeRetired: true });
+                if (!validVehicleId(vehicleId) || !registry.some(vehicle => vehicle.id === vehicleId)) {
+                    return response(400, { ok: false, error: 'INVALID_VEHICLE' });
+                }
             }
 
             const { data, error } = await supabase
@@ -323,7 +223,9 @@ exports.handler = async (event) => {
                     motif,
                     montant,
                     date,
-                    photo_url: photoUrl
+                    photo_url: photoUrl,
+                    vehicle_id: vehicleId,
+                    vehicle_cost_kind: costKind
                 })
                 .select('*')
                 .single();
@@ -333,16 +235,16 @@ exports.handler = async (event) => {
         }
 
         const { start, end } = monthBounds(event.queryStringParameters || {});
-        const hourlyRate = Math.max(0, Number(event.queryStringParameters?.hourlyRate || 45));
+        const hourlyRate = Number(event.queryStringParameters?.hourlyRate ?? 45);
+        if (!Number.isFinite(hourlyRate) || hourlyRate < 0) return response(400, { ok: false, error: 'INVALID_HOURLY_RATE' });
         const startIso = start.toISOString();
         const endIso = end.toISOString();
         const weekdays = countWeekdays(start, end);
         const openDays = countOpenDays(start, end);
-        const capacityHours = weekdays * 10;
-        const vehicleCapacityHours = openDays * 12;
+        const days = calendarDays(start, end);
 
-        const [instructors, slots, expenses, bonuses, settingsRows] = await Promise.all([
-            fetchActiveInstructors(supabase),
+        const [instructors, slots, expenses, bonuses, settingsRows, fleet, fixedHistory] = await Promise.all([
+            fetchInstructors(supabase),
             fetchAll(() => supabase
                 .from('slots')
                 .select('id, start_at, end_at, status, instructor, notes')
@@ -351,225 +253,148 @@ exports.handler = async (event) => {
                 .order('start_at', { ascending: true })),
             fetchAll(() => supabase
                 .from('expenses')
-                .select('id, motif, montant, date, created_at, instructor_name, photo_url')
-                .gte('date', startIso.slice(0, 10))
-                .lt('date', endIso.slice(0, 10))
+                .select('id, motif, montant, date, created_at, instructor_name, photo_url, vehicle_id, vehicle_cost_kind')
+                .gte('date', parisDate(start))
+                .lt('date', parisDate(end))
                 .order('date', { ascending: false })),
             fetchAll(() => supabase
                 .from('instructor_bonuses')
                 .select('id, instructor, bonus_amount, status, period_start, period_end, updated_at, created_at')
                 .order('updated_at', { ascending: false })),
-            fetchProfitabilitySettings(supabase, endIso)
+            fetchProfitabilitySettings(supabase, endIso),
+            readVehicleRegistry(supabase, { includeRetired: true }),
+            loadFixedExpenseVersions(supabase)
         ]);
 
+        const nowMs = Date.now();
+        const currentMonth = parisDate(new Date(nowMs)).slice(0, 7);
+        const fleetProfitability = calculateFleetProfitability({ vehicles: fleet, slots, expenses, start: startIso, end: endIso, nowMs, fallbackHourlyRate: hourlyRate });
+        const overhead = fixedCostSummary(days, fixedHistory, fleetProfitability.monthlyInsurance);
+        const months = new Set(days.map(({ month }) => month));
         const byInstructor = new Map();
         const aliases = new Map();
         const settingsByInstructor = new Map();
 
-        function registerAlias(alias, canonical) {
-            const key = normaliseKey(alias);
-            if (key) aliases.set(key, canonical);
-        }
-
-        settingsRows.forEach((row) => {
-            const key = normaliseKey(row.instructor_name);
+        function registerAlias(alias, identity) {
+            const key = normalizeInstructorName(alias);
             if (!key) return;
-            if (!settingsByInstructor.has(key)) settingsByInstructor.set(key, []);
-            settingsByInstructor.get(key).push(settingFromRow(row));
-        });
-
-        const planningInstructors = [
-            { prenom: 'Nail', nom: '', email: null, monthly_salary_charges: 2200 },
-            { prenom: 'Daho', nom: '', email: null, monthly_salary_charges: 2200 }
-        ];
-
-        [...planningInstructors, ...instructors].forEach((item) => {
-            const canonical = normaliseName(item.prenom || item.nom || item.email);
-            if (isExcludedInstructor(canonical)) return;
-            const canonicalKey = normaliseKey(canonical);
-            const salaryFallback = usesDeferredStaffSalary(canonical) && !staffSalaryApplies(start)
-                ? 0
-                : item.monthly_salary_charges;
-            const baseSetting = settingFromRow(null, salaryFallback);
-            const monthlySettings = resolveMonthlySettings(baseSetting, settingsByInstructor.get(canonicalKey) || [], start, end);
-            const deferredSalaryInactive = usesDeferredStaffSalary(canonical) && !staffSalaryApplies(start);
-            const fixedChargesOverride = deferredSalaryInactive
-                ? Math.max(0, monthlySettings.fixedCharges - monthlySettings.salaryAndSocialCharges)
-                : monthlySettings.fixedCharges;
-            const salaryAndSocialCharges = deferredSalaryInactive ? 0 : monthlySettings.salaryAndSocialCharges;
-            byInstructor.set(canonical, {
-                instructor: canonical,
-                fullName: normaliseName(`${item.prenom || ''} ${item.nom || ''}`),
-                email: item.email || null,
-                salaryAndSocialCharges,
-                fixedChargeModel: monthlySettings.currentChargeModel,
-                capacityHours: monthlySettings.capacityHours,
-                fixedChargesOverride,
-                hoursPerDay: monthlySettings.hoursPerDay,
-                vehicleInsurance: monthlySettings.vehicleInsurance,
-                extraFixedCharges: monthlySettings.extraFixedCharges,
-                hours: 0,
-                slots: 0,
-                revenue: 0,
-                expenses: 0,
-                bonuses: 0,
-                profitability: 0,
-                expenseRows: []
-            });
-            registerAlias(item.prenom, canonical);
-            registerAlias(`${item.prenom || ''} ${item.nom || ''}`, canonical);
-            registerAlias(item.email, canonical);
-        });
-
-        function ensure(name) {
-            if (isExcludedInstructor(name)) return null;
-            const key = normaliseKey(name);
-            const canonical = aliases.get(key);
-            if (!canonical) return null;
-            return byInstructor.get(canonical) || null;
+            if (!aliases.has(key)) aliases.set(key, identity);
+            else if (aliases.get(key) !== identity) aliases.set(key, null);
         }
 
-        function unknownRow() {
-            if (!byInstructor.has('Non attribue')) {
-                byInstructor.set('Non attribue', {
-                    instructor: 'Non attribue',
-                    fullName: 'Non attribue',
-                    email: null,
-                    salaryAndSocialCharges: 0,
-                    fixedChargeModel: monthlyChargeModel(0),
-                    hours: 0,
-                    slots: 0,
-                    revenue: 0,
-                    expenses: 0,
-                    bonuses: 0,
-                    profitability: 0,
-                    expenseRows: []
+        const roster = instructors.map((profile) => {
+            const fullName = [profile.prenom, profile.nom].filter(Boolean).join(' ');
+            const identity = { profile, fullName, label: normaliseName(profile.prenom || fullName || profile.email) };
+            for (const name of [profile.prenom, fullName, profile.email]) registerAlias(name, identity);
+            return identity;
+        });
+
+        function identityFor(name) {
+            const key = normalizeInstructorName(name);
+            if (!key) return null;
+            if (!aliases.has(key)) aliases.set(key, { profile: null, label: normaliseName(name), fullName: normaliseName(name) });
+            return aliases.get(key);
+        }
+
+        for (const setting of settingsRows) {
+            const identity = identityFor(setting.instructor_name);
+            if (!identity) continue;
+            if (!settingsByInstructor.has(identity)) settingsByInstructor.set(identity, []);
+            settingsByInstructor.get(identity).push(setting);
+        }
+
+        function instructorRow(identity, historical) {
+            if (!byInstructor.has(identity)) {
+                const profile = identity.profile;
+                const settings = settingsByInstructor.get(identity) || [];
+                const label = aliases.get(normalizeInstructorName(identity.label)) === null ? identity.fullName : identity.label;
+                byInstructor.set(identity, {
+                    instructor: label, fullName: identity.fullName || label, email: profile?.email || null, historical,
+                    ...instructorCosts(profile, settings, days, currentMonth, historical),
+                    hours: 0, slots: 0, revenue: 0, expenses: 0, bonuses: 0, expenseRows: []
                 });
             }
-            return byInstructor.get('Non attribue');
+            return byInstructor.get(identity);
         }
 
-        const nowMs = Date.now();
-        const vehicleRows = new Map(VEHICLES.map((vehicle) => [vehicle.id, {
-            ...vehicle,
-            capacityHours: vehicleCapacityHours,
-            hours: 0,
-            slots: 0,
-            revenue: 0,
-            expenses: 0,
-            insurance: vehicle.monthlyInsurance,
-            totalCharges: vehicle.monthlyInsurance,
-            profitability: 0,
-            breakEvenHours: 0,
-            activityRate: 0,
-            expenseRows: []
-        }]));
+        for (const identity of roster) {
+            if ([...months].some(month => payrollApplies(identity.profile, month))) instructorRow(identity, false);
+        }
 
-        slots
-            .filter((slot) => ['booked', 'done', 'completed'].includes(String(slot.status || '').toLowerCase()))
-            .filter((slot) => new Date(slot.start_at).getTime() <= nowMs)
-            .forEach((slot, index) => {
-                const slotHours = hoursBetween(slot.start_at, slot.end_at);
-                const row = ensure(slot.instructor);
-                if (!row) return;
-                row.slots += 1;
-                row.hours += slotHours;
+        const unassigned = { label: 'Non attribue', fullName: 'Non attribue', profile: null };
+        function unassignedRow() {
+            return instructorRow(unassigned, false);
+        }
 
-                const vehicle = vehicleForSlot(slot, index);
-                const vehicleRow = vehicleRows.get(vehicle.id);
-                if (vehicleRow) {
-                    vehicleRow.slots += 1;
-                    vehicleRow.hours += slotHours;
-                    vehicleRow.revenue += slotHours * vehicle.hourlyRate;
-                }
-            });
-
-        expenses.forEach((expense) => {
-            const row = ensure(expense.instructor_name) || (!expense.instructor_name ? unknownRow() : null);
-            const amount = Number(expense.montant || 0);
-            if (row) {
-                row.expenses += amount;
-                row.expenseRows.push({ ...expense, montant: amount });
+        for (const slot of slots) {
+            if (!isFinishedSlot(slot, nowMs)) continue;
+            const identity = identityFor(slot.instructor);
+            const row = identity ? instructorRow(identity, true) : unassignedRow();
+            if (!identity) {
+                row.salaryMissing = true;
+                row.salaryAndSocialCharges = null;
             }
+            const production = slotProduction(slot, fleet, hourlyRate);
+            row.slots += 1;
+            row.hours += production.hours;
+            row.revenue += production.revenue;
+        }
 
-            const vehicle = vehicleForExpense(expense);
-            const vehicleRow = vehicle ? vehicleRows.get(vehicle.id) : null;
-            if (vehicleRow) {
-                vehicleRow.expenses += amount;
-                vehicleRow.expenseRows.push({ ...expense, montant: amount });
-            }
-        });
+        for (const expense of expenses) {
+            const row = byInstructor.get(identityFor(expense.instructor_name)) || unassignedRow();
+            const amount = moneyValue(expense.montant);
+            row.expenses += amount;
+            row.expenseRows.push({ ...expense, montant: amount });
+        }
 
-        bonuses.forEach((bonus) => {
+        for (const bonus of bonuses) {
             const bonusDate = new Date(bonus.period_end || bonus.updated_at || bonus.created_at);
-            if (Number.isNaN(bonusDate.getTime()) || bonusDate < start || bonusDate >= end) return;
-            const amount = Number(bonus.bonus_amount || 0);
-            if (amount <= 0) return;
-            const row = ensure(bonus.instructor);
-            if (!row) return;
+            if (Number.isNaN(bonusDate.getTime()) || bonusDate < start || bonusDate >= end) continue;
+            const amount = moneyValue(bonus.bonus_amount);
+            if (amount === 0) continue;
+            const row = byInstructor.get(identityFor(bonus.instructor)) || unassignedRow();
             row.bonuses += amount;
-        });
+        }
 
-        const chargeModel = monthlyChargeModel();
+        const rows = [...byInstructor.values()].filter(row => row.slots || row.fixedCharges || row.expenses || row.bonuses || row.salaryMissing)
+            .map(row => {
+                const totalCharges = round(row.fixedCharges + row.expenses + row.bonuses);
+                const knownProfitability = round(row.revenue - totalCharges);
+                const costsComplete = !row.salaryMissing;
+                const activityRate = row.capacityHours > 0 ? row.hours / row.capacityHours * 100 : null;
+                return {
+                    ...row, weekdays, costsComplete, knownProfitability, totalCharges,
+                    hours: round(row.hours), revenue: round(row.revenue), expenses: round(row.expenses), bonusCharges: round(row.bonuses),
+                    activityRate: activityRate === null ? null : Number(activityRate.toFixed(1)),
+                    breakEvenHours: costsComplete && hourlyRate > 0 ? round(totalCharges / hourlyRate) : null,
+                    profitability: costsComplete ? knownProfitability : null
+                };
+            }).sort((a, b) => b.knownProfitability - a.knownProfitability);
 
-        const rows = Array.from(byInstructor.values()).map((row) => {
-            const revenue = row.hours * hourlyRate;
-            const fixedCharges = row.instructor === 'Non attribue' ? 0 : row.fixedChargesOverride;
-            const totalCharges = fixedCharges + row.expenses + row.bonuses;
-            const profit = revenue - totalCharges;
-            const rowCapacityHours = row.capacityHours ?? capacityHours;
-            const activityRate = rowCapacityHours > 0 ? (row.hours / rowCapacityHours) * 100 : 0;
-            const breakEvenHours = hourlyRate > 0 ? totalCharges / hourlyRate : 0;
-            return {
-                ...row,
-                hours: Number(row.hours.toFixed(2)),
-                capacityHours: rowCapacityHours,
-                weekdays,
-                activityRate: Number(activityRate.toFixed(1)),
-                salaryAndSocialCharges: row.salaryAndSocialCharges,
-                hoursPerDay: row.hoursPerDay || 10,
-                vehicleInsurance: row.vehicleInsurance || 0,
-                extraFixedCharges: row.extraFixedCharges || 0,
-                fixedCharges: Number(fixedCharges.toFixed(2)),
-                bonusCharges: Number(row.bonuses.toFixed(2)),
-                totalCharges: Number(totalCharges.toFixed(2)),
-                breakEvenHours: Number(breakEvenHours.toFixed(2)),
-                revenue: Number(revenue.toFixed(2)),
-                expenses: Number(row.expenses.toFixed(2)),
-                profitability: Number(profit.toFixed(2))
-            };
-        }).sort((a, b) => b.profitability - a.profitability);
+        const vehicles = fleetProfitability.vehicles.sort((a, b) => b.knownProfitability - a.knownProfitability);
+        const sum = (items, field) => round(items.reduce((total, row) => total + (row[field] || 0), 0));
+        const staffPartial = rows.some(row => !row.costsComplete);
+        const vehiclePartial = vehicles.some(vehicle => vehicle.missingCostFields.some(field => {
+            if (field === 'monthly_insurance') {
+                return vehicle.insuranceMissingMonths.some(month => !overhead.sharedInsuranceMonths.has(month));
+            }
+            return field !== 'daily_capacity_hours';
+        }));
+        const warnings = new Set(fleetProfitability.warnings);
+        if (staffPartial) warnings.add('INCOMPLETE_INSTRUCTOR_COSTS');
+        if (!fixedHistory.writable) warnings.add('FIXED_EXPENSES_MIGRATION_REQUIRED');
 
-        const vehicles = Array.from(vehicleRows.values()).map((row) => {
-            const totalCharges = row.insurance + row.expenses;
-            const profit = row.revenue - totalCharges;
-            const breakEvenHours = row.hourlyRate > 0 ? totalCharges / row.hourlyRate : 0;
-            const activityRate = row.capacityHours > 0 ? (row.hours / row.capacityHours) * 100 : 0;
-            return {
-                ...row,
-                openDays,
-                hours: Number(row.hours.toFixed(2)),
-                revenue: Number(row.revenue.toFixed(2)),
-                expenses: Number(row.expenses.toFixed(2)),
-                totalCharges: Number(totalCharges.toFixed(2)),
-                profitability: Number(profit.toFixed(2)),
-                breakEvenHours: Number(breakEvenHours.toFixed(2)),
-                activityRate: Number(activityRate.toFixed(1))
-            };
-        }).sort((a, b) => b.profitability - a.profitability);
-
-        const instructorTotals = {
-            hours: Number(rows.reduce((sum, row) => sum + row.hours, 0).toFixed(2)),
-            revenue: Number(rows.reduce((sum, row) => sum + row.revenue, 0).toFixed(2)),
-            expenses: Number(rows.reduce((sum, row) => sum + row.totalCharges, 0).toFixed(2)),
-            profitability: Number(rows.reduce((sum, row) => sum + row.profitability, 0).toFixed(2))
-        };
-
-        const vehicleTotals = {
-            hours: Number(vehicles.reduce((sum, row) => sum + row.hours, 0).toFixed(2)),
-            revenue: Number(vehicles.reduce((sum, row) => sum + row.revenue, 0).toFixed(2)),
-            expenses: Number(vehicles.reduce((sum, row) => sum + row.totalCharges, 0).toFixed(2)),
-            profitability: Number(vehicles.reduce((sum, row) => sum + row.profitability, 0).toFixed(2))
+        const instructorTotals = { hours: sum(rows, 'hours'), revenue: sum(rows, 'revenue'),
+            expenses: sum(rows, 'totalCharges'), profitability: sum(rows, 'knownProfitability'), partial: staffPartial };
+        const vehicleTotals = { hours: sum(vehicles, 'hours'), revenue: sum(vehicles, 'revenue'),
+            expenses: sum(vehicles, 'totalCharges'), profitability: sum(vehicles, 'knownProfitability'),
+            partial: vehicles.some(vehicle => !vehicle.costsComplete) };
+        const global = globalProfitability(rows, vehicles);
+        const totalExpenses = round(global.expenses + overhead.fixedAdded);
+        const costBreakdown = {
+            staff: round(sum(rows, 'fixedCharges') + sum(rows, 'bonusCharges')),
+            oneOff: sum(rows, 'expenses'), vehicleEstimates: sum(vehicles, 'costsNotInLedger'),
+            fixedEntered: overhead.fixedEntered, insuranceOverlap: overhead.insuranceOverlap, fixedAdded: overhead.fixedAdded
         };
 
         return response(200, {
@@ -579,28 +404,33 @@ exports.handler = async (event) => {
             capacity: {
                 weekdays,
                 openDays,
-                dailyHours: 10,
-                hours: capacityHours,
-                vehicleDailyHours: 12,
-                vehicleHours: vehicleCapacityHours
+                dailyHours: null,
+                hours: rows.some(row => row.capacityHours === null) ? null : sum(rows, 'capacityHours'),
+                vehicleDailyHours: null, // Each vehicle has its own dated capacity setting.
+                vehicleHours: fleetProfitability.capacityHours,
+                vehiclesCount: fleetProfitability.activeVehicleCount
             },
-            charges: chargeModel,
             rows,
             vehicles,
+            vehicleUnassigned: fleetProfitability.unassigned,
+            fixedExpenseRows: overhead.fixedRows,
+            warnings: [...warnings],
+            profitabilityBasis: 'finished_lessons_hourly_estimate_not_cash_receipts',
             totals: {
                 instructors: instructorTotals,
                 vehicles: vehicleTotals,
-                hours: Number((instructorTotals.hours + vehicleTotals.hours).toFixed(2)),
-                revenue: Number((instructorTotals.revenue + vehicleTotals.revenue).toFixed(2)),
-                expenses: Number((instructorTotals.expenses + vehicleTotals.expenses).toFixed(2)),
-                profitability: Number((instructorTotals.profitability + vehicleTotals.profitability).toFixed(2))
+                ...global,
+                expenses: totalExpenses,
+                profitability: round(global.revenue - totalExpenses),
+                costBreakdown,
+                partial: staffPartial || vehiclePartial || !fixedHistory.writable
             }
         });
     } catch (error) {
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
-        const status = authErrors.includes(error.message) ? 401 : 500;
+        const status = authErrors.includes(error.message) ? 401 : error.statusCode || 500;
         console.error('admin-profitability-data:', error.message);
-        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : 'PROFITABILITY_LOAD_FAILED' });
+        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : status === 424 ? error.message : 'PROFITABILITY_LOAD_FAILED' });
     }
 };
 

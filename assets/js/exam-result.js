@@ -1,6 +1,18 @@
 // Gestion du modal de résultat d'examen
 let selectedRating = 0;
 let selectedScheduledExam = null;
+let examResultModalRevision = 0;
+let scheduledExamLoadKey = '';
+let scheduledExamLoadPending = null;
+let scheduledExamLoadRevision = 0;
+let insuranceInvitationAvailable = false;
+
+function currentExamResultModal(revision, token, modal) {
+    return revision === examResultModalRevision
+        && token === (window.authSession?.getToken?.() || '')
+        && modal === document.getElementById('examResultModal')
+        && modal?.classList.contains('active');
+}
 
 function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -11,49 +23,96 @@ function fileToDataUrl(file) {
     });
 }
 
+function updateExamInsuranceConsent() {
+    const section = document.getElementById('examInsuranceConsent');
+    if (!section) return;
+    const passed = document.querySelector('#examResultForm [name="examResult"]:checked')?.value === 'passed';
+    section.hidden = !insuranceInvitationAvailable || !passed;
+    if (section.hidden) section.querySelector('input').checked = false;
+}
+
+async function loadExamInsuranceAvailability(revision, token, modal) {
+    if (!document.getElementById('examInsuranceConsent')) return;
+    try {
+        const response = await fetch('/.netlify/functions/auto-insurance-invitation-status', { cache: 'no-store' });
+        const result = response.ok ? await response.json() : {};
+        if (!currentExamResultModal(revision, token, modal)) return;
+        insuranceInvitationAvailable = result.enabled === true;
+        updateExamInsuranceConsent();
+    } catch (_) {
+        // The exam result remains available even if the optional invitation cannot load.
+    }
+}
+
 // Ouvrir le modal
-window.openExamResultModal = async function() {
+window.openExamResultModal = async function({ scheduledExam = null } = {}) {
     const modal = document.getElementById('examResultModal');
     if (!modal) return;
     
-    // Calculer le moniteur principal
-    await calculateMainInstructor();
-    
+    const revision = ++examResultModalRevision;
+    const token = window.authSession?.getToken?.() || '';
     modal.classList.add('active');
     document.body.style.overflow = 'hidden';
+    insuranceInvitationAvailable = false;
+    updateExamInsuranceConsent();
+    void loadExamInsuranceAvailability(revision, token, modal);
+    selectedScheduledExam = scheduledExam;
+    const instructorInput = document.getElementById('selectedInstructor');
+    const instructorInfo = document.getElementById('instructorInfo');
+    const idInput = document.getElementById('examDateId');
+    if (instructorInput) instructorInput.value = '';
+    if (idInput) idInput.value = scheduledExam?.id || '';
+    if (scheduledExam) {
+        const dateInput = document.querySelector('#examResultForm input[name="examDate"]');
+        if (dateInput) dateInput.value = scheduledExam.exam_date;
+        if (instructorInput) instructorInput.value = scheduledExam.instructor;
+        if (instructorInfo) {
+            instructorInfo.innerHTML = '<div style="font-weight:700;color:#333;"></div><div style="font-size:0.85rem;color:#666;"></div>';
+            instructorInfo.children[0].textContent = scheduledExam.instructor;
+            instructorInfo.children[1].textContent = `Examen à ${scheduledExam.location}`;
+        }
+        return;
+    }
+    if (instructorInfo) instructorInfo.textContent = 'Chargement des informations du moniteur…';
+    await calculateMainInstructor({ revision, token });
 };
 
 // Fermer le modal
-async function loadScheduledExamFromUrl() {
+function loadScheduledExamFromUrl() {
     const id = new URLSearchParams(window.location.search).get('exam_result');
-    if (!id || !window.supabaseClient || !window.authSession?.getToken()) return;
-    try {
+    const token = window.authSession?.getToken?.() || '';
+    if (!id || !window.supabaseClient || !token) return Promise.resolve(false);
+    const key = JSON.stringify([token, id]);
+    if (scheduledExamLoadKey === key) return scheduledExamLoadPending;
+    scheduledExamLoadKey = key;
+    const loadRevision = ++scheduledExamLoadRevision;
+    const revision = examResultModalRevision;
+    scheduledExamLoadPending = (async () => { try {
+        const authorize = window.authSession?.requirePageRole || window.authSession?.requireRole;
+        if (!authorize) return false;
+        const [user] = await Promise.all([authorize.call(window.authSession, 'student'), examResultDomReady]);
+        if (!user || token !== window.authSession?.getToken?.() || loadRevision !== scheduledExamLoadRevision
+            || scheduledExamLoadKey !== key || revision !== examResultModalRevision) return false;
         const { data, error } = await window.supabaseClient
             .from('driving_exam_dates')
             .select('id,exam_date,instructor,location,result')
             .eq('id', id)
             .maybeSingle();
-        if (error || !data || data.result) return;
-        selectedScheduledExam = data;
-        setTimeout(async () => {
-            await openExamResultModal();
-            const dateInput = document.querySelector('#examResultForm input[name="examDate"]');
-            const idInput = document.getElementById('examDateId');
-            const instructorInput = document.getElementById('selectedInstructor');
-            const instructorInfo = document.getElementById('instructorInfo');
-            if (dateInput) dateInput.value = data.exam_date;
-            if (idInput) idInput.value = data.id;
-            if (instructorInput) instructorInput.value = data.instructor;
-            if (instructorInfo) {
-                instructorInfo.innerHTML = `<div style="font-weight:700;color:#333;">${data.instructor}</div><div style="font-size:0.85rem;color:#666;">Examen a ${data.location}</div>`;
-            }
-        }, 600);
+        if (token !== window.authSession?.getToken?.() || loadRevision !== scheduledExamLoadRevision
+            || scheduledExamLoadKey !== key || revision !== examResultModalRevision
+            || id !== new URLSearchParams(window.location.search).get('exam_result') || error || !data || data.result) return false;
+        await window.openExamResultModal({ scheduledExam: data });
+        return true;
     } catch (error) {
         console.error('Chargement date examen:', error);
-    }
+        return false;
+    } })();
+    return scheduledExamLoadPending;
 }
 
 window.closeExamResultModal = function() {
+    examResultModalRevision++;
+    selectedScheduledExam = null;
     const modal = document.getElementById('examResultModal');
     if (modal) {
         modal.classList.remove('active');
@@ -61,6 +120,7 @@ window.closeExamResultModal = function() {
         
         // Reset form
         document.getElementById('examResultForm').reset();
+        updateExamInsuranceConsent();
         selectedRating = 0;
         updateStarDisplay();
     }
@@ -90,11 +150,14 @@ function updateStarDisplay() {
 }
 
 // Calculer le moniteur principal (75% des heures)
-async function calculateMainInstructor() {
+async function calculateMainInstructor({ revision = examResultModalRevision, token = window.authSession?.getToken?.() || '' } = {}) {
+    const modal = document.getElementById('examResultModal');
+    const current = () => currentExamResultModal(revision, token, modal);
     const instructorInfo = document.getElementById('instructorInfo');
     const selectedInstructorInput = document.getElementById('selectedInstructor');
     
-    if (!window.supabaseClient || !dashboardState?.user?.email) {
+    if (!window.supabaseClient || !window.dashboardState?.user?.email) {
+        if (!current()) return;
         showManualInstructorSelection();
         return;
     }
@@ -109,8 +172,9 @@ async function calculateMainInstructor() {
                     instructor
                 )
             `)
-            .eq('email', dashboardState.user.email)
+            .eq('email', window.dashboardState.user.email)
             .eq('status', 'done');
+        if (!current()) return;
         
         if (error) {
             console.error('Erreur Supabase:', error);
@@ -161,6 +225,7 @@ async function calculateMainInstructor() {
         }
         
     } catch (err) {
+        if (!current()) return;
         console.error('Erreur calcul moniteur:', err);
         showManualInstructorSelection('Erreur de calcul');
     }
@@ -172,9 +237,9 @@ function showManualInstructorSelection(message = '', instructorHours = {}) {
     const selectedInstructorInput = document.getElementById('selectedInstructor');
     
     // Liste des moniteurs disponibles
-    const availableInstructors = Object.keys(instructorHours).length > 0 
-        ? Object.keys(instructorHours) 
-        : ['Daho', 'Sammy', 'Nail'];
+    const availableInstructors = Object.keys(instructorHours).length > 0
+        ? Object.keys(instructorHours).filter(name => name.trim().toLowerCase() !== 'daho')
+        : ['Sammy', 'Nail'];
     
     let html = '';
     if (message) {
@@ -249,6 +314,9 @@ window.submitExamResult = async function(event) {
             appreciation: formData.get('appreciation') || null,
             submitted_at: new Date().toISOString()
         };
+        if (data.result === 'passed' && insuranceInvitationAvailable && formData.has('insuranceEmailOptIn')) {
+            data.insurance_email_opt_in = true;
+        }
         if (pdfFile) {
             data.result_pdf = {
                 name: pdfFile.name,
@@ -277,7 +345,10 @@ window.submitExamResult = async function(event) {
         closeExamResultModal();
         
         const resultText = data.result === 'passed' ? 'Felicitations !' : 'Courage pour la prochaine fois !';
-        alert(`${resultText}\n\nTon resultat a ete enregistre avec succes.\n\nMerci pour ton retour sur ${instructor} !`);
+        const insuranceFeedback = !data.insurance_email_opt_in ? '' : resultResponse.insurance_invitation_scheduled
+            ? '\n\nTon invitation pour l’assurance auto est programmée pour demain.'
+            : '\n\nTon invitation pour l’assurance auto n’a pas pu être programmée.';
+        alert(`${resultText}\n\nTon resultat a ete enregistre avec succes.\n\nMerci pour ton retour sur ${instructor} !${insuranceFeedback}`);
         
     } catch (err) {
         console.error('Erreur soumission résultat:', err);
@@ -287,6 +358,16 @@ window.submitExamResult = async function(event) {
     }
 };
 
-document.addEventListener('auth-session-ready', loadScheduledExamFromUrl);
+const examResultDomReady = document.readyState === 'loading'
+    ? new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once: true }))
+    : Promise.resolve();
+examResultDomReady.then(() => {
+    document.getElementById('examResultForm')?.addEventListener('change', event => {
+        if (event.target.name === 'examResult') updateExamInsuranceConsent();
+    });
+});
+window.addEventListener('auth-session-ready', loadScheduledExamFromUrl);
+// requirePageRole also handles a guard that finished before this script registered.
+loadScheduledExamFromUrl();
 
 

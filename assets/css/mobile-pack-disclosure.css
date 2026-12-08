@@ -1,0 +1,459 @@
+.mobile-pack-details-trigger {
+    display: none;
+}
+
+.mobile-pack-select {
+    display: none;
+}
+
+.mobile-pack-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10020;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 18px 12px 0;
+    background: rgba(17, 17, 24, 0.64);
+    backdrop-filter: blur(4px);
+}
+
+.mobile-pack-modal.is-open {
+    display: flex;
+}
+
+.mobile-pack-modal__sheet {
+    width: min(100%, 520px);
+    max-height: calc(100dvh - 18px);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid #f5f5f7;
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: #fff;
+    color: #171724;
+    box-shadow: 0 -24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.mobile-pack-modal__header {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 20px 58px 14px 22px;
+    border-bottom: 1px solid #ececf1;
+}
+
+.mobile-pack-modal__header h2 {
+    margin: 0;
+    color: #171724;
+    font: 700 1.42rem/1.15 'Poppins', sans-serif;
+    letter-spacing: 0;
+}
+
+.mobile-pack-modal__subtitle {
+    margin: 7px 0 0;
+    color: #626470;
+    font: 500 0.92rem/1.45 'Poppins', sans-serif;
+}
+
+.mobile-pack-modal__close-icon {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    width: 40px;
+    height: 40px;
+    display: inline-grid;
+    place-items: center;
+    border: 1px solid #e2e2e8;
+    border-radius: 50%;
+    background: #fff;
+    color: #171724;
+    font-size: 1.55rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mobile-pack-modal__body {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 16px 22px 18px;
+}
+
+.mobile-pack-modal__price :is(.price-display, .home-price-display, .code-pack-price, .inscription-price-display) {
+    margin: 0 0 18px;
+}
+
+.mobile-pack-modal__details :is(.features-title, .home-features-title) {
+    display: block !important;
+    margin: 0 0 12px;
+    font-size: 1.1rem;
+}
+
+.mobile-pack-modal__details :is(.features-list, .home-tarif-features, .code-pack-list, .code-pack-note, .eco-pack-condition, .pack-features) {
+    display: grid !important;
+}
+
+.mobile-pack-modal__details :is(.features-list, .home-tarif-features, .code-pack-list, .pack-features) {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    gap: 10px;
+}
+
+.mobile-pack-modal__details :is(.features-list, .home-tarif-features, .code-pack-list, .pack-features) li {
+    min-height: 0;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 0;
+    color: #171724;
+    font: 500 0.98rem/1.4 'Poppins', sans-serif;
+}
+
+.mobile-pack-modal__details .eco-pack-condition,
+.mobile-pack-modal__details .code-pack-note {
+    margin: 14px 0 0;
+    color: #71717d;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.mobile-pack-modal__cta {
+    flex: 0 0 auto;
+    padding: 12px 22px max(14px, env(safe-area-inset-bottom));
+    border-top: 1px solid #ececf1;
+    background: #fff;
+}
+
+.mobile-pack-modal__cta :is(.card-cta, .home-card-cta, .btn-block, .mobile-pack-select) {
+    display: flex;
+    width: 100%;
+    min-height: 54px;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    border-radius: 999px;
+    background: #f00078;
+    color: #fff;
+    text-align: center;
+    text-decoration: none;
+    font-weight: 800;
+}
+
+.mobile-pack-modal__dismiss {
+    width: 100%;
+    min-height: 50px;
+    margin-top: 10px;
+    border: 2px solid #f5f5f7;
+    border-radius: 999px;
+    background: #fff;
+    color: #f00078;
+    font: 800 1rem/1 'Poppins', sans-serif;
+    cursor: pointer;
+}
+
+body.mobile-pack-modal-open {
+    overflow: hidden;
+}
+
+@media (min-width: 761px) {
+    .mobile-pack-card .desktop-pack-redundant {
+        display: none !important;
+    }
+
+    :is(.pricing-card, .home-tarif-card, .code-pack-card, .pack-option).mobile-pack-card {
+        padding: 1rem 1.1rem !important;
+        border-radius: 18px !important;
+    }
+
+    .mobile-pack-card :is(.card-header h3, .home-card-header h3, .code-pack-title h3, .pack-option-header h3) {
+        margin-bottom: 0.3rem !important;
+        font-size: clamp(1.12rem, 1.35vw, 1.35rem) !important;
+        line-height: 1.08 !important;
+    }
+
+    .mobile-pack-card :is(.pricing-vehicle, .home-pricing-vehicle, .pack-option-vehicle) {
+        height: 72px !important;
+        margin-top: 0.15rem !important;
+        margin-bottom: 0.5rem !important;
+        border-radius: 13px !important;
+    }
+
+    .mobile-pack-card :is(.card-highlight, .home-card-highlight) {
+        margin-bottom: 0.5rem !important;
+        padding: 0.27rem 0.62rem !important;
+        font-size: 0.68rem !important;
+    }
+
+    .mobile-pack-card :is(.hours-selector, .home-course-selector, .inscription-hours-selector) {
+        gap: 0.35rem !important;
+        margin-top: 0.52rem !important;
+        margin-bottom: 0.52rem !important;
+        padding: 0.38rem !important;
+        border-radius: 12px !important;
+    }
+
+    .mobile-pack-card :is(.hour-option, .home-course-option, .inscription-hours-option) {
+        min-height: 42px !important;
+        padding: 0.3rem 0.24rem !important;
+    }
+
+    .mobile-pack-card :is(.hour-number, .home-course-number, .inscription-hours-option strong) {
+        font-size: 1.12rem !important;
+    }
+
+    .mobile-pack-card :is(.hour-label, .home-course-label, .inscription-hours-option span) {
+        font-size: 0.66rem !important;
+    }
+
+    .mobile-pack-card :is(.price-display, .home-price-display, .code-pack-price, .inscription-price-display) {
+        min-height: 0 !important;
+        margin-top: 0.55rem !important;
+        margin-bottom: 0.58rem !important;
+        padding: 0.66rem 0.8rem !important;
+        border-radius: 13px !important;
+    }
+
+    .mobile-pack-card :is(.price-label, .home-price-promo) {
+        font-size: 0.84rem !important;
+    }
+
+    .mobile-pack-card :is(.price-prefix, .price-note, .home-price-prefix, .home-price-note) {
+        font-size: 0.76rem !important;
+        line-height: 1.15 !important;
+    }
+
+    .mobile-pack-card :is(.old-price, .home-old-price) {
+        font-size: 0.82rem !important;
+    }
+
+    .mobile-pack-card :is(.price, .home-price) {
+        font-size: 2.8rem !important;
+    }
+
+    .mobile-pack-card .price-asterisk {
+        font-size: 1.05rem !important;
+    }
+
+    .mobile-pack-card :is(.features-title, .home-features-title) {
+        margin: 0.12rem 0 0.36rem !important;
+        font-size: 1.12rem !important;
+        line-height: 1.08 !important;
+    }
+
+    .mobile-pack-card :is(.features-list, .home-tarif-features, .code-pack-list, .pack-features) {
+        gap: 0.24rem !important;
+        margin-top: 0 !important;
+        margin-bottom: 0.58rem !important;
+    }
+
+    .mobile-pack-card :is(.features-list, .home-tarif-features, .code-pack-list, .pack-features) li {
+        min-height: 0 !important;
+        gap: 0.48rem !important;
+        padding: 0.08rem 0 !important;
+        font-size: 0.82rem !important;
+        line-height: 1.18 !important;
+    }
+
+    .mobile-pack-card :is(.features-list, .code-pack-list) li > i {
+        margin-top: 0.08rem !important;
+        font-size: 0.78rem !important;
+    }
+
+    .mobile-pack-card :is(.home-feature-check, .home-feature-x) {
+        width: 16px !important;
+        height: 16px !important;
+        font-size: 0.52rem !important;
+    }
+
+    .mobile-pack-card :is(.card-cta, .home-card-cta, .btn-block) {
+        min-height: 44px !important;
+        margin-top: auto !important;
+        padding: 0.66rem 1rem !important;
+        font-size: 0.9rem !important;
+    }
+
+    .mobile-pack-card .eco-pack-condition {
+        min-height: 0 !important;
+        margin: 0 0 0.48rem !important;
+        font-size: 0.68rem !important;
+        line-height: 1.3 !important;
+    }
+
+    .code-pack-card.mobile-pack-card .code-pack-title {
+        gap: 0.2rem !important;
+        margin: 0.3rem 0 0.55rem !important;
+    }
+
+    .code-pack-card.mobile-pack-card .code-pack-title p,
+    .pack-option.mobile-pack-card > label > p {
+        margin-bottom: 0.55rem !important;
+        font-size: 0.82rem !important;
+        line-height: 1.3 !important;
+    }
+
+    .code-pack-card.mobile-pack-card .code-pack-price strong,
+    .pack-option.mobile-pack-card .pack-option-price {
+        font-size: 1.75rem !important;
+    }
+
+    .code-pack-card.mobile-pack-card .code-pack-note {
+        margin-top: 0.45rem !important;
+        font-size: 0.72rem !important;
+    }
+}
+
+@media (max-width: 760px) {
+    :is(.pricing-card, .home-tarif-card, .code-pack-card, .pack-option).mobile-pack-card {
+        min-height: 0 !important;
+        height: auto !important;
+    }
+
+    .home-tarif-card.mobile-pack-card {
+        display: flex;
+        flex-direction: column;
+        grid-row: auto;
+        padding: 18px;
+    }
+
+    .pricing-card.mobile-pack-card {
+        padding: 18px !important;
+    }
+
+    .pack-carousel-track > :is(.pricing-card, .home-tarif-card).mobile-pack-card {
+        flex-basis: 100% !important;
+        max-width: 100% !important;
+    }
+
+    .mobile-pack-card .mobile-pack-detail-source {
+        display: none !important;
+    }
+
+    .mobile-pack-details-trigger {
+        width: 100%;
+        min-height: 52px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 10px;
+        padding: 0 18px;
+        border: 2px solid #f5f5f7;
+        border-radius: 999px;
+        background: #fff;
+        color: #f00078;
+        font: 800 0.96rem/1.2 'Poppins', sans-serif;
+        text-align: left;
+        cursor: pointer;
+    }
+
+    .mobile-pack-select {
+        width: 100%;
+        min-height: 54px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 14px;
+        padding: 0 18px;
+        border: 0;
+        border-radius: 999px;
+        background: #f00078;
+        box-shadow: 0 10px 22px rgba(28,28,36,0.2);
+        color: #fff;
+        font: 800 1rem/1.1 'Poppins', sans-serif;
+        cursor: pointer;
+    }
+
+    .mobile-pack-select.is-selected {
+        background: #151521;
+        box-shadow: none;
+    }
+
+    .mobile-pack-details-trigger::after {
+        content: '+';
+        flex: 0 0 auto;
+        font-size: 1.45rem;
+        font-weight: 500;
+        line-height: 1;
+    }
+
+    .mobile-pack-card :is(.card-cta, .home-card-cta, .btn-block) {
+        min-height: 52px;
+        margin-top: 10px !important;
+    }
+
+    .mobile-pack-card :is(.pricing-vehicle, .home-pricing-vehicle) {
+        max-height: 78px;
+    }
+
+    .mobile-pack-card :is(.hours-selector, .home-course-selector) {
+        margin-top: 12px;
+        margin-bottom: 10px;
+    }
+
+    .mobile-pack-card :is(.price-display, .home-price-display) {
+        margin-top: 10px;
+        margin-bottom: 2px;
+    }
+
+    .mobile-pack-card :is(.card-header, .home-card-header) {
+        grid-template-columns: minmax(0, 1fr) 72px !important;
+        column-gap: 10px !important;
+    }
+
+    .mobile-pack-card :is(.card-subtitle, .home-card-subtitle, .card-highlight, .home-card-highlight) {
+        grid-column: 1 / -1 !important;
+        max-width: 100%;
+        white-space: nowrap;
+    }
+
+    .mobile-pack-card :is(.card-subtitle, .home-card-subtitle) {
+        margin-top: 7px;
+        font-size: 0.82rem !important;
+    }
+
+    .mobile-pack-card :is(.card-highlight, .home-card-highlight) {
+        margin-top: 6px;
+        padding: 0.32rem 0.62rem !important;
+        font-size: 0.7rem !important;
+    }
+
+    .mobile-pack-card :is(.price-display, .home-price-display) {
+        padding: 10px !important;
+    }
+
+    .mobile-pack-card .price-top-row {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) max-content !important;
+        align-items: start;
+        gap: 8px !important;
+    }
+
+    .mobile-pack-card :is(.price-label, .price-prefix, .price-note, .home-price-promo, .home-price-prefix, .home-price-note) {
+        white-space: nowrap;
+    }
+
+    .mobile-pack-card .price-label {
+        font-size: 0.84rem !important;
+    }
+
+    .mobile-pack-card :is(.price-prefix, .price-note, .home-price-prefix, .home-price-note) {
+        font-size: 0.76rem !important;
+    }
+
+    .mobile-pack-card :is(.price-right, .home-public-price) {
+        min-width: max-content;
+    }
+
+    .mobile-pack-card .home-price-display {
+        grid-template-columns: minmax(0, 1fr) max-content !important;
+        gap: 8px !important;
+    }
+}
+
+@media (min-width: 761px) {
+    .mobile-pack-modal {
+        display: none !important;
+    }
+}

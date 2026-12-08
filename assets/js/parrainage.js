@@ -5,9 +5,36 @@
     let currentUser = null;
     let referralCode = null;
 
+    function displayReferralReward(minutes) {
+        const reward = Number(minutes) === 45 ? '1 cours de 45 minutes offert'
+            : Number(minutes) === 60 ? '1h de conduite offerte' : 'Ta récompense de conduite';
+        document.getElementById('referralRewardTitle').textContent = reward;
+        document.getElementById('referralRewardIntro').textContent = Number(minutes) === 45 || Number(minutes) === 60
+            ? `${reward}, après validation de l’inscription à un forfait de conduite et du paiement de ton ami.`
+            : 'Partage ton lien et suis ta récompense après validation de l’inscription et du paiement de ton ami.';
+        document.getElementById('referralRewardBalance').textContent = Number(minutes) === 45
+            ? 'Le cours offert apparaît dans tes cours disponibles une fois le crédit enregistré par l’auto-école'
+            : Number(minutes) === 60
+                ? 'L’heure offerte apparaît dans tes heures restantes une fois le crédit enregistré par l’auto-école'
+                : 'La récompense enregistrée apparaîtra dans le solde de conduite de ton espace élève';
+    }
+
+    async function requestReferrals(method = 'GET') {
+        const token = window.authSession?.getToken?.();
+        if (!token) throw new Error('AUTH_REQUIRED');
+        const response = await fetch('/.netlify/functions/student-referrals', {
+            method,
+            headers: { Authorization: `Bearer ${token}` },
+            cache: 'no-store'
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.ok) throw new Error(payload.error || 'REFERRAL_FAILED');
+        return payload;
+    }
+
     // Vérifier l'authentification au chargement
     async function checkAuth() {
-        const user = JSON.parse(localStorage.getItem('ae_user') || '{}');
+        const user = window.authSession?.getCachedUser?.() || JSON.parse(localStorage.getItem('ae_user') || '{}');
         
         if (!user.email) {
             window.location.href = 'connexion.html';
@@ -21,30 +48,34 @@
     // Initialiser le système de parrainage
     async function initReferralSystem() {
         try {
-            // Vérifier si l'utilisateur a déjà un code de parrainage
-            const { data: existingReferral, error: fetchError } = await window.supabaseClient
-                .from('referrals')
-                .select('*')
-                .eq('referrer_email', currentUser.email)
-                .is('referee_email', null)
-                .maybeSingle();
+            let data = await requestReferrals('GET');
+            if (!data.code) data = await requestReferrals('POST');
+            referralCode = data.code;
+            displayReferralReward(data.reward_minutes);
+            displayReferralCode(referralCode);
 
-            if (fetchError) {
-                console.error('Erreur lors de la vérification du code existant:', fetchError);
-            }
+            const totals = data.totals || {};
+            document.getElementById('totalReferrals').textContent = Number(totals.referrals || 0);
+            document.getElementById('completedReferrals').textContent = Number(totals.validated || 0);
+            document.getElementById('hoursEarned').textContent = Number(totals.rewards || 0);
 
-            if (existingReferral) {
-                // L'utilisateur a déjà un code
-                referralCode = existingReferral.referral_code;
-                displayReferralCode(referralCode);
-            } else {
-                // Créer un nouveau code de parrainage
-                await createReferralCode();
-            }
-
-            // Charger les statistiques et la liste des parrainages
-            await loadReferralStats();
-            await loadReferralList();
+            const listContainer = document.getElementById('referralList');
+            const referrals = data.referrals || [];
+            listContainer.innerHTML = referrals.length ? referrals.map(ref => {
+                const completed = ref.status === 'completed' || ref.reward_credited;
+                const date = new Date(ref.created_at).toLocaleDateString('fr-FR');
+                return `
+                    <div class="referral-item">
+                        <div class="referral-info">
+                            <h4>${ref.referee_name || 'Nouveau filleul'}</h4>
+                            <p><i class="fas fa-calendar"></i> ${date}</p>
+                            ${ref.payment_verified ? '<p style="color: #28a745;"><i class="fas fa-check-circle"></i> Paiement validé</p>' : '<p style="color: #ffc107;"><i class="fas fa-clock"></i> En attente de paiement</p>'}
+                        </div>
+                        <div class="referral-status ${completed ? 'status-completed' : 'status-pending'}">
+                            ${completed ? '✅ Validé' : '⏳ En attente'}
+                        </div>
+                    </div>`;
+            }).join('') : '<p style="text-align: center; color: #666;">Aucun parrainage pour le moment</p>';
 
         } catch (error) {
             console.error('Erreur lors de l\'initialisation:', error);
@@ -155,7 +186,7 @@
 
             document.getElementById('totalReferrals').textContent = total;
             document.getElementById('completedReferrals').textContent = completed;
-            document.getElementById('hoursEarned').textContent = `${hoursEarned}h`;
+            document.getElementById('hoursEarned').textContent = hoursEarned;
 
         } catch (error) {
             console.error('Erreur lors du chargement des stats:', error);

@@ -1,0 +1,27 @@
+* { box-sizing: border-box; letter-spacing: 0; }
+body { margin: 0; font-family: Arial, sans-serif; color: #19192e; background: #f1f5fc; line-height: 1.65; }
+a { color: #f00078; }
+[hidden] { display: none !important; }
+.survey-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding: 22px 28px; background: #fff; border-bottom: 1px solid #dce2ed; }
+.survey-header a { color: #19192e; font-weight: 700; text-decoration: none; }
+.survey-header { align-items: center; }
+.survey-brand { display: flex; align-items: center; gap: 10px; }
+.survey-brand img { object-fit: contain; }
+.survey-header strong, .survey-eyebrow { color: #f00078; }
+.survey-main { width: min(100% - 40px, 900px); margin: 48px auto; }
+h1 { font-size: 36px; line-height: 1.2; margin: 12px 0 24px; }
+h2 { font-size: 24px; margin: 40px 0 18px; }
+.survey-theme { margin: 0; padding: 24px 0; border: 0; border-bottom: 1px solid #cdd6e4; min-width: 0; }
+.survey-theme legend { padding: 0; font-weight: bold; font-size: 18px; }
+.survey-choices { display: flex; flex-wrap: wrap; gap: 12px 24px; margin: 8px 0 18px; }
+.survey-choices label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+input[type=radio] { width: 20px; height: 20px; accent-color: #f00078; }
+textarea { display: block; width: 100%; resize: vertical; min-height: 76px; padding: 12px; border: 1px solid #aeb9ca; border-radius: 8px; font: inherit; background: #fff; color: inherit; }
+.survey-open-question { display: block; margin: 24px 0; font-weight: 600; }
+.survey-open-question textarea { margin-top: 8px; font-weight: 400; }
+.survey-button { display: inline-block; padding: 14px 26px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; background: #f00078; color: #fff; cursor: pointer; text-decoration: none; max-width: 100%; }
+.survey-button:disabled { opacity: .65; cursor: wait; }
+:focus-visible { outline: 3px solid #2469d8; outline-offset: 3px; }
+.survey-privacy { font-size: 14px; color: #4b5567; }
+.survey-footer { border-top: 1px solid #dce2ed; background: #fff; padding: 24px; text-align: center; }
+@media (max-width: 600px) { h1 { font-size: 28px; } .survey-main { margin-top: 28px; } .survey-header { padding: 18px 20px; } .survey-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }

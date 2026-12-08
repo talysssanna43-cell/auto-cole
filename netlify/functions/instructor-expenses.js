@@ -1,16 +1,17 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { dateOnly, parisDate } = require('./_lib/vehicle-registry');
 
 function clean(value, max = 300) {
     return String(value || '').trim().slice(0, max);
 }
 
 function todayDate() {
-    return new Date().toISOString().slice(0, 10);
+    return parisDate(new Date());
 }
 
 function validDate(value) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+    return Boolean(dateOnly(value));
 }
 
 function instructorNameFromSession(session) {
@@ -24,6 +25,8 @@ function buildMotif(body) {
         `Plaque: ${clean(body.plate, 40) || 'non renseignee'}`
     ];
     if (body.time) pieces.push(`Heure: ${clean(body.time, 20)}`);
+    if (body.vendor) pieces.push(`Fournisseur: ${clean(body.vendor, 160)}`);
+    if (body.reference) pieces.push(`Reference: ${clean(body.reference, 120)}`);
     if (kind === 'Incident vehicule') {
         pieces.push(`Type: ${clean(body.incident_type, 120) || 'incident non precise'}`);
     }
@@ -73,6 +76,18 @@ exports.handler = async (event) => {
         if (kind === 'incident' && !clean(body.incident_type, 120)) {
             return response(400, { ok: false, error: 'MISSING_INCIDENT_TYPE' });
         }
+        const attachment = body.attachmentDataUrl;
+        if (attachment != null && attachment !== '') {
+            if (typeof attachment !== 'string') return response(400, { ok: false, error: 'INVALID_ATTACHMENT' });
+            if (attachment.length > 1200000) return response(400, { ok: false, error: 'FILE_TOO_LARGE' });
+            const match = /^data:(image\/jpeg|application\/pdf);base64,([a-z0-9+/]+={0,2})$/i.exec(attachment);
+            if (!match || match[2].length % 4 !== 0) return response(400, { ok: false, error: 'INVALID_ATTACHMENT' });
+            const bytes = Buffer.from(match[2], 'base64');
+            const jpeg = match[1].toLowerCase() === 'image/jpeg';
+            const valid = jpeg ? bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+                : bytes.subarray(0, 5).toString() === '%PDF-';
+            if (!valid) return response(400, { ok: false, error: 'INVALID_ATTACHMENT' });
+        }
 
         const { data, error } = await supabase
             .from('expenses')
@@ -81,7 +96,7 @@ exports.handler = async (event) => {
                 motif: buildMotif(body),
                 montant: Number(amount.toFixed(2)),
                 date,
-                photo_url: clean(body.photo_url, 1000) || null
+                photo_url: attachment || clean(body.photo_url, 1000) || null
             })
             .select('id, motif, montant, date, created_at, photo_url, instructor_name')
             .single();

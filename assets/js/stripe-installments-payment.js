@@ -17,9 +17,9 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
         }
         
         // Récupérer le nombre de mensualités et calculer le montant avec frais de 3%
-        const installments = parseInt(document.getElementById('installmentsCount')?.value || '3');
-        if (![2, 3].includes(installments)) {
-            throw new Error('Choisis un paiement en 2 ou 3 fois.');
+        const installments = parseInt(document.getElementById('installmentsCount')?.value || '2', 10);
+        if (installments !== 2) {
+            throw new Error('Choisis un paiement en 2 fois.');
         }
         if (!document.getElementById('installmentsMandate')?.checked) {
             throw new Error('L autorisation de prelevement est requise.');
@@ -31,6 +31,8 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 source: 'registration',
+                cgvAccepted: document.getElementById('cgv')?.checked === true,
+                cgvVersion: '2026-11-21',
                 amount: amountInCents,
                 currency: 'eur',
                 packId: purchase.packId,
@@ -42,6 +44,8 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
                 installments: installments,
                 installmentConsent: document.getElementById('installmentsMandate')?.checked === true,
                 registration: {
+                    commercial_consent: formData.commercial_consent,
+                    commercial_notice_version: formData.commercial_notice_version,
                     prenom: formData.prenom,
                     nom: formData.nom,
                     email: formData.email,
@@ -52,6 +56,9 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
                     codePostal: formData.codePostal,
                     ville: formData.ville,
                     numeroNeph: formData.numeroNeph,
+                    codeObtained: formData.codeObtained,
+                    contract_student_details: window.getContractRegistrationDetails(formData),
+                    ...window.getRegistrationDiscoveryData(formData),
                     referralCode: window.referralCode || null,
                     documents
                 }

@@ -5,6 +5,10 @@ function permisCleanText(value, max = 200) {
     return String(value || '').replace(/[<>]/g, '').trim().slice(0, max);
 }
 
+function permisEscapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character]));
+}
+
 function parsePermisBlockNotes(notes) {
     const raw = String(notes || '').trim();
     if (raw.startsWith(PERMIS_BLOCK_NOTES_PREFIX)) {
@@ -106,10 +110,11 @@ window.openDeletePermisModal = async function() {
             const startDate = new Date(slot.start_at);
             const endDate = new Date(slot.end_at);
             const dateStr = startDate.toLocaleDateString('fr-FR', { 
-                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' 
+                weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris'
             });
-            const startTime = `${String(startDate.getHours()).padStart(2, '0')}h${String(startDate.getMinutes()).padStart(2, '0')}`;
-            const endTime = `${String(endDate.getHours()).padStart(2, '0')}h${String(endDate.getMinutes()).padStart(2, '0')}`;
+            const timeOptions = { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' };
+            const startTime = startDate.toLocaleTimeString('fr-FR', timeOptions);
+            const endTime = endDate.toLocaleTimeString('fr-FR', timeOptions);
             const details = parsePermisBlockNotes(slot.notes);
             const location = details.location || 'Non renseigné';
             const candidateCount = details.candidates.length;
@@ -121,7 +126,7 @@ window.openDeletePermisModal = async function() {
                             <i class="fas fa-id-card"></i> ${dateStr}
                         </div>
                         <div style="font-size: 0.85rem; color: var(--text2); margin-top: 4px;">
-                            ${startTime} - ${endTime} · ${slot.instructor} · ${location}${candidateCount ? ` · ${candidateCount} élève${candidateCount > 1 ? 's' : ''}` : ''}
+                            ${startTime} - ${endTime} · ${permisEscapeHtml(slot.instructor)} · ${permisEscapeHtml(location)}${candidateCount ? ` · ${candidateCount} élève${candidateCount > 1 ? 's' : ''}` : ''}
                         </div>
                     </div>
                     <button onclick="deletePermisSlot('${slot.id}')"
@@ -173,23 +178,31 @@ window.deletePermisSlot = async function(slotId) {
     }
     
     try {
-        const { error } = await window.supabaseClient
+        const { data, error } = await window.supabaseClient
             .from('slots')
             .delete()
-            .eq('id', slotId);
+            .eq('id', slotId)
+            .eq('status', 'permis')
+            .select('id');
         
         if (error) {
             alert('❌ Erreur lors de la suppression: ' + error.message);
             return;
         }
-        
-        alert('✅ Créneau supprimé ! Il est à nouveau disponible.');
-        closeDeletePermisModal();
-        if (typeof window.loadWeekSlots === 'function') {
-            window.loadWeekSlots();
-        } else {
-            location.reload();
+
+        if (!data?.length) {
+            alert('Ce créneau a changé ou a déjà été supprimé. Actualise le planning.');
+            return;
         }
+        
+        closeDeletePermisModal();
+        if (typeof window.refreshPlanningAfterChange === 'function') {
+            window.refreshPlanningAfterChange({ removedSlotIds: [slotId] });
+        } else if (typeof window.refreshPlanning === 'function') {
+            Promise.resolve(window.refreshPlanning()).catch(error => console.warn('Examen supprimé, actualisation:', error));
+        }
+        if (window.showPlanningNotice) window.showPlanningNotice('Créneau permis supprimé.');
+        else alert('✅ Créneau supprimé ! Il est à nouveau disponible.');
     } catch (err) {
         console.error('Erreur:', err);
         alert('❌ Erreur: ' + err.message);
@@ -206,7 +219,7 @@ window.openPermisModal = function() {
         console.log('✅ Modal trouvée');
         modal.style.display = 'flex';
         // Pré-remplir avec la date du jour
-        const today = new Date().toISOString().split('T')[0];
+        const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
         const dateInput = document.getElementById('permisDate');
         if (dateInput) {
             dateInput.value = today;
@@ -245,10 +258,12 @@ window.searchCandidate = async function(input) {
     clearTimeout(candidateAutocompleteTimeout);
     candidateAutocompleteTimeout = setTimeout(async () => {
         try {
+            const safeSearch = searchTerm.replace(/[\\%_(),."]/g, ' ').trim();
+            if (safeSearch.length < 2) return;
             const { data: users, error } = await window.supabaseClient
                 .from('users')
                 .select('email, prenom, nom, telephone, transmission_type, forfait')
-                .or(`prenom.ilike.%${searchTerm}%,nom.ilike.%${searchTerm}%,email.ilike.%${searchTerm}%`)
+                .or(`prenom.ilike.%${safeSearch}%,nom.ilike.%${safeSearch}%,email.ilike.%${safeSearch}%`)
                 .limit(10);
             
             if (error) {
@@ -263,11 +278,11 @@ window.searchCandidate = async function(input) {
             }
             
             suggestionsContainer.innerHTML = users.map(user => `
-                <div class="candidate-suggestion" onclick="selectCandidate('${user.email}', '${user.prenom}', '${user.nom}', '${user.telephone || ''}', '${user.transmission_type || ''}', '${user.forfait || ''}')" 
+                <div class="candidate-suggestion" data-permis-candidate="${permisEscapeHtml(JSON.stringify([user.email, user.prenom, user.nom, user.telephone || '', user.transmission_type || '', user.forfait || '']))}"
                     style="padding: 0.75rem; cursor: pointer; border-bottom: 1px solid #eee; transition: background 0.2s;"
                     onmouseover="this.style.background='#f5f5f5'" onmouseout="this.style.background='white'">
-                    <div style="font-weight: 600;">${user.prenom} ${user.nom}</div>
-                    <div style="font-size: 0.85rem; color: #666;">${user.email}</div>
+                    <div style="font-weight: 600;">${permisEscapeHtml(user.prenom)} ${permisEscapeHtml(user.nom)}</div>
+                    <div style="font-size: 0.85rem; color: #666;">${permisEscapeHtml(user.email)}</div>
                 </div>
             `).join('');
             
@@ -327,10 +342,10 @@ window.updateCandidatesList = function() {
     container.innerHTML = selectedCandidates.map(candidate => `
         <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: #f8f9fa; border-radius: 8px; margin-bottom: 0.5rem;">
             <div>
-                <div style="font-weight: 600;">${candidate.prenom} ${candidate.nom}</div>
-                <div style="font-size: 0.85rem; color: #666;">${candidate.email}</div>
+                <div style="font-weight: 600;">${permisEscapeHtml(candidate.prenom)} ${permisEscapeHtml(candidate.nom)}</div>
+                <div style="font-size: 0.85rem; color: #666;">${permisEscapeHtml(candidate.email)}</div>
             </div>
-            <button type="button" onclick="removeCandidate('${candidate.email}')" 
+            <button type="button" data-permis-remove="${permisEscapeHtml(candidate.email)}"
                 style="padding: 0.5rem 0.75rem; border: none; border-radius: 6px; background: #dc3545; color: white; cursor: pointer; font-size: 0.85rem;">
                 <i class="fas fa-times"></i>
             </button>
@@ -367,120 +382,62 @@ window.submitPermisBlock = async function(event) {
         email: candidate.email || '',
         transmission: candidate.transmission || ''
     }));
-    const notesText = encodePermisBlockNotes({
-        location,
-        examDate: date,
-        candidates: permisCandidates
-    });
-    
+    const submitButton = event.target?.querySelector('button[type="submit"]');
+    if (submitButton?.disabled) return;
+    if (submitButton) submitButton.disabled = true;
+    window.showPlanningNotice?.('Enregistrement du permis…', 'pending');
     try {
-        // Créer les créneaux à bloquer (toutes les 2 heures entre start et end)
-        const slots = [];
-        let currentTime = startTime;
-        
-        while (currentTime < endTime) {
-            const [hours, minutes] = currentTime.split(':').map(Number);
-            const nextHours = hours + 2;
-            const nextTime = `${String(nextHours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
-            
-            // Si le prochain créneau dépasse l'heure de fin, on s'arrête
-            // Mais on accepte si nextTime == endTime (ex: 11h-13h quand endTime = 13h)
-            if (nextTime > endTime) break;
-            
-            slots.push({
-                date: date,
-                start_time: currentTime,
-                end_time: nextTime,
-                instructor: instructor,
-                location: location
-            });
-            
-            currentTime = nextTime;
+        const token = window.authSession?.getToken?.();
+        if (!token) throw new Error('Session expirée. Reconnecte-toi.');
+        const response = await fetch('/.netlify/functions/admin-block-exam', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date, start_time: startTime, end_time: endTime, instructor, location, candidates: permisCandidates })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.ok) {
+            const messages = {
+                EXAM_SLOT_ALREADY_BOOKED: 'Un examen est déjà enregistré sur cette plage. Vérifie l’horaire choisi.',
+                SLOT_NOT_AVAILABLE: 'Un examen est déjà enregistré sur cette plage. Vérifie l’horaire choisi.',
+                EXAM_LOCATION_CONFLICT: 'Un examen est déjà enregistré sur ce créneau pour un autre centre. Vérifie le centre choisi.',
+                INSTRUCTOR_NOT_AVAILABLE: 'Sélectionne un moniteur actif dans la liste.',
+                INSTRUCTOR_NOT_FOUND: 'Sélectionne un moniteur actif dans la liste.',
+                EXAM_VEHICLE_NOT_CONFIGURED: 'Aucun véhicule compatible n’est configuré pour cet examen.',
+                STUDENT_EXAM_CONFLICT: 'Un candidat a déjà un autre examen sur cette plage. Choisis un autre horaire.',
+                STUDENT_TIME_CONFLICT: 'Ce créneau ne peut pas être enregistré pour l’un des candidats.',
+                STUDENT_NOT_FOUND: 'Un candidat est introuvable. Sélectionne des élèves existants.',
+                AUTH_REQUIRED: 'Session expirée. Reconnecte-toi.',
+                INVALID_EXAM_CANDIDATE: 'Vérifie le type de boîte et les coordonnées de chaque candidat.'
+            };
+            throw new Error(messages[result.error] || 'Le permis n’a pas été enregistré. Vérifie les horaires et les candidats.');
         }
-        
-        console.log('🔒 Créneaux à bloquer:', slots);
-        
-        if (slots.length === 0) {
-            alert('❌ Aucun créneau à bloquer. Vérifie les horaires (minimum 2h).');
-            return;
-        }
-        
-        // Insérer les créneaux bloqués dans la base de données
-        for (const slot of slots) {
-            // Convertir l'heure locale en UTC pour éviter les décalages horaires
-            const startAt = new Date(`${slot.date}T${slot.start_time}:00`).toISOString();
-            const endAt = new Date(`${slot.date}T${slot.end_time}:00`).toISOString();
-            console.log(`🕐 Créneau ${slot.start_time}-${slot.end_time} (local) → ${startAt} (UTC)`);
-            
-            // Vérifier si un créneau existe déjà
-            const { data: existingSlot, error: checkError } = await window.supabaseClient
-                .from('slots')
-                .select('id, status, notes')
-                .eq('start_at', startAt)
-                .eq('instructor', slot.instructor)
-                .maybeSingle();
-            
-            if (checkError) {
-                console.error('Erreur lors de la vérification:', checkError);
-                continue;
-            }
-            
-            if (existingSlot) {
-                const mergedNotes = existingSlot.status === 'permis'
-                    ? mergePermisBlockCandidates(existingSlot.notes, permisCandidates, { location, examDate: date })
-                    : notesText;
-                // Mettre à jour le créneau existant
-                const { error: updateError } = await window.supabaseClient
-                    .from('slots')
-                    .update({
-                        status: 'permis',
-                        end_at: endAt,
-                        notes: mergedNotes
-                    })
-                    .eq('id', existingSlot.id);
-                
-                if (updateError) {
-                    console.error('Erreur lors de la mise à jour:', updateError);
-                } else {
-                    console.log(`✅ Créneau ${slot.start_time} mis à jour en "permis"`);
-                }
-            } else {
-                // Créer un nouveau créneau
-                const { error: insertError } = await window.supabaseClient
-                    .from('slots')
-                    .insert({
-                        start_at: startAt,
-                        end_at: endAt,
-                        instructor: slot.instructor,
-                        status: 'permis',
-                        notes: notesText
-                    });
-                
-                if (insertError) {
-                    console.error('Erreur lors de l\'insertion:', insertError);
-                } else {
-                    console.log(`✅ Créneau ${slot.start_time} créé avec statut "permis"`);
-                }
-            }
-        }
-        
-        alert(`✅ ${slots.length} créneau(x) bloqué(s) pour le permis !\n\nDate: ${date}\nHoraire: ${startTime} - ${endTime}\nMoniteur: ${instructor}\nLieu: ${location}\n\nCandidats (${selectedCandidates.length}): ${candidatesNames}`);
-        
         closePermisModal();
-        
-        // Recharger le planning
-        if (typeof window.loadWeekSlots === 'function') {
-            window.loadWeekSlots();
+        // Show the confirmed row first; the full week refresh runs in the background.
+        if (typeof window.refreshPlanningAfterChange === 'function') {
+            window.refreshPlanningAfterChange(result, result.slot || {
+                instructor, start_at: buildExamDateIso(date, startTime)
+            });
+        } else if (typeof window.refreshPlanning === 'function') {
+            Promise.resolve(window.refreshPlanning()).catch(error => console.warn('Examen enregistré, actualisation:', error));
         }
+        const candidatesNames = permisCandidates.map(candidate => candidate.name).join(', ');
+        const message = `Créneau permis enregistré.\n${date} · ${startTime} - ${endTime} · ${instructor}\n${candidatesNames}`;
+        if (window.showPlanningNotice) window.showPlanningNotice(message);
+        else alert(message);
         
     } catch (err) {
         console.error('Erreur lors du blocage des créneaux:', err);
-        alert('❌ Erreur lors du blocage. Réessaie.');
-    }
+        if (window.showPlanningNotice) window.showPlanningNotice(err.message || 'Le permis n’a pas été enregistré.', 'error');
+        else alert(err.message || 'Erreur lors du blocage. Réessaie.');
+    } finally { if (submitButton) submitButton.disabled = false; }
 };
 
 // Fermer le modal en cliquant en dehors
 document.addEventListener('click', (e) => {
+    const candidate = e.target.closest?.('[data-permis-candidate]');
+    if (candidate) window.selectCandidate(...JSON.parse(candidate.dataset.permisCandidate));
+    const remove = e.target.closest?.('[data-permis-remove]');
+    if (remove) window.removeCandidate(remove.dataset.permisRemove);
     const modal = document.getElementById('permisModal');
     if (modal && e.target === modal) {
         closePermisModal();

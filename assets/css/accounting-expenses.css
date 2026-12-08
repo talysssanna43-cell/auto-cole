@@ -1,0 +1,38 @@
+.expense-form .expense-mode-fields {
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+}
+
+.expense-form .expense-kind,
+.expense-form .expense-fixed-month { max-width: 18rem; }
+.expense-form .expense-kind { margin-bottom: 1rem; }
+
+.expense-form .fixed-expense-list-section {
+    margin: .75rem 0 1rem;
+    padding: .75rem 1rem;
+    border: 1px solid #f5f5f7;
+    border-radius: 12px;
+    background: #f5f5f7;
+}
+
+.expense-form .fixed-expense-list-section h3,
+.expense-form #fixedExpenseFormTitle { margin: 0; font-size: 1rem; }
+.expense-form .fixed-expense-list-section [role="status"] { margin: .35rem 0; }
+.expense-form .fixed-expense-list-section [role="status"]:empty { display: none; }
+
+.expense-form .fixed-expense-list { margin: .35rem 0 0; padding: 0; list-style: none; }
+.expense-form .fixed-expense-list li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .3rem .75rem;
+    padding: .5rem 0;
+    border-bottom: 1px solid #f5f5f7;
+}
+.expense-form .fixed-expense-list li:last-child { border-bottom: 0; }
+.expense-form .fixed-expense-list li > div { flex: 1 1 10rem; overflow-wrap: anywhere; }
+.expense-form .fixed-expense-list small { display: block; color: var(--text2, #666); }
+.expense-form .fixed-expense-list li > span { font-weight: 700; }
+.expense-form #fixedExpenseEffectiveLabel { color: var(--text, #191919); font-weight: 700; }
+.expense-form :is(#fixedExpenseArea, .expense-mode-fields)[hidden] { display: none; }

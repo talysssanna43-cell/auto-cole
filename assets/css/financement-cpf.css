@@ -1,0 +1,140 @@
+.cpf-page {
+    --cpf-ink: #171728;
+    --cpf-muted: #505568;
+    --cpf-accent: #f00078;
+    --cpf-border: #dedee7;
+    color: var(--cpf-ink);
+    overflow-wrap: break-word;
+}
+
+.cpf-page [hidden] { display: none; }
+.cpf-page [id] { scroll-margin-top: 145px; }
+.cpf-page .formation-container { max-width: 1280px; }
+
+.cpf-page h1, .cpf-page h2, .cpf-page h3, .cpf-page p { margin: 0; }
+.cpf-page h1, .cpf-page h2 { line-height: 1.08; letter-spacing: -.035em; }
+.cpf-page h2 { font-size: clamp(1.9rem, 3.5vw, 3rem); }
+.cpf-page h3 { line-height: 1.25; }
+.cpf-page p { color: var(--cpf-muted); line-height: 1.65; }
+.cpf-page a:not(.formation-button, .card-cta) { color: var(--cpf-accent); text-underline-offset: .18em; }
+.cpf-page .formation-button { min-height: 46px; gap: .6rem; white-space: normal; }
+.cpf-page .formation-button-primary { background: var(--cpf-accent); }
+.cpf-page .formation-button-primary:hover { background: #f00078; }
+
+.funding-hero .accelerated-hero-inner { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.funding-hero .accelerated-hero-actions { flex-direction: row; flex-wrap: wrap; }
+.funding-hero h1 { margin-bottom: 16px; line-height: 1.1; letter-spacing: -.025em; }
+.funding-hero .accelerated-hero-description { color: #3e3640; }
+.funding-hero-visual {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: .7rem;
+    margin: 0;
+    min-height: clamp(400px, 37vw, 540px);
+    padding-block: 1.4rem;
+}
+.funding-hero-visual img { display: block; width: min(100%, 373px); height: auto; }
+.funding-hero-visual figcaption { color: var(--cpf-muted); font-size: .78rem; text-align: center; }
+.funding-rights-card { width: min(100%, 373px); padding: 2rem; background: #fff; border: 1px solid var(--cpf-border); border-radius: 22px; }
+.funding-rights-card > i { color: #f00078; font-size: 1.4rem; }
+.funding-rights-card h2 { margin: .65rem 0 1rem; font-size: 1.65rem; }
+.funding-rights-card a { font-weight: 650; }
+
+.cpf-section { padding: clamp(2.5rem, 5.2vw, 5rem) 0; }
+.cpf-catalog-heading { display: flex; justify-content: space-between; align-items: end; gap: 1.25rem; margin-bottom: 1.5rem; }
+.cpf-section-heading { margin-bottom: 1.5rem; }
+.cpf-catalog-heading p, .cpf-section-heading p { max-width: 42rem; margin-top: .5rem; }
+
+.cpf-gearbox { margin: 0; border: 0; min-width: 0; }
+.cpf-gearbox { display: flex; gap: .25rem; flex-shrink: 0; padding: .25rem; border-radius: 999px; background: #f0eff3; }
+.cpf-gearbox label, .cpf-courses label { position: relative; cursor: pointer; }
+.cpf-gearbox input, .cpf-courses input, .cpf-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+.cpf-gearbox span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 .85rem;
+    border-radius: 999px;
+    font-size: .8rem;
+    font-weight: 680;
+}
+.cpf-gearbox input:checked + span { background: #f00078; color: #fff; }
+.cpf-gearbox input:focus-visible + span, .cpf-courses label:has(input:focus-visible) { outline: 2px solid var(--cpf-ink); outline-offset: 2px; }
+
+#formules :is(#packs-manual, #packs-auto) .hours-selector {
+    grid-template-columns: repeat(var(--cpf-course-options, 4), minmax(0, 1fr));
+    min-width: 0;
+}
+
+#formules .pricing-card .card-cta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.2;
+}
+
+.mobile-pack-modal [data-cpf-quote] { padding-inline: .75rem; line-height: 1.2; }
+
+.mobile-pack-modal:has([data-cpf-price]) .price-display { padding: 1rem; border-radius: 16px; background: #f5f5f6; }
+.mobile-pack-modal:has([data-cpf-price]) .price-label { font-weight: 700; }
+.mobile-pack-modal [data-cpf-price] { display: block; color: #f00078; font-size: 2rem; line-height: 1.1; font-weight: 800; }
+.mobile-pack-modal [data-cpf-price] .price-asterisk { font-size: .55em; vertical-align: super; }
+.mobile-pack-modal:has([data-cpf-price]) .price-note { color: #657185; font-size: .85rem; }
+
+.cpf-eligibility { background: #f5f4f6; }
+.cpf-eligibility-layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: clamp(1.4rem, 5vw, 4.2rem); }
+.cpf-eligibility-layout > div:first-child > p { margin: .75rem 0 1.1rem; }
+.cpf-eligibility-options { display: grid; gap: .65rem; }
+.cpf-eligibility-options article { display: flex; gap: .8rem; align-items: start; padding: 1rem; background: #fff; border: 1px solid var(--cpf-border); border-radius: 14px; }
+.cpf-eligibility-options article > i { color: var(--cpf-accent); margin-top: .15rem; }
+.cpf-eligibility-options h3 { font-size: 1.04rem; }
+.cpf-eligibility-options p { margin-top: .25rem; font-size: .86rem; }
+
+.funding-aids-layout { display: grid; grid-template-columns: minmax(0, .93fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 72px); }
+.funding-aids-photo { display: block; width: 100%; height: 100%; min-height: 0; object-fit: cover; border-radius: 26px; }
+.funding-aid-list, .funding-timeline { margin: 0; padding: 0; list-style: none; }
+.funding-aid-list li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 20px 0; border-top: 1px solid var(--cpf-border); }
+.funding-aid-list li:last-child { border-bottom: 1px solid var(--cpf-border); }
+.funding-aid-icon, .funding-step-icon { display: grid; place-items: center; width: 48px; aspect-ratio: 1; align-self: start; border-radius: 50%; background: #f5f5f7; color: #f00078; font-size: 1.125rem; }
+.funding-aid-list h3, .funding-timeline h3 { font-size: clamp(1.2rem, 2vw, 1.55rem); margin: .22rem 0 .45rem; }
+.funding-aid-list a, .funding-timeline a:not(.formation-button) { display: inline-block; margin: .5rem .85rem 0 0; font-size: .925rem; font-weight: 700; }
+.funding-timeline { --step-size: 62px; --step-gap: 36px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--step-gap); }
+.funding-timeline li { position: relative; }
+.funding-timeline li:not(:last-child)::before { content: ''; position: absolute; height: 2px; top: calc(var(--step-size) / 2); left: var(--step-size); right: calc(-1 * var(--step-gap)); background: #f00078; }
+.funding-step-icon { position: relative; width: var(--step-size); margin-bottom: 20px; background: #fff; border: 1px solid var(--cpf-border); font-size: 1.35rem; }
+.funding-step-icon span { position: absolute; top: -4px; left: -4px; width: 22px; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: #f00078; color: #fff; font-size: .75rem; font-weight: 700; }
+.funding-timeline .formation-button { margin-top: 16px; }
+
+.funding-advisor { margin-top: 1rem; }
+.cpf-page .formation-cta-band p { color: inherit; margin-top: .45rem; }
+
+@media (max-width: 760px) {
+    .cpf-page [id] { scroll-margin-top: 115px; }
+    .cpf-eligibility-layout { grid-template-columns: minmax(0, 1fr); }
+    .cpf-catalog-heading { align-items: start; flex-direction: column; gap: .8rem; }
+}
+
+@media (max-width: 700px) {
+    .funding-hero .accelerated-hero-inner, .funding-aids-layout { grid-template-columns: minmax(0, 1fr); }
+    .funding-hero .accelerated-hero-actions .formation-button { width: auto; }
+    .funding-hero-visual { min-height: 0; padding: 0 0 1.5rem; }
+    .funding-hero-visual img { width: min(76vw, 285px); }
+    .funding-aids-layout { gap: 26px; }
+    .funding-aids-photo { height: auto; aspect-ratio: 4 / 3; border-radius: 20px; }
+    .funding-aid-list li { gap: 14px; }
+    .funding-timeline { --step-size: 50px; --step-gap: 24px; grid-template-columns: minmax(0, 1fr); }
+    .funding-timeline li { display: grid; grid-template-columns: var(--step-size) minmax(0, 1fr); gap: 16px; }
+    .funding-timeline li:not(:last-child)::before { width: 2px; height: auto; top: var(--step-size); bottom: calc(-1 * var(--step-gap)); left: calc(var(--step-size) / 2 - 1px); right: auto; }
+    .funding-step-icon { margin-bottom: 0; }
+}
+

@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <title>Comptabilit&eacute; - Auto-Ecole Breteuil</title>
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -19,7 +20,7 @@
             --green: #34c759;
             --orange: #ff9500;
             --red: #ff3b30;
-            --pink: #f52b86;
+            --pink: #f00078;
             --shadow: 0 12px 32px rgba(15,23,42,0.08);
         }
         body {
@@ -73,7 +74,7 @@
         .kpi.green::before { background: var(--green); }
         .kpi.orange::before { background: var(--orange); }
         .kpi.red::before { background: var(--red); }
-        .kpi .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(245,43,134,0.1); color: var(--pink); font-size: 1.1rem; margin-bottom: 14px; }
+        .kpi .icon { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: rgba(28,28,36,0.1); color: var(--pink); font-size: 1.1rem; margin-bottom: 14px; }
         .kpi.blue .icon { background: rgba(0,113,227,0.1); color: var(--blue); }
         .kpi.green .icon { background: rgba(52,199,89,0.1); color: var(--green); }
         .kpi.orange .icon { background: rgba(255,149,0,0.12); color: var(--orange); }
@@ -137,6 +138,16 @@
         .table-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
         .action-btn { border: none; border-radius: 999px; background: var(--green); color: #fff; font-weight: 900; padding: 10px 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
         .action-btn.secondary { background: #e8eef8; color: #123766; }
+        #encaissements-a-verifier { scroll-margin-top: 5rem; }
+        .pack-receipt-status { display: block; font-weight: 800; }
+        .pack-receipt-status.unreceived { color: #92400e; }
+        .pack-receipt-mark { margin: .45rem 0; }
+        .pack-receipt-mark[hidden] { display: none; }
+        .pack-receipt-action { text-align: left; }
+        .pack-receipt-action > summary { cursor: pointer; font-weight: 800; }
+        .pack-receipt-form { display: grid; gap: .65rem; margin-top: .7rem; white-space: normal; }
+        .pack-receipt-form label { display: grid; gap: .25rem; }
+        .pack-receipt-form input { min-width: 0; width: 100%; padding: .55rem; border: 1px solid var(--border); border-radius: 8px; }
         .invoice-count { color: var(--text2); font-weight: 800; }
         .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 14px; }
         table { width: 100%; border-collapse: collapse; min-width: 920px; }
@@ -150,6 +161,7 @@
         .feedback { margin-top: 16px; color: var(--text2); font-weight: 700; }
         .feedback.error { color: var(--red); }
         .expense-form { display: grid; gap: 14px; }
+        #expenseVehicleCostField[hidden], #refreshExpenseVehicles[hidden] { display: none !important; }
         .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
         .form-field { display: grid; gap: 7px; }
         .form-field.full { grid-column: 1 / -1; }
@@ -192,8 +204,16 @@
             .panel, .kpi { box-shadow: none; break-inside: avoid; }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link rel="stylesheet" href="assets/css/admin-finance-dashboard.css?v=20261111-vues-compta">
+    <link rel="stylesheet" href="assets/css/accounting-expenses.css?v=20261111-charges-fixes">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-9a80e8112e13.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -206,6 +226,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html" class="active">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -218,11 +239,11 @@
         </div>
     </nav>
 
-    <main class="main">
+    <main class="main aa-main finance-dashboard">
         <header class="page-header">
             <div>
-                <h1>Comptabilit&eacute;</h1>
-                <p>Lecture mensuelle de la tr&eacute;sorerie, du SIG et des factures &agrave; transmettre au comptable.</p>
+                <h1>Comptabilité</h1>
+                <p>Tableau de bord mensuel de l’Auto-École Breteuil.</p>
             </div>
             <div class="month-tools">
                 <button type="button" id="prevMonthBtn"><i class="fas fa-chevron-left"></i></button>
@@ -232,188 +253,477 @@
             </div>
         </header>
 
-        <section class="kpi-grid">
-            <article class="kpi blue" data-detail="encaissements"><div class="icon"><i class="fas fa-arrow-trend-up"></i></div><div class="label">Encaissements</div><div class="value" id="kpiEncaissements">0 &euro;</div><div class="kpi-chart"><canvas id="chartEncaissements"></canvas></div><div class="kpi-hint">Cliquer pour voir les encaissements</div></article>
-            <article class="kpi red" data-detail="decaissements"><div class="icon"><i class="fas fa-arrow-trend-down"></i></div><div class="label">D&eacute;caissements</div><div class="value" id="kpiDecaissements">0 &euro;</div><div class="kpi-chart"><canvas id="chartDecaissements"></canvas></div><div class="kpi-hint">Cliquer pour voir les sorties</div></article>
-            <article class="kpi green" data-detail="soldeTresorerieDisponible"><div class="icon"><i class="fas fa-wallet"></i></div><div class="label">Solde tr&eacute;so disponible</div><div class="value" id="kpiSolde" data-money-status="soldeTresorerieDisponible">0 &euro;</div><div class="kpi-chart"><canvas id="chartSolde"></canvas></div><div class="kpi-hint">Cliquer pour comprendre le solde</div></article>
-            <article class="kpi orange" data-detail="variationTresorerie"><div class="icon"><i class="fas fa-right-left"></i></div><div class="label">Variation tr&eacute;so / mois</div><div class="value" id="kpiVariation" data-money-status="variationTresorerie">0 &euro;</div><div class="kpi-chart"><canvas id="chartVariation"></canvas></div><div class="kpi-hint">Cliquer pour comparer au mois pr&eacute;c&eacute;dent</div></article>
-            <article class="kpi" data-detail="creditTvaEstime"><div class="icon"><i class="fas fa-file-invoice-dollar"></i></div><div class="label">Cr&eacute;dit TVA estim&eacute;</div><div class="value" id="kpiVat">0 &euro;</div><div class="kpi-chart"><canvas id="chartVat"></canvas></div><div class="kpi-hint">Cliquer pour voir la base</div></article>
-            <article class="kpi blue" data-detail="valeurAjoutee"><div class="icon"><i class="fas fa-layer-group"></i></div><div class="label">Valeur ajout&eacute;e</div><div class="value" id="kpiVa" data-money-status="valeurAjoutee">0 &euro;</div><div class="kpi-chart"><canvas id="chartVa"></canvas></div><div class="kpi-hint">Cliquer pour le calcul</div></article>
-            <article class="kpi green" data-detail="ebe"><div class="icon"><i class="fas fa-seedling"></i></div><div class="label">EBE (Excedent brut d'exploitation)</div><div class="value" id="kpiEbe" data-money-status="ebe">0 &euro;</div><div class="kpi-chart"><canvas id="chartEbe"></canvas></div><div class="kpi-hint">Cliquer pour le calcul</div></article>
-            <article class="kpi orange" data-detail="dettePedagogique"><div class="icon"><i class="fas fa-gauge-high"></i></div><div class="label">Dette p&eacute;dagogique</div><div class="value" id="kpiDebt">0 &euro;<small>0h anciennes / 0 cours de 43 min</small></div><div class="kpi-chart"><canvas id="chartDebt"></canvas></div><div class="kpi-hint">Cliquer pour voir les &eacute;l&egrave;ves concern&eacute;s</div></article>
-        </section>
+        <div class="accounting-view-tabs" id="accountingViewTabs" role="tablist" aria-label="Vues de la comptabilité">
+            <button type="button" id="accountingManagementTab" role="tab" aria-selected="true" aria-controls="gestion-finance">Gestion et finance</button>
+            <button type="button" id="accountingAnalysisTab" role="tab" aria-selected="false" aria-controls="analyse" tabindex="-1">Analyse</button>
+        </div>
 
-        <section class="panel detail-panel" id="accountingDetailPanel">
-            <div class="panel-header">
-                <div>
-                    <h2 id="detailTitle">D&eacute;tail</h2>
-                    <p id="detailSubtitle">Toutes les lignes li&eacute;es au montant s&eacute;lectionn&eacute;.</p>
+        <div class="accounting-view" id="gestion-finance" role="tabpanel" aria-labelledby="accountingManagementTab" tabindex="0">
+            <section class="panel pack-revenue-panel" aria-labelledby="monthlyResultTitle">
+                <div class="panel-header">
+                    <h2 id="monthlyResultTitle">Résultat mensuel estimé</h2>
                 </div>
-                <div class="table-actions">
-                    <span class="detail-total" id="detailTotal">0 &euro;</span>
-                    <button class="detail-close" id="detailCloseBtn" type="button"><i class="fas fa-times"></i></button>
-                </div>
-            </div>
-            <div class="detail-table">
-                <table>
-                    <thead id="detailHead"></thead>
-                    <tbody id="detailRows"></tbody>
-                </table>
-            </div>
-        </section>
+                <p class="pack-revenue-note">Calcul sur les encaissements et les dépenses enregistrés, après TVA estimée. Les formations encaissées encore à assurer restent à rapprocher.</p>
+                <p id="monthlyResultStatus" class="pack-revenue-note" role="status">Chargement du calcul…</p>
+                <dl class="pack-revenue-totals" aria-live="polite">
+                    <div><dt>Encaissements HT estimés</dt><dd id="monthlyResultReceipts">—</dd></div>
+                    <div><dt>Charges après TVA déductible estimée</dt><dd id="monthlyResultCosts">—</dd></div>
+                    <div><dt>Résultat après charges</dt><dd id="monthlyResultValue">—</dd></div>
+                </dl>
+                <p class="pack-revenue-note" id="monthlyResultRate" hidden></p>
+                <details class="finance-disclosure finance-compact-disclosure" id="monthlyResultDetails" hidden>
+                    <summary>Détail des charges du mois</summary>
+                    <dl id="monthlyResultBreakdown"></dl>
+                </details>
+            </section>
 
-        <section class="panel expense-panel" id="accountingExpensePanel">
-            <div class="panel-header">
-                <div>
-                    <h2>Saisir une charge du mois</h2>
-                    <p>Ajoute une charge comptable avec une facture ou un ticket en pi&egrave;ce jointe si besoin.</p>
+            <section class="kpi-grid finance-hero" aria-label="Chiffres clés du mois">
+                <article class="kpi green" data-detail="soldeTresorerieDisponible"><div class="icon"><i class="fas fa-wallet"></i></div><div class="label">Flux net du mois</div><div class="value" id="kpiSolde" data-money-status="soldeTresorerieDisponible">—</div><div class="kpi-chart"><canvas id="chartSolde"></canvas></div><div class="kpi-hint">Cliquer pour comprendre le solde</div></article>
+                <article class="kpi blue" data-detail="encaissements"><div class="icon"><i class="fas fa-arrow-trend-up"></i></div><div class="label">Encaissements TTC</div><div class="value" id="kpiEncaissements">—</div><div class="kpi-chart"><canvas id="chartEncaissements"></canvas></div><div class="kpi-hint">Cliquer pour voir les encaissements</div></article>
+                <article class="kpi red" data-detail="decaissements"><div class="icon"><i class="fas fa-arrow-trend-down"></i></div><div class="label">D&eacute;caissements</div><div class="value" id="kpiDecaissements">—</div><div class="kpi-chart"><canvas id="chartDecaissements"></canvas></div><div class="kpi-hint">Cliquer pour voir les sorties</div></article>
+            </section>
+
+            <section class="panel detail-panel" id="accountingDetailPanel">
+                <div class="panel-header">
+                    <div>
+                        <h2 id="detailTitle">D&eacute;tail</h2>
+                        <p id="detailSubtitle">Toutes les lignes li&eacute;es au montant s&eacute;lectionn&eacute;.</p>
+                    </div>
+                    <div class="table-actions">
+                        <span class="detail-total" id="detailTotal">0 &euro;</span>
+                        <button class="detail-close" id="detailCloseBtn" type="button" aria-label="Fermer le détail"><i class="fas fa-times"></i></button>
+                    </div>
                 </div>
-            </div>
-            <form class="expense-form" id="accountingExpenseForm">
-                <div class="form-grid">
-                    <div class="form-field">
-                        <label for="expenseCategory">Cat&eacute;gorie</label>
-                        <select id="expenseCategory" required>
-                            <option value="">Choisir une cat&eacute;gorie</option>
-                            <option>Personnel</option>
-                            <option>Vehicules</option>
-                            <option>Local</option>
-                            <option>Informatique &amp; logiciels</option>
-                            <option>Comptabilite &amp; administratif</option>
-                            <option>Marketing &amp; commercial</option>
-                            <option>Banque &amp; paiements</option>
-                            <option>Fiscalite &amp; taxes</option>
-                            <option>Pedagogie &amp; reglementation</option>
-                            <option>Entretien general &amp; fournitures</option>
-                            <option>Assurances</option>
-                            <option>Telecommunications</option>
-                            <option>Imprevus &amp; pertes</option>
-                            <option>Amortissements hors vehicules</option>
-                            <option>Dirigeant</option>
+                <div class="finance-detail-ht" id="detailReceiptsHt" hidden>
+                    <dl><dt>Encaissements HT estimés</dt><dd id="kpiCaHt">—</dd></dl>
+                    <p class="finance-kpi-note">Sur les encaissements du mois, avec une TVA estimée à 20 %.</p>
+                </div>
+                <div class="detail-table">
+                    <table>
+                        <thead id="detailHead"></thead>
+                        <tbody id="detailRows"></tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="panel pack-revenue-panel stripe-installment-panel" aria-labelledby="stripeInstallmentTitle">
+                <div class="panel-header">
+                    <h2 id="stripeInstallmentTitle">Paiements Stripe en plusieurs fois</h2>
+                </div>
+                <dl class="pack-revenue-totals stripe-installment-totals" aria-live="polite">
+                    <div class="stripe-installment-collected">
+                        <dt>Débits confirmés du mois</dt><dd id="stripeInstallmentCollected">—</dd>
+                    </div>
+                    <div class="stripe-installment-outstanding">
+                        <dt>Reste à recevoir</dt>
+                        <dd id="stripeInstallmentOutstanding">—</dd>
+                    </div>
+                    <div class="stripe-installment-review">
+                        <dt>Échéanciers à vérifier</dt><dd id="stripeInstallmentReview">—</dd>
+                    </div>
+                </dl>
+                <p class="pack-revenue-note" id="stripeInstallmentStatus" role="status">Chargement des échéances Stripe…</p>
+                <details class="finance-disclosure finance-compact-disclosure" id="stripeInstallmentDetails" hidden>
+                    <summary aria-label="Détail des échéanciers Stripe par élève">Détail</summary>
+                    <p class="pack-revenue-note" id="stripeInstallmentDetailsNote"></p>
+                    <div class="pack-revenue-table stripe-installment-table" tabindex="0" aria-label="Rapprochement des échéanciers Stripe">
+                        <table>
+                            <caption>Montants en euros TTC</caption>
+                            <thead><tr><th scope="col">Élève et forfait</th><th scope="col">Encaissé à date</th><th scope="col">Reste dû</th><th scope="col">Total prévu TTC</th><th scope="col">Statut</th><th scope="col">Détail des débits</th></tr></thead>
+                            <tbody id="stripeInstallmentRows"></tbody>
+                        </table>
+                    </div>
+                    <details class="finance-disclosure" id="stripeUnlinkedInstallments" hidden>
+                        <summary>Débits confirmés à rattacher à un échéancier</summary>
+                        <ul id="stripeUnlinkedRows"></ul>
+                    </details>
+                </details>
+            </section>
+
+            <section class="panel pack-revenue-panel" id="encaissements-a-verifier" aria-labelledby="manualPackReceiptsTitle">
+                <div class="panel-header"><h2 id="manualPackReceiptsTitle">Encaissements à vérifier</h2></div>
+                <dl class="pack-revenue-totals" aria-live="polite">
+                    <div><dt>Règlements</dt><dd id="manualPackReceiptsCount">—</dd></div>
+                    <div><dt>À recevoir TTC</dt><dd id="manualPackReceiptsAmount">—</dd></div>
+                </dl>
+                <p class="pack-revenue-note" id="manualPackReceiptsStatus" role="status" tabindex="-1">Chargement des encaissements à vérifier…</p>
+                <details class="finance-disclosure finance-compact-disclosure" id="manualPackReceiptsDetails" hidden>
+                    <summary>Détails</summary>
+                    <div class="pack-revenue-table" tabindex="0" aria-label="Règlements à vérifier">
+                        <table>
+                            <thead><tr><th scope="col">Élève et forfait</th><th scope="col">Date</th><th scope="col">Mode</th><th scope="col">Montant TTC</th><th scope="col">Action</th></tr></thead>
+                            <tbody id="manualPackReceiptsRows"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <section class="panel pack-revenue-panel" aria-labelledby="cashForecastTitle">
+                <div class="panel-header">
+                    <h2 id="cashForecastTitle">Prévision de trésorerie</h2>
+                </div>
+                <p class="pack-revenue-note" id="cashForecastStatus" role="status">Chargement de la prévision…</p>
+                <div id="cashForecastContent" hidden>
+                    <div class="cash-forecast-summary">
+                        <h3>Réserve des cours à donner</h3>
+                        <dl class="cash-forecast-totals" aria-live="polite">
+                            <div><dt>Total HT</dt><dd id="cashForecastReserve">—</dd></div>
+                            <div><dt>Total TTC</dt><dd id="cashForecastReserveTtc">—</dd></div>
+                        </dl>
+                    </div>
+                    <details class="finance-disclosure">
+                        <summary>Voir le détail des forfaits de conduite</summary>
+                        <p class="pack-revenue-note" id="cashForecastDetailsNote"></p>
+                        <p class="pack-revenue-note">Volume à donner&nbsp;: <strong id="cashForecastRemaining">—</strong></p>
+                        <div class="pack-revenue-table cash-forecast-table" tabindex="0" aria-label="Détail des forfaits de conduite">
+                            <table>
+                                <thead><tr><th scope="col">Élève / forfait</th><th scope="col">Achat</th><th scope="col">Échéance</th><th scope="col">Inclus</th><th scope="col">Confirmés</th><th scope="col">À donner</th><th scope="col">À placer / vérifier</th><th scope="col">Tarif unitaire HT</th><th scope="col">Réserve HT</th><th scope="col">Réserve TTC</th></tr></thead>
+                                <tbody id="cashForecastRows"></tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+            </section>
+
+            <section class="panel expense-panel" id="accountingExpensePanel">
+                <div class="panel-header">
+                    <div>
+                        <h2>Saisir une charge du mois</h2>
+                        <p>Ajoute une charge comptable avec une facture ou un ticket en pi&egrave;ce jointe si besoin.</p>
+                    </div>
+                </div>
+                <form class="expense-form" id="accountingExpenseForm">
+                    <div class="form-field expense-kind">
+                        <label for="expenseKind">Type de charge</label>
+                        <select id="expenseKind">
+                            <option value="punctual">Ponctuelle</option>
+                            <option value="fixed">Fixe mensuelle</option>
                         </select>
                     </div>
-                    <div class="form-field">
-                        <label for="expenseDate">Date</label>
-                        <input type="date" id="expenseDate" required>
+                    <fieldset class="form-grid expense-mode-fields" id="punctualExpenseFields" aria-label="Charge ponctuelle">
+                        <div class="form-field full">
+                            <label for="expenseCamera">Photographier un ticket</label>
+                            <input type="file" id="expenseCamera" accept="image/*" capture="environment" aria-describedby="expenseReceiptStatus">
+                            <span class="file-note" id="expenseReceiptStatus" role="status">La photo est lue sur cet appareil pour proposer des champs à vérifier.</span>
+                            <details id="expenseReceiptPreviewPanel" hidden>
+                                <summary>Voir la photo du ticket</summary>
+                                <img id="expenseReceiptPreview" alt="Photo du ticket" style="display:block;max-width:min(100%, 360px);max-height:320px;margin-top:8px">
+                            </details>
+                            <div id="expenseReceiptActions" hidden>
+                                <button class="action-btn secondary" id="expenseReceiptRemove" type="button">Retirer la pièce jointe</button>
+                            </div>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseCategory">Cat&eacute;gorie</label>
+                            <select id="expenseCategory" required>
+                                <option value="">Choisir une cat&eacute;gorie</option>
+                                <option>Personnel</option>
+                                <option>Vehicules</option>
+                                <option>Local</option>
+                                <option>Informatique &amp; logiciels</option>
+                                <option>Comptabilite &amp; administratif</option>
+                                <option>Marketing &amp; commercial</option>
+                                <option>Banque &amp; paiements</option>
+                                <option>Fiscalite &amp; taxes</option>
+                                <option>Pedagogie &amp; reglementation</option>
+                                <option>Entretien general &amp; fournitures</option>
+                                <option>Assurances</option>
+                                <option>Telecommunications</option>
+                                <option>Imprevus &amp; pertes</option>
+                                <option>Amortissements hors vehicules</option>
+                                <option>Dirigeant</option>
+                            </select>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseDate">Date</label>
+                            <input type="date" id="expenseDate" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseVehicle">Véhicule concerné</label>
+                            <select id="expenseVehicle" style="min-height:48px;font-size:16px"><option value="">Aucun véhicule rattaché</option></select>
+                            <span class="file-note">Facultatif. Les véhicules retirés restent disponibles pour leurs anciennes factures.</span>
+                            <span class="file-note" id="expenseVehicleStatus" role="status"></span>
+                            <button class="action-btn" id="refreshExpenseVehicles" type="button" style="min-height:48px" hidden>Recharger les véhicules</button>
+                        </div>
+                        <div class="form-field" id="expenseVehicleCostField" hidden>
+                            <label for="expenseVehicleCostKind">Type de coût du véhicule</label>
+                            <select id="expenseVehicleCostKind" style="min-height:48px;font-size:16px" disabled>
+                                <option value="">Choisir le type de coût</option>
+                                <option value="insurance">Assurance</option>
+                                <option value="financing">Location ou financement</option>
+                                <option value="energy">Carburant ou électricité</option>
+                                <option value="other">Autres coûts fixes</option>
+                                <option value="unplanned">Réparation ou dépense ponctuelle</option>
+                            </select>
+                            <span class="file-note">Une facture rattachée remplace l’estimation du même poste pour ce véhicule et ce mois. Une dépense ponctuelle s’ajoute aux coûts.</span>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseLabel">Charge &agrave; mettre</label>
+                            <input type="text" id="expenseLabel" placeholder="Ex : carburant, loyer, logiciel..." required>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseAmount">Montant TTC</label>
+                            <input type="number" id="expenseAmount" min="0.01" step="0.01" placeholder="0,00" required>
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseVendor">Fournisseur</label>
+                            <input type="text" id="expenseVendor" placeholder="Optionnel">
+                        </div>
+                        <div class="form-field">
+                            <label for="expenseReference">R&eacute;f&eacute;rence</label>
+                            <input type="text" id="expenseReference" placeholder="N facture, ticket, contrat...">
+                        </div>
+                        <div class="form-field full">
+                            <label for="expenseNotes">Note</label>
+                            <textarea id="expenseNotes" placeholder="D&eacute;tail utile pour le comptable"></textarea>
+                        </div>
+                        <div class="form-field full">
+                            <label for="expenseAttachment">Pi&egrave;ce jointe</label>
+                            <input type="file" id="expenseAttachment" accept="image/jpeg,image/jpg,application/pdf,.jpg,.jpeg,.pdf">
+                            <span class="file-note">Optionnel : JPG ou PDF uniquement. La pi&egrave;ce sera visible dans le d&eacute;tail des d&eacute;caissements.</span>
+                        </div>
+                    </fieldset>
+                    <div id="fixedExpenseArea" hidden>
+                        <div class="form-field expense-fixed-month">
+                            <label for="expenseEffectiveMonth">Mois d’effet</label>
+                            <input id="expenseEffectiveMonth" type="month" required disabled>
+                        </div>
+                        <section class="fixed-expense-list-section" aria-labelledby="fixedExpenseListTitle">
+                            <h3 id="fixedExpenseListTitle">Charges fixes du mois</h3>
+                            <p id="fixedExpenseStatus" class="file-note" role="status"></p>
+                            <ul class="fixed-expense-list" id="fixedExpenseList"></ul>
+                            <button class="action-btn secondary" id="fixedExpenseRefresh" type="button" hidden>Recharger la liste</button>
+                        </section>
+                        <fieldset class="form-grid expense-mode-fields" id="fixedExpenseFields" aria-label="Charge fixe mensuelle" disabled>
+                            <div class="form-field full">
+                                <h3 id="fixedExpenseFormTitle">Ajouter une charge fixe</h3>
+                                <p id="fixedExpenseEffectiveLabel" class="file-note"></p>
+                                <p class="file-note">Les mois précédents conservent leurs montants. Les salaires et charges des moniteurs se règlent dans Postes.</p>
+                            </div>
+                            <div class="form-field">
+                                <label for="fixedExpenseCategory">Catégorie</label>
+                                <select id="fixedExpenseCategory" required></select>
+                            </div>
+                            <div class="form-field">
+                                <label for="fixedExpenseLabel">Libellé de la charge</label>
+                                <input id="fixedExpenseLabel" type="text" maxlength="180" required>
+                            </div>
+                            <div class="form-field">
+                                <label for="fixedExpenseAmount">Montant mensuel TTC</label>
+                                <input id="fixedExpenseAmount" type="number" min="0.01" step="0.01" placeholder="0,00" required>
+                                <span class="file-note" id="fixedExpenseZeroHint" hidden>Saisis 0 € pour arrêter cette charge à partir de ce mois.</span>
+                            </div>
+                            <div class="form-field">
+                                <label for="fixedExpenseVendor">Fournisseur</label>
+                                <input id="fixedExpenseVendor" maxlength="160" type="text" placeholder="Optionnel">
+                            </div>
+                            <div class="form-field">
+                                <label for="fixedExpenseReference">Référence</label>
+                                <input id="fixedExpenseReference" maxlength="120" type="text" placeholder="Optionnel">
+                            </div>
+                            <div class="form-field full">
+                                <label for="fixedExpenseNotes">Note</label>
+                                <textarea id="fixedExpenseNotes" maxlength="700" placeholder="Détail utile pour le comptable"></textarea>
+                            </div>
+                        </fieldset>
                     </div>
-                    <div class="form-field">
-                        <label for="expenseLabel">Charge &agrave; mettre</label>
-                        <input type="text" id="expenseLabel" placeholder="Ex : carburant, loyer, logiciel..." required>
+                    <div class="table-actions">
+                        <button class="action-btn" id="expensePunctualSave" type="submit"><i class="fas fa-paper-plane"></i> Enregistrer la charge</button>
+                        <button class="action-btn" id="fixedExpenseSave" type="button" hidden disabled>Enregistrer la charge fixe</button>
+                        <button class="action-btn secondary" id="fixedExpenseCancel" type="button" hidden>Annuler la modification</button>
+                        <span class="expense-feedback" id="expenseFormFeedback" role="status"></span>
                     </div>
-                    <div class="form-field">
-                        <label for="expenseAmount">Montant TTC</label>
-                        <input type="number" id="expenseAmount" min="0.01" step="0.01" placeholder="0,00" required>
-                    </div>
-                    <div class="form-field">
-                        <label for="expenseVendor">Fournisseur</label>
-                        <input type="text" id="expenseVendor" placeholder="Optionnel">
-                    </div>
-                    <div class="form-field">
-                        <label for="expenseReference">R&eacute;f&eacute;rence</label>
-                        <input type="text" id="expenseReference" placeholder="N facture, ticket, contrat...">
-                    </div>
-                    <div class="form-field full">
-                        <label for="expenseNotes">Note</label>
-                        <textarea id="expenseNotes" placeholder="D&eacute;tail utile pour le comptable"></textarea>
-                    </div>
-                    <div class="form-field full">
-                        <label for="expenseAttachment">Pi&egrave;ce jointe</label>
-                        <input type="file" id="expenseAttachment" accept="image/jpeg,image/jpg,application/pdf,.jpg,.jpeg,.pdf">
-                        <span class="file-note">Optionnel : JPG ou PDF uniquement. La pi&egrave;ce sera visible dans le d&eacute;tail des d&eacute;caissements.</span>
-                    </div>
-                </div>
-                <div class="table-actions">
-                    <button class="action-btn" type="submit"><i class="fas fa-paper-plane"></i> Enregistrer la charge</button>
-                    <span class="expense-feedback" id="expenseFormFeedback"></span>
-                </div>
-            </form>
-        </section>
+                </form>
+            </section>
 
-        <section class="section-grid">
-            <article class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h2>D&eacute;tail du mois</h2>
-                        <p>Encaissements, charges estim&eacute;es et frais saisis dans le site.</p>
+            <section class="panel table-panel pack-revenue-panel" aria-labelledby="invoicePanelTitle">
+                <h2 id="invoicePanelTitle">Factures et forfaits vendus du mois</h2>
+                <details class="finance-disclosure finance-compact-disclosure" id="invoiceDetails">
+                    <summary aria-label="Détail des factures et forfaits vendus du mois">Détail</summary>
+                    <div class="panel-header">
+                        <p>Liste exportable pour transmettre rapidement les ventes au comptable.</p>
+                        <div class="table-actions">
+                            <span class="invoice-count" id="invoiceCount">0 facture</span>
+                            <button class="action-btn" id="downloadInvoicesBtn" type="button"><i class="fas fa-download"></i> T&eacute;l&eacute;charger</button>
+                            <button class="action-btn secondary" id="transferInvoicesBtn" type="button"><i class="fas fa-paper-plane"></i> Transf&eacute;rer</button>
+                        </div>
                     </div>
-                </div>
-                <div id="accountingBreakdown"></div>
-            </article>
-            <article class="panel">
-                <div class="panel-header">
-                    <div>
-                        <h2>Indicateurs de performance</h2>
-                        <p>Rep&egrave;res de lecture rapide du mois, &agrave; valider avec le comptable.</p>
+                    <div class="table-wrap" tabindex="0" aria-label="Liste des factures et forfaits vendus du mois">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th scope="col">S&eacute;lection</th>
+                                    <th scope="col">Date</th>
+                                    <th scope="col">Facture</th>
+                                    <th scope="col">Client</th>
+                                    <th scope="col">Forfait</th>
+                                    <th scope="col">Paiement</th>
+                                    <th scope="col">Montant</th>
+                                    <th scope="col">Cours / heures</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoiceRows">
+                                <tr><td colspan="8" class="empty-cell">Chargement...</td></tr>
+                            </tbody>
+                        </table>
                     </div>
-                </div>
-                <div class="performance-rules">
-                    <div class="performance-box bad">
-                        <h3>Indicateurs rouges</h3>
-                        <ul>
-                            <li>VA &lt; 30% : mauvais signe</li>
-                            <li>EBE =&lt; 8% : mauvais signe</li>
-                        </ul>
-                    </div>
-                    <div class="performance-box good">
-                        <h3>Indicateurs verts</h3>
-                        <ul>
-                            <li>VA &gt; 40% : bon signe</li>
-                            <li>EBE &gt; 8% : bon signe</li>
-                        </ul>
-                    </div>
-                </div>
-                <div class="indicator-grid" id="indicatorGrid"></div>
-                <div class="sig-grid">
-                    <div class="sig-item"><span>CA 2025</span><strong id="sigCa">-</strong></div>
-                    <div class="sig-item"><span>VA 2025</span><strong id="sigVa">-</strong></div>
-                    <div class="sig-item"><span>EBE 2025</span><strong id="sigEbe">-</strong></div>
-                </div>
-            </article>
-        </section>
+                </details>
+            </section>
+        </div>
 
-        <section class="panel table-panel">
-            <div class="panel-header">
-                <div>
-                    <h2>Factures et forfaits vendus du mois</h2>
-                    <p>Liste exportable pour transmettre rapidement les ventes au comptable.</p>
+        <div class="accounting-view" id="analyse" role="tabpanel" aria-labelledby="accountingAnalysisTab" tabindex="0" hidden>
+            <section class="kpi-grid finance-summary" aria-label="TVA et évolution de trésorerie">
+                <article class="kpi" data-detail="creditTvaEstime"><div class="icon"><i class="fas fa-file-invoice-dollar"></i></div><div class="label">Cr&eacute;dit TVA estim&eacute;</div><div class="value" id="kpiVat">—</div><div class="kpi-chart"><canvas id="chartVat"></canvas></div><div class="kpi-hint">Cliquer pour voir la base</div></article>
+                <article class="kpi orange" data-detail="variationTresorerie"><div class="icon"><i class="fas fa-right-left"></i></div><div class="label">Variation tr&eacute;so / mois</div><div class="value" id="kpiVariation" data-money-status="variationTresorerie">—</div><div class="kpi-chart"><canvas id="chartVariation"></canvas></div><div class="kpi-hint">Cliquer pour comparer au mois pr&eacute;c&eacute;dent</div></article>
+            </section>
+
+            <h2 class="finance-section-title">Indicateurs financiers</h2>
+            <section class="kpi-grid finance-analysis" aria-label="Indicateurs détaillés">
+                <article class="kpi blue" data-detail="valeurAjoutee"><div class="icon"><i class="fas fa-layer-group"></i></div><div class="label">Valeur ajout&eacute;e</div><div class="value" id="kpiVa" data-money-status="valeurAjoutee">—</div><div class="kpi-chart"><canvas id="chartVa"></canvas></div><div class="kpi-hint">Cliquer pour le calcul</div></article>
+                <article class="kpi green" data-detail="ebe"><div class="icon"><i class="fas fa-seedling"></i></div><div class="label">EBE (Excedent brut d'exploitation)</div><div class="value" id="kpiEbe" data-money-status="ebe">—</div><div class="kpi-chart"><canvas id="chartEbe"></canvas></div><div class="kpi-hint">Cliquer pour le calcul</div></article>
+                <article class="kpi orange" data-detail="dettePedagogique"><div class="icon"><i class="fas fa-gauge-high"></i></div><div class="label">Dette p&eacute;dagogique</div><div class="value" id="kpiDebt">—<small>0h anciennes / 0 cours de 45 min</small></div><div class="kpi-chart"><canvas id="chartDebt"></canvas></div><div class="kpi-hint">Cliquer pour voir les &eacute;l&egrave;ves concern&eacute;s</div></article>
+            </section>
+
+            <section class="panel pack-revenue-panel" aria-labelledby="plannedLessonGainTitle">
+                <div class="panel-header">
+                    <h2 id="plannedLessonGainTitle">Valeur HT estimée des cours au planning</h2>
+                    <div class="pack-revenue-filters">
+                        <label for="plannedLessonGranularity">Afficher par
+                            <select id="plannedLessonGranularity">
+                                <option value="week" selected>Semaine</option>
+                                <option value="month">Mois</option>
+                            </select>
+                        </label>
+                        <label for="plannedLessonMonth">Mois
+                            <input id="plannedLessonMonth" type="month">
+                        </label>
+                        <label for="plannedLessonWeek" id="plannedLessonWeekLabel">Semaine
+                            <select id="plannedLessonWeek" disabled></select>
+                        </label>
+                    </div>
                 </div>
-                <div class="table-actions">
-                    <span class="invoice-count" id="invoiceCount">0 facture</span>
-                    <button class="action-btn" id="downloadInvoicesBtn" type="button"><i class="fas fa-download"></i> T&eacute;l&eacute;charger</button>
-                    <button class="action-btn secondary" id="transferInvoicesBtn" type="button"><i class="fas fa-paper-plane"></i> Transf&eacute;rer</button>
+                <p class="pack-revenue-note" id="plannedLessonStatus" role="status">Chargement du planning…</p>
+                <dl class="pack-revenue-totals planned-lesson-totals" aria-live="polite">
+                    <div><dt id="plannedLessonCountLabel">Réservations de la semaine</dt><dd id="plannedLessonCount">—</dd></div>
+                    <div><dt>Créneaux non passés</dt><dd id="plannedLessonUpcoming">—</dd></div>
+                    <div><dt>Cours confirmés comme effectués</dt><dd id="plannedLessonConfirmed">—</dd></div>
+                    <div class="planned-lesson-total"><dt id="plannedLessonTotalLabel">Valeur HT estimée de la semaine</dt><dd id="plannedLessonTotal">—</dd></div>
+                </dl>
+                <details class="finance-disclosure finance-compact-disclosure" id="plannedLessonDetails">
+                    <summary aria-label="Détail de la valeur HT estimée des cours au planning">Détail</summary>
+                    <p class="pack-revenue-note">Chaque tranche de 45 minutes est valorisée au tarif HT par cours du pack, estimé à partir du tarif catalogue.</p>
+                    <p class="pack-revenue-note" id="plannedLessonDetailsNote"></p>
+                    <h3>Détail par moniteur</h3>
+                    <div class="pack-revenue-table" tabindex="0" aria-label="Réservations par moniteur">
+                        <table>
+                            <thead><tr><th scope="col">Moniteur</th><th scope="col">Réservations</th><th scope="col">Créneaux passés</th><th scope="col">Cours confirmés</th><th scope="col">Sans tarif exploitable</th></tr></thead>
+                            <tbody id="plannedLessonInstructorRows"></tbody>
+                        </table>
+                    </div>
+                    <h3>Valeur HT par pack</h3>
+                    <div class="pack-revenue-table" tabindex="0" aria-label="Détail de la valeur HT estimée par pack">
+                        <table>
+                            <thead><tr><th>Pack</th><th>Cours de 45 min</th><th>HT par cours</th><th>Valeur HT estimée</th></tr></thead>
+                            <tbody id="plannedLessonRows"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <section class="panel pack-revenue-panel pack-revenue-widget" aria-labelledby="packRevenueTitle">
+                <div class="panel-header">
+                    <h2 id="packRevenueTitle">Forfaits vendus</h2>
+                    <select class="pack-revenue-period" id="packRevenuePeriod" aria-label="Période des ventes" disabled>
+                        <option>Mois sélectionné</option>
+                    </select>
                 </div>
-            </div>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>S&eacute;lection</th>
-                            <th>Date</th>
-                            <th>Facture</th>
-                            <th>Client</th>
-                            <th>Forfait</th>
-                            <th>Paiement</th>
-                            <th>Montant</th>
-                            <th>Cours / heures</th>
-                        </tr>
-                    </thead>
-                    <tbody id="invoiceRows">
-                        <tr><td colspan="8" class="empty-cell">Chargement...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
+                <div class="pack-revenue-distribution">
+                    <dl class="pack-revenue-legend" aria-live="polite">
+                        <div class="pack-revenue-legend-ht"><dt>Ventes HT estimées</dt><dd id="packRevenueHt">—</dd></div>
+                        <div class="pack-revenue-legend-vat"><dt>TVA estimée (20&nbsp;% du HT)</dt><dd id="packRevenueVat">—</dd></div>
+                        <div><dt>Total TTC</dt><dd id="packRevenueGross">—</dd></div>
+                    </dl>
+                    <div id="packRevenueVisual" hidden>
+                        <svg class="pack-revenue-ring" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle class="pack-revenue-ht" cx="50" cy="50" r="42"></circle>
+                            <circle class="pack-revenue-vat" id="packRevenueVatArc" cx="50" cy="50" r="42" pathLength="100"
+                                transform="rotate(-90 50 50)" stroke-dasharray="0 100"></circle>
+                        </svg>
+                    </div>
+                </div>
+                <p class="pack-revenue-note" id="packRevenueStatus" role="status">Chargement des ventes…</p>
+                <details class="finance-disclosure finance-compact-disclosure" id="packRevenueDetails">
+                    <summary aria-label="Détail des ventes par forfait">Détail</summary>
+                    <p class="pack-revenue-note">Montant moyen HT par heure <strong id="packRevenueHourly">—</strong></p>
+                    <p class="pack-revenue-note" id="packRevenueDetailsStatus"></p>
+                    <p class="pack-revenue-note">Le prix total du forfait est comptabilisé à la date de vente, y compris pour un paiement en plusieurs fois. Les montants HT s’entendent avant les charges de l’agence.</p>
+                    <div class="pack-revenue-table" tabindex="0" aria-label="Détail des gains par forfait">
+                        <table>
+                            <thead><tr><th scope="col">Forfait</th><th scope="col">Ventes</th><th scope="col">TTC</th><th scope="col">HT estimé</th><th scope="col">HT par heure</th></tr></thead>
+                            <tbody id="packRevenueRows"></tbody>
+                        </table>
+                    </div>
+                </details>
+            </section>
+
+            <h2 class="finance-section-title">Suivi financier</h2>
+            <section class="section-grid">
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>D&eacute;tail du mois</h2>
+                            <p>Encaissements, charges estim&eacute;es et frais saisis dans le site.</p>
+                        </div>
+                    </div>
+                    <div id="accountingBreakdown"></div>
+                </article>
+                <article class="panel">
+                    <div class="panel-header">
+                        <div>
+                            <h2>Indicateurs de performance</h2>
+                            <p>Rep&egrave;res de lecture rapide du mois, &agrave; valider avec le comptable.</p>
+                        </div>
+                    </div>
+                    <div class="performance-rules">
+                        <div class="performance-box bad">
+                            <h3>Indicateurs rouges</h3>
+                            <ul>
+                                <li>VA &lt; 30% : mauvais signe</li>
+                                <li>EBE =&lt; 8% : mauvais signe</li>
+                            </ul>
+                        </div>
+                        <div class="performance-box good">
+                            <h3>Indicateurs verts</h3>
+                            <ul>
+                                <li>VA &gt; 40% : bon signe</li>
+                                <li>EBE &gt; 8% : bon signe</li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="indicator-grid" id="indicatorGrid"></div>
+                    <div class="sig-grid">
+                        <div class="sig-item"><span>CA 2025</span><strong id="sigCa">-</strong></div>
+                        <div class="sig-item"><span>VA 2025</span><strong id="sigVa">-</strong></div>
+                        <div class="sig-item"><span>EBE 2025</span><strong id="sigEbe">-</strong></div>
+                    </div>
+                </article>
+            </section>
+        </div>
 
         <p class="feedback" id="accountingFeedback"></p>
     </main>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
-    <script src="assets/js/page-auth-guard.js?v=2" data-roles="admin"></script>
-    <script src="assets/js/admin-comptabilite.js?v=13"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/expense-receipt-parser.js?v=20261105"></script>
+    <script src="assets/js/expense-receipt-ocr.js?v=20261105"></script>
+    <script src="assets/js/admin-expense-receipt.js?v=20261105"></script>
+    <script src="assets/js/admin-comptabilite.js?v=20261118-resultat-mensuel"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>

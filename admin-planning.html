@@ -1,13 +1,19 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <title>Planning - Auto-Ecole Breteuil</title>
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/admin-inscriptions.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/admin-inscriptions.css?v=20261007-discovery-source">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
+    <link rel="stylesheet" href="assets/css/admin-student-placement.css?v=20261014-simple-packs">
+    <link rel="stylesheet" href="assets/css/pack-finish.css?v=20261102-editable-exam">
+    <link rel="stylesheet" href="assets/css/admin-profile-editor.css?v=20261014">
+    <link rel="stylesheet" href="assets/css/admin-student-profile.css?v=20261124-evaluer-themes">
+    <link rel="stylesheet" href="assets/css/admin-student-contract.css?v=20261014-signature">
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -196,6 +202,15 @@
             display: inline-flex; align-items: center; gap: 6px;
         }
         .btn-exam-date:hover { background: #0284c7; transform: translateY(-1px); }
+        .exam-livret-note {
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: .875rem;
+            line-height: 1.45;
+        }
         
         .btn-indisponible {
             padding: 6px 14px; border-radius: 980px; border: 1px solid var(--border);
@@ -241,6 +256,28 @@
             background: rgba(0,0,0,0.05); cursor: pointer; font-size: 0.8rem;
         }
         .modal-body { padding: 20px; }
+        html.exam-date-modal-open, html.exam-date-modal-open body { overflow: hidden; }
+        #examDateModal > .modal {
+            max-width: 620px;
+            max-height: calc(100vh - 24px);
+            max-height: calc(100dvh - 24px);
+            display: flex;
+            flex-direction: column;
+        }
+        #examDateModal .modal-header { flex-shrink: 0; }
+        #examDateModal .modal-body {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+        }
+        #studentModal { z-index: 10010; padding: 16px; }
+        #studentModal > .modal {
+            width: 100%; max-width: 920px;
+            max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px);
+            display: flex; flex-direction: column; min-height: 0;
+        }
+        #studentModal .modal-header { flex-shrink: 0; }
+        #studentDetails { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
         .modal-body .info-row {
             display: flex; justify-content: space-between; padding: 10px 0;
             border-bottom: 1px solid var(--border);
@@ -265,6 +302,7 @@
         .cal-grid {
             display: grid;
             grid-template-columns: 72px repeat(7, minmax(0, 1fr));
+            padding-bottom: 20px;
         }
 
         /* Header */
@@ -291,13 +329,19 @@
 
         /* Time column */
         .cal-time {
-            padding: 12px 8px;
-            display: flex; align-items: flex-start; justify-content: center;
+            position: relative; padding: 0; display: block;
             font-size: 0.72rem; font-weight: 600; color: var(--text2);
             border-bottom: 1px solid var(--border);
             border-right: 1px solid var(--border);
             background: var(--card);
         }
+        .time-boundary-start, .time-boundary-end {
+            position: absolute; left: 0; right: 0; top: 0;
+            transform: translateY(-50%); text-align: center; line-height: 1.2;
+            white-space: nowrap; background: var(--card); z-index: 1;
+        }
+        .time-boundary-end { top: auto; bottom: 0; transform: translateY(50%); }
+        .time-boundary-end-gap { bottom: 18px; transform: none; }
 
         /* Day cells */
         .cal-cell {
@@ -344,6 +388,39 @@
         .ev.indisponible { background: rgba(220, 53, 69, 0.15); cursor: not-allowed; }
         .ev.indisponible::before { background: #dc3545; }
         .ev.indisponible .ev-status { color: #c82333; font-weight: 700; }
+
+        .ev.planning-pause { background: #eceff2; cursor: default; }
+        .ev.planning-pause::before { background: #8793a1; }
+        .ev.planning-pause .ev-status, .ev.planning-pause .ev-time { color: #526174; }
+        .ev.planning-pause:hover { transform: none; box-shadow: none; }
+        .planning-occupied-cell { display: grid; gap: 5px; align-content: stretch; grid-auto-rows: 1fr; }
+        .ev.planning-scheduled-occupant { width: 100%; min-width: 0; text-align: left; border: 0; border-radius: 12px !important; cursor: pointer; font: inherit; }
+        .planning-scheduled-occupant .ev-name { white-space: normal; overflow-wrap: anywhere; }
+        .planning-adjustment-label { display: block; margin-top: 3px; color: #b85400; font-size: .65rem; font-weight: 700; }
+        .planning-exam-lesson-overlap { display: block; width: fit-content; max-width: 100%; margin-top: 3px; padding: 2px 5px; border-radius: 5px; background: #fff0db; color: #833c0b; font-size: .72rem; font-weight: 700; white-space: normal; }
+        .planning-exam-lesson-button { margin-top: 10px; min-height: 44px; padding: 8px 15px; border: 0; border-radius: 8px; background: #f00078; color: #fff; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+        .planning-exam-lesson-button:disabled { opacity: .65; cursor: wait; }
+        .planning-exam-lesson-feedback { margin: 7px 0 0; color: #54565d; font-size: .88rem; }
+        .planning-exam-lesson-feedback:empty { display: none; }
+        .planning-payment-suspended {
+            display: inline-block; align-self: flex-start; max-width: 100%; margin: 2px 0;
+            padding: 2px 5px; border-radius: 6px; background: #ffdfad; color: #7d3700;
+            font-size: .68rem; font-weight: 750; line-height: 1.2; overflow-wrap: anywhere;
+        }
+        .ev.planning-continuation { width: 100%; min-width: 0; text-align: left; border: 0; border-radius: 12px !important; font: inherit; cursor: pointer; }
+        .ev.planning-continuation:not(.permis) { background: #eef2f7; color: #364763; }
+        .ev.planning-continuation:not(.permis)::before { background: #7587a4; }
+        .ev.planning-continuation:not(.permis) .ev-status { color: #364763; font-weight: 700; }
+        .planning-continuation-action { margin-top: 2px; font-size: .75rem; line-height: 1.3; font-weight: 600; text-decoration: underline; overflow-wrap: anywhere; }
+        .ev.planning-continuation:focus-visible { outline: 3px solid #364763; outline-offset: 2px; }
+        .ev.planning-continuation:hover { transform: none; box-shadow: none; }
+        .planning-exceptions { grid-column: 1 / -1; margin: 16px 12px 4px; padding: 16px; border: 1px solid #f5c2c7; border-radius: 12px; background: #fff8f8; }
+        .planning-exceptions h3 { margin: 0 0 6px; font-size: 1rem; color: #9f2735; }
+        .planning-exceptions p { margin: 0 0 12px; color: var(--text2); }
+        .planning-exceptions-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+        .planning-exception { display: grid; gap: 6px; min-width: 0; }
+        .planning-exception > strong { text-transform: capitalize; font-size: .8rem; }
+        .planning-exception .ev { min-height: 100px; }
 
         .ev.conges { background: rgba(23, 162, 184, 0.15); cursor: not-allowed; }
         .ev.conges::before { background: #17a2b8; }
@@ -591,7 +668,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            background: linear-gradient(135deg, var(--primary-color), #e91e63);
+            background: linear-gradient(135deg, var(--primary-color), #f00078);
             color: white;
             border-radius: 16px 16px 0 0;
         }
@@ -698,6 +775,19 @@
         .status-badge.upcoming { background: rgba(33,150,243,0.15); color: #1565c0; }
         .status-badge.cancelled { background: rgba(244,67,54,0.15); color: #c62828; }
         .status-badge.pending { background: rgba(255,152,0,0.15); color: #e65100; }
+        .status-badge.suspended { background: #ffdfad; color: #7d3700; }
+        .admin-cash-installment { margin-top: .75rem; padding: .9rem; border: 1px solid #e5e5e7; border-radius: 12px; }
+        .admin-cash-installment h4, .admin-cash-installment p { margin: 0 0 .4rem; }
+        .admin-cash-overdue { color: #7d3700; font-weight: 750; }
+        .admin-cash-paid { color: #187241; font-weight: 750; }
+        .admin-cash-collection { display: grid; gap: .65rem; margin-top: .75rem; max-width: 24rem; }
+        .admin-cash-collection label { font-weight: 600; }
+        .admin-cash-collection input:not([type="checkbox"]) { display: block; width: 100%; padding: .5rem; }
+        .admin-cash-collection .admin-cash-confirmation { display: flex; gap: .5rem; align-items: baseline; }
+        .admin-payment-actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: .6rem; }
+        .admin-payment-actions details[open] { flex-basis: 100%; }
+        [data-student-payment-content] > h4 { margin: 1rem 0 .4rem; }
+        [data-student-payment-content] li { overflow-wrap: anywhere; }
 
         /* -- Autocomplete Suggestions -- */
         .autocomplete-suggestions {
@@ -737,7 +827,7 @@
             width: 36px;
             height: 36px;
             border-radius: 50%;
-            background: linear-gradient(135deg, var(--primary-color), #e91e63);
+            background: linear-gradient(135deg, var(--primary-color), #f00078);
             color: white;
             display: flex;
             align-items: center;
@@ -781,9 +871,24 @@
             .btn-logout i { font-size: 1rem; }
             .quick-stats { flex-direction: column; }
         }
+        @media (max-width: 380px) {
+            .controls-navigation { flex-direction: column; align-items: flex-start; }
+            .week-nav { width: 100%; }
+            .week-nav button { flex: 0 0 48px; height: 48px; }
+            .week-label { flex: 1; min-width: 0; }
+        }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link rel="stylesheet" href="assets/css/planning-birthday.css?v=20261105">
+    <link rel="stylesheet" href="assets/css/admin-planning-layout.css?v=20261113-evaluation">
+    <link rel="stylesheet" href="assets/css/admin-tasks.css?v=20261108-compact-counters">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-bd9cb8e5b2f2.css">
 </head>
-<body>
+<body class="admin-app" data-friday-code-count>
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -798,11 +903,11 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
                 <a href="admin-reviews.html">Avis <span class="notif-badge" id="reviewsBadge" style="display: none;">0</span></a>
-                <a href="admin-seo.html">Référencement</a>
             </div>
             <div class="topbar-right">
                 <a href="inscription.html?admin=true" class="btn-inscription">
@@ -813,7 +918,7 @@
         </div>
     </nav>
 
-    <main class="main">
+    <main class="main aa-main">
         <div class="header-row">
             <h1>Planning <span id="instructorName">Mylene</span></h1>
         </div>
@@ -840,56 +945,61 @@
             </div>
         </div>
 
-        <!-- Quick Stats -->
-        <div class="quick-stats" id="quickStats">
-            <div class="stat-pill">
-                <div class="stat-icon blue"><i class="fas fa-calendar-day"></i></div>
-                <div class="stat-info">
-                    <div class="stat-label">Créneaux aujourd'hui</div>
-                    <div class="stat-value" id="statToday">0</div>
+        <section id="studentAnnouncementRecipients" aria-label="Infos générales aux élèves" hidden>
+            <button type="button" class="ap-action-button">Copier les adresses pour les infos générales</button>
+            <p class="student-archive-feedback" role="status"></p>
+            <label hidden>Adresses à copier en Cci<textarea rows="3" readonly></textarea></label>
+        </section>
+
+        <section class="admin-task-overview" aria-labelledby="adminTasksHeading">
+            <h2 id="adminTasksHeading">À traiter</h2>
+            <div class="quick-stats" id="quickStats">
+                <div class="stat-pill">
+                    <span class="stat-icon stat-icon-today" aria-hidden="true"><i class="fas fa-calendar-day"></i></span>
+                    <span class="stat-info"><span class="stat-label">Créneaux aujourd'hui</span><span class="stat-value" id="statToday">…</span></span>
                 </div>
-            </div>
-            <div class="stat-pill">
-                <div class="stat-icon green"><i class="fas fa-calendar-week"></i></div>
-                <div class="stat-info">
-                    <div class="stat-label">Créneaux semaine</div>
-                    <div class="stat-value" id="statWeek">0</div>
+                <div class="stat-pill">
+                    <span class="stat-icon stat-icon-week" aria-hidden="true"><i class="fas fa-calendar-week"></i></span>
+                    <span class="stat-info"><span class="stat-label">Créneaux semaine</span><span class="stat-value" id="statWeek">…</span></span>
                 </div>
-            </div>
-            <div class="stat-pill">
-                <div class="stat-icon orange"><i class="fas fa-users"></i></div>
-                <div class="stat-info">
-                    <div class="stat-label">Élèves actifs</div>
-                    <div class="stat-value" id="statActive">0</div>
+                <div class="stat-pill">
+                    <span class="stat-icon stat-icon-students" aria-hidden="true"><i class="fas fa-users"></i></span>
+                    <span class="stat-info"><span class="stat-label">Élèves actifs</span><span class="stat-value" id="statActive">…</span></span>
                 </div>
+                <button type="button" class="stat-pill admin-task-card" id="inscriptionPill" onclick="toggleInscriptionPanel()" aria-expanded="false" aria-controls="inscriptionPanel">
+                    <span class="stat-icon" aria-hidden="true"><i class="fas fa-user-plus"></i></span>
+                    <span class="stat-info">
+                        <span class="stat-value" id="statInscriptions">…</span>
+                        <span class="stat-label">Inscriptions à analyser</span>
+                        <span class="admin-task-status" id="inscriptionTaskStatus" role="status">Chargement…</span>
+                    </span>
+                    <span class="admin-task-dot" id="inscriptionTaskDot" aria-hidden="true" hidden></span>
+                </button>
+                <button type="button" class="stat-pill admin-task-card" id="cancellationPill" onclick="toggleCancellationPanel()" aria-expanded="false" aria-controls="cancellationPanel">
+                    <span class="stat-icon" aria-hidden="true"><i class="fas fa-calendar-times"></i></span>
+                    <span class="stat-info">
+                        <span class="stat-value" id="statCancellations">…</span>
+                        <span class="stat-label">Demandes d'annulation</span>
+                        <span class="admin-task-status" id="cancellationTaskStatus" role="status">Chargement…</span>
+                    </span>
+                    <span class="admin-task-dot" id="cancellationTaskDot" aria-hidden="true" hidden></span>
+                </button>
+                <button type="button" class="stat-pill admin-task-card" id="documentReviewPill" onclick="toggleDocumentReviewPanel()" aria-expanded="false" aria-controls="documentReviewPanel">
+                    <span class="stat-icon" aria-hidden="true"><i class="fas fa-folder-open"></i></span>
+                    <span class="stat-info">
+                        <span class="stat-value" id="statDocumentReviews">…</span>
+                        <span class="stat-label">Documents à vérifier</span>
+                        <span class="admin-task-status" id="documentTaskStatus" role="status">Chargement…</span>
+                    </span>
+                    <span class="admin-task-dot" id="documentTaskDot" aria-hidden="true" hidden></span>
+                </button>
             </div>
-            <div class="stat-pill inscription-pill" id="inscriptionPill" style="display:none;cursor:pointer;" onclick="toggleInscriptionPanel()">
-                <div class="stat-icon purple" style="background:rgba(156,39,176,0.12);color:#9c27b0;"><i class="fas fa-user-plus"></i></div>
-                <div class="stat-info">
-                    <span class="stat-value" id="statInscriptions" style="color:#9c27b0;">0</span>
-                    <span class="stat-label">Nouvelles inscriptions</span>
-                </div>
-            </div>
-            <div class="stat-pill" id="documentReviewPill" style="display:none;cursor:pointer;" onclick="toggleDocumentReviewPanel()">
-                <div class="stat-icon blue" style="background:rgba(0,113,227,0.12);color:#0071e3;"><i class="fas fa-folder-open"></i></div>
-                <div class="stat-info">
-                    <span class="stat-value" id="statDocumentReviews" style="color:#0071e3;">0</span>
-                    <span class="stat-label">Documents &agrave; v&eacute;rifier</span>
-                </div>
-            </div>
-            <div class="stat-pill" id="cancellationPill" style="display:flex;cursor:pointer;" onclick="toggleCancellationPanel()">
-                <div class="stat-icon red" style="background:rgba(255,59,48,0.12);color:var(--red);"><i class="fas fa-calendar-times"></i></div>
-                <div class="stat-info">
-                    <span class="stat-value" id="statCancellations" style="color:var(--red);">0</span>
-                    <span class="stat-label">Demandes d'annulation</span>
-                </div>
-            </div>
-        </div>
+        </section>
 
         <!-- Panneau des nouvelles inscriptions -->
         <div class="cancellation-panel" id="inscriptionPanel" style="display:none;">
             <div class="panel-header">
-                <h2><i class="fas fa-user-plus" style="color:#9c27b0;margin-right:8px;"></i> Nouvelles inscriptions avec documents</h2>
+                <h2><i class="fas fa-user-plus" style="color:#f00078;margin-right:8px;"></i> Inscriptions à traiter</h2>
                 <button class="btn-close-panel" onclick="toggleInscriptionPanel()"><i class="fas fa-times"></i></button>
             </div>
             <div class="cancellation-list" id="inscriptionList">
@@ -899,7 +1009,7 @@
 
         <div class="cancellation-panel" id="documentReviewPanel" style="display:none;">
             <div class="panel-header">
-                <h2><i class="fas fa-folder-open" style="color:#0071e3;margin-right:8px;"></i> Documents envoy&eacute;s &agrave; v&eacute;rifier</h2>
+                <h2><i class="fas fa-folder-open" style="color:#f00078;margin-right:8px;"></i> Documents envoy&eacute;s &agrave; v&eacute;rifier</h2>
                 <button class="btn-close-panel" onclick="toggleDocumentReviewPanel()" aria-label="Fermer"><i class="fas fa-times"></i></button>
             </div>
             <div class="cancellation-list" id="documentReviewList">
@@ -932,7 +1042,6 @@
                     <button data-instructor="Mylène" id="myleneBtn">Mylène</button>
                     <button data-instructor="Sammy">Sammy</button>
                     <button class="active" data-instructor="Nail">Nail</button>
-                    <button data-instructor="Daho">Daho</button>
                 </div>
                 <div class="legend">
                     <span class="legend-item"><span class="legend-dot dot-booked"></span> Reserve</span>
@@ -946,7 +1055,7 @@
                     <i class="fas fa-calendar-times"></i> Demandes d'annulation <span id="cancellationActionCount" style="margin-left:6px;background:#be123c;color:white;border-radius:999px;padding:2px 7px;font-size:0.75rem;">0</span>
                 </button>
                 <button class="btn-exam-request" id="examRequestBtn" onclick="openExamRequestModal()">
-                    <i class="fas fa-flag-checkered"></i> Demande permis
+                    <i class="fas fa-flag-checkered"></i> Demande permis <span id="examRequestNotificationBadge" class="exam-request-button-count" aria-label="Demandes en attente"></span>
                 </button>
                 <button class="btn-exam-date" id="examDateBtn" onclick="openExamDateModal()">
                     <i class="fas fa-calendar-check"></i> Date d'examen
@@ -964,9 +1073,9 @@
             <div class="controls-navigation">
                 <button class="btn-today" id="todayBtn">Aujourd'hui</button>
                 <div class="week-nav">
-                    <button type="button" id="prevWeekBtn"><i class="fas fa-chevron-left"></i></button>
+                    <button type="button" id="prevWeekBtn" aria-label="Semaine précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
                     <span class="week-label" id="weekLabel">Semaine</span>
-                    <button type="button" id="nextWeekBtn"><i class="fas fa-chevron-right"></i></button>
+                    <button type="button" id="nextWeekBtn" aria-label="Semaine suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
                 </div>
             </div>
         </div>
@@ -982,11 +1091,12 @@
         <!-- Planning Desistements -->
         <section style="margin-top: 3rem;">
             <div style="background: var(--card); border-radius: var(--radius); padding: 2rem; box-shadow: var(--shadow);">
-                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
+                <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;">
                     <h2 style="font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 0.75rem;">
                         <i class="fas fa-calendar-alt" style="color: #4CAF50;"></i>
                         Planning Desistements
                     </h2>
+                    <button type="button" id="studentPlacementDetailsButton" class="placement-toggle" aria-expanded="false" aria-controls="studentPlacementDetails">Détails</button>
                 </div>
                 <div style="background: #e8f5e9; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; border-left: 4px solid #4CAF50;">
                     <p style="color: #2e7d32; margin: 0; font-size: 0.95rem; font-weight: 600;">
@@ -996,6 +1106,7 @@
                         Info En cas de desistement, consultez ce planning pour voir quels eleves peuvent prendre le creneau libere.
                     </p>
                 </div>
+                <section id="studentPlacementDetails" class="placement-panel" aria-label="Élèves avec des cours à placer" aria-live="polite" hidden></section>
                 <div id="desistementsPlanning">
                     <div style="text-align: center; padding: 2rem; color: var(--text2);">
                         <i class="fas fa-spinner fa-spin" style="font-size: 2rem; margin-bottom: 1rem;"></i>
@@ -1058,6 +1169,21 @@
         </div>
     </div>
 
+    <dialog id="adminStudentCompetenciesDialog" class="ap-competencies-dialog" aria-labelledby="adminStudentCompetenciesTitle">
+        <form>
+            <header class="ap-competencies-header">
+                <div><h2 id="adminStudentCompetenciesTitle">Évaluer les thèmes</h2><p data-ac-student></p></div>
+                <button class="ap-competencies-close" type="button" data-ac-close aria-label="Fermer" autofocus><i class="fas fa-times" aria-hidden="true"></i></button>
+            </header>
+            <div class="ap-competencies-content" data-ac-content></div>
+            <footer class="ap-competencies-footer">
+                <p data-ac-feedback role="status" aria-live="polite"></p>
+                <button class="ap-action-button" type="button" data-ac-retry hidden>Réessayer</button>
+                <button class="ap-action-button ap-action-primary" type="submit" disabled>Enregistrer les évaluations</button>
+            </footer>
+        </form>
+    </dialog>
+
     <!-- Modal: Bloquer creneau pour Permis -->
     <div class="modal-overlay" id="permisModal" style="display: none;">
         <div class="modal">
@@ -1066,7 +1192,7 @@
                 <button class="modal-close" onclick="closePermisModal()"><i class="fas fa-times"></i></button>
             </div>
             <div class="modal-body">
-                <form id="permisForm" onsubmit="submitPermisBlock(event)">
+                <form id="permisForm" aria-describedby="examGroupLivretNote" onsubmit="submitPermisBlock(event)">
                     <div style="display: grid; gap: 16px;">
                         <div>
                             <label style="display: block; font-weight: 600; margin-bottom: 6px; font-size: 0.9rem;">
@@ -1100,9 +1226,6 @@
                             <select id="permisInstructor" required
                                 style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;">
                                 <option value="">Selectionner un moniteur</option>
-                                <option value="Mylene">Mylene</option>
-                                <option value="Sammy">Sammy</option>
-                                <option value="Nail">Nail</option>
                             </select>
                         </div>
                         
@@ -1137,6 +1260,7 @@
                                 <p style="color: #999; font-style: italic; text-align: center; padding: 1rem;">Aucun candidat ajoute</p>
                             </div>
                         </div>
+                        <p id="examGroupLivretNote" class="exam-livret-note">Tu peux programmer l’examen même si des thèmes du livret restent à acquérir. Le livret conserve l’état de chaque thème.</p>
                         
                         <div style="display: flex; gap: 10px; margin-top: 8px;">
                             <button type="button" onclick="closePermisModal()"
@@ -1200,7 +1324,6 @@
                             <select id="indisponibleInstructor" required
                                 style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;">
                                 <option value="">Selectionner un moniteur</option>
-                                <option value="Daho">Daho</option>
                                 <option value="Nail">Nail</option>
                             </select>
                         </div>
@@ -1226,7 +1349,7 @@
                         </div>
                         <button type="button" onclick="openDeleteIndisponibleModal()"
                             style="width: 100%; padding: 10px; border: 1px solid #dc3545; border-radius: 8px; background: white; color: #dc3545; font-weight: 600; cursor: pointer; margin-top: 8px; font-size: 0.85rem;">
-                            <i class="fas fa-trash"></i> Supprimer un creneau indisponible
+                            <i class="fas fa-list"></i> Voir toutes les indisponibilites / Rendre disponible
                         </button>
                     </div>
                 </form>
@@ -1285,7 +1408,6 @@
                             <select id="congesInstructor" required
                                 style="width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.9rem;">
                                 <option value="">Selectionner un moniteur</option>
-                                <option value="Daho">Daho</option>
                                 <option value="Nail">Nail</option>
                             </select>
                         </div>
@@ -1332,13 +1454,13 @@
     </div>
 
     <div class="modal-overlay" id="examDateModal" style="display: none;">
-        <div class="modal" style="max-width: 620px;">
+        <div class="modal">
             <div class="modal-header">
                 <h3><i class="fas fa-calendar-check" style="margin-right:8px; color:#0ea5e9;"></i> Date d'examen</h3>
                 <button class="modal-close" onclick="closeExamDateModal()"><i class="fas fa-times"></i></button>
             </div>
             <div class="modal-body">
-                <form id="examDateForm" onsubmit="submitExamDate(event)">
+                <form id="examDateForm" aria-describedby="examDateLivretNote" onsubmit="submitExamDate(event)">
                     <input type="hidden" id="examDateStudentEmail">
                     <input type="hidden" id="examDateStudentName">
                     <div style="display:grid;gap:16px;">
@@ -1354,6 +1476,7 @@
                             </div>
                             <p id="examDateSelectedStudent" style="display:none;margin-top:8px;color:#0f766e;font-weight:700;"></p>
                         </div>
+                        <p id="examDateLivretNote" class="exam-livret-note">Tu peux programmer l’examen même si des thèmes du livret restent à acquérir. Le livret conserve l’état de chaque thème.</p>
                         <div>
                             <label style="display:block;font-weight:600;margin-bottom:6px;">Lieu de l'examen</label>
                             <select id="examDateLocation" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
@@ -1371,23 +1494,20 @@
                         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
                             <div>
                                 <label style="display:block;font-weight:600;margin-bottom:6px;">Heure de debut</label>
-                                <input type="time" id="examDateStartTime" value="07:00" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
+                                <input type="time" id="examDateStartTime" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
                             </div>
                             <div>
                                 <label style="display:block;font-weight:600;margin-bottom:6px;">Heure de fin</label>
-                                <input type="time" id="examDateEndTime" value="09:00" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
+                                <input type="time" id="examDateEndTime" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
                             </div>
                         </div>
                         <div>
                             <label style="display:block;font-weight:600;margin-bottom:6px;">Moniteur accompagnateur</label>
                             <select id="examDateInstructor" required style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;font-size:0.95rem;">
                                 <option value="">Selectionner un moniteur</option>
-                                <option value="Mylene">Mylene</option>
-                                <option value="Sammy">Sammy</option>
-                                <option value="Nail">Nail</option>
-                                <option value="Daho">Daho</option>
                             </select>
                         </div>
+                        <p id="examDateSlotStatus" role="status" aria-live="polite" style="display:none;margin:0;font-weight:600;"></p>
                         <div style="display:flex;gap:10px;margin-top:8px;">
                             <button type="button" onclick="closeExamDateModal()" style="flex:1;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--card);font-weight:600;cursor:pointer;">Annuler</button>
                             <button type="submit" style="flex:1;padding:12px;border:none;border-radius:8px;background:#0ea5e9;color:white;font-weight:700;cursor:pointer;">
@@ -1494,29 +1614,59 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
-    <script src="assets/js/page-auth-guard.js?v=2" data-roles="admin"></script>
-    <script src="assets/js/admin-instructor-success.js"></script>
-    <script src="assets/js/admin-planning.js?v=121"></script>
-    <script src="assets/js/admin-driving-prep.js?v=1"></script>
-    <script src="assets/js/student-pdf-generator.js?v=7"></script>
-    <script src="assets/js/admin-cancel-slot.js?v=2"></script>
-    <script src="assets/js/admin-permis-block.js?v=11"></script>
-    <script src="assets/js/admin-indisponible-block.js?v=5"></script>
-    <script src="assets/js/admin-conges.js?v=2"></script>
-    <script src="assets/js/admin-change-forfait.js?v=8"></script>
-    <script src="assets/js/exam-request.js?v=5"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin,secretary"></script>
+    <script src="assets/js/admin-instructor-success.js?v=20260925"></script>
+    <link rel="stylesheet" href="assets/css/lesson-guidance.css?v=20261028-supplemental">
+    <script src="assets/js/driving-credit-ui.js?v=20261007-driving-credit"></script>
+    <script src="assets/js/lesson-guidance-ui.js?v=20261124-bilan-hors-seance"></script>
+    <link rel="stylesheet" href="assets/css/evaluation-profile.css?v=20261119-centree">
+    <script src="assets/js/evaluation-provisional.js?v=20261006-profile"></script>
+    <script src="assets/js/evaluation-rubric.js?v=20261006-profile"></script>
+    <script src="assets/js/evaluation-paper-rubric.js?v=20261006-profile"></script>
+    <script src="assets/js/evaluation-display.js?v=20261006-profile"></script>
+        <script src="assets/js/evaluation-initial.js?v=20261023-initial"></script>
+    <script src="assets/js/evaluation-profile.js?v=20261119-evaluation-en-ligne"></script>
+    <script src="assets/js/lesson-schedule.js?v=20261112-schedule-refresh"></script>
+    <script src="assets/js/admin-profile-editor.js?v=20261014-2"></script>
+    <link rel="stylesheet" href="assets/css/admin-student-removal.css?v=20261016">
+    <script src="assets/js/admin-student-removal.js?v=20261016"></script>
+    <script src="assets/js/admin-student-archive.js?v=20261112"></script>
+    <script src="assets/js/admin-student-contract.js?v=20261124-signatures-mineurs"></script>
+    <script src="assets/js/admin-profile-evaluation.js?v=20261121-fiche-evaluation"></script>
+    <link rel="stylesheet" href="assets/css/admin-image-consent.css?v=20261028">
+    <script src="assets/js/admin-image-consent.js?v=20261028"></script>
+    <script src="assets/js/lesson-attendance-ui.js?v=20261207-absence-financee"></script>
+    <link rel="stylesheet" href="assets/css/funded-training-evidence.css?v=20261207">
+    <script src="assets/js/funded-training-evidence-ui.js?v=20261207"></script>
+    <script src="assets/js/admin-cash-installments.js?v=20261111-agency-manual-installments"></script>
+    <script src="assets/js/admin-student-payments.js?v=20261204-profile-payments"></script>
+    <script src="assets/js/admin-student-competencies.js?v=20261124-evaluer-themes"></script>
+    <script src="assets/js/admin-planning.js?v=20261207-presence-financement"></script>
+    <script src="assets/js/admin-student-placement.js?v=20261014-simple-packs"></script>
+    <script src="assets/js/pack-finish-ui.js?v=20261202-examen-blanc-cours"></script>
+    <script src="assets/js/instructor-lesson-report.js?v=20261202-bilan-debut-cours"></script>
+    <script src="assets/js/admin-driving-prep.js?v=20261014-profile-correction"></script>
+    <script src="assets/js/student-pdf-generator.js?v=20261113-recapitulatif"></script>
+    <script src="assets/js/admin-cancel-slot.js?v=20261006-planning-reactif"></script>
+    <script src="assets/js/admin-permis-block.js?v=20261114-examens-et-cours"></script>
+    <script src="assets/js/admin-indisponible-block.js?v=20261013-unavailable-atomic"></script>
+    <script src="assets/js/admin-conges.js?v=20261104-leave-requests"></script>
+    <script src="assets/js/admin-instructor-leave.js?v=20261104"></script>
+    <link rel="stylesheet" href="assets/css/pack-invoices.css?v=20261207-decompte">
+    <link rel="stylesheet" href="assets/css/admin-pack-change.css?v=20261111-payment-followup">
+    <script src="assets/js/pack-invoices.js?v=20261207-decompte"></script>
+    <script src="assets/js/admin-change-forfait.js?v=20261125-ba10"></script>
+    <link rel="stylesheet" href="assets/css/admin-lesson-contracts.css?v=2">
+    <script src="assets/js/admin-lesson-contracts.js?v=20261118-suivi-complement"></script>
+    <script src="assets/js/exam-request.js?v=20261008-front-reactivity"></script>
     <script src="assets/js/admin-exam-result.js?v=2"></script>
-    <script src="assets/js/admin-exam-date.js?v=6"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
-    <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/admin-exam-date.js?v=20261120-exam-modal-scroll"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
+    <script src="assets/js/admin-mobile-menu.js?v=20261104-staff"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261204-code-vendredi"></script>
+<script src="assets/js/secretary-planning-ui.js?v=20261104-staff"></script>
 </body>
 </html>
-
-
-
-
-

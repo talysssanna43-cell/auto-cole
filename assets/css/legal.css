@@ -1,0 +1,27 @@
+.legal-page { padding: 8rem 0 4rem; background: #f4f7fc; min-height: 70vh; }
+.legal-content { max-width: 960px; margin: auto; padding: 0 1rem; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow-wrap: anywhere; }
+.legal-content.container { padding-right: 1.25rem; padding-left: 1.25rem; }
+.legal-content h1 { font-size: 2.5rem; line-height: 1.2; letter-spacing: 0; margin-bottom: 1rem; }
+.legal-content h2 { font-size: 1.3rem; margin: 2rem 0 .75rem; scroll-margin-top: 7rem; }
+.legal-content p, .legal-content li { color: #454b5b; line-height: 1.75; }
+.legal-content p { margin-bottom: 1rem; }
+.legal-content ul { padding-left: 1.4rem; }
+.legal-content a { color: #f00078; text-decoration: underline; }
+.legal-content .btn-primary { color: white; text-decoration: none; }
+.legal-content .btn-secondary { color: #17172a; text-decoration: none; }
+.legal-content .legal-warning { background: #fff4de; border-left: 4px solid #ad6800; border-radius: 0; padding: 1rem; margin: 1rem 0; color: #603d09; }
+.legal-nav, .legal-actions { display: flex; flex-wrap: wrap; gap: 1rem; margin: 1.5rem 0; }
+.legal-table-wrap { overflow-x: auto; }
+.legal-content table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.legal-content th, .legal-content td { text-align: left; vertical-align: top; padding: .8rem; border-bottom: 1px solid #cbd3e1; }
+.legal-content th { color: #17172a; }
+.legal-content form label { display: block; margin: 1rem 0; color: #17172a; font-weight: 600; }
+.legal-content input, .legal-content textarea, .legal-content select { display: block; width: 100%; border: 1px solid #929dad; border-radius: 8px; padding: .8rem; margin-top: .4rem; font: inherit; background: white; }
+.legal-content textarea { min-height: 120px; }
+.legal-content button { min-height: 44px; white-space: normal; }
+.legal-content :focus-visible { outline: 3px solid #f00078; outline-offset: 3px; }
+.legal-content pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.6; }
+.legal-content [hidden] { display: none !important; }
+.legal-content .legal-feedback { border-left: 4px solid #19785c; padding: 1rem; background: #eaf8f1; }
+@media (max-width: 600px) { .legal-content h1 { font-size: 1.8rem; } .legal-content { padding: 0; } .legal-page { padding-top: 7rem; } }
+@media print { .navbar, footer, .legal-nav, .legal-actions, .aeb-consent, .bug-report-trigger { display: none !important; } .legal-page { padding: 0; background: white; } .legal-content { max-width: none; } }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="same-origin">
+    <title>Votre avis sur la formation | Auto-École Breteuil</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <link rel="stylesheet" href="assets/css/satisfaction.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity" defer></script>
+    <script src="assets/js/satisfaction.js" defer></script>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-f82a072101b1.css">
+</head>
+<body>
+    <header class="survey-header"><a class="survey-brand" href="index.html"><img src="assets/logo.png" width="44" height="44" alt=""><span>AUTO-ÉCOLE <strong>BRETEUIL</strong></span></a><a href="espace-eleve.html">Mon espace élève</a></header>
+    <main class="survey-main">
+        <p class="survey-eyebrow">Votre expérience compte</p>
+        <h1>Comment avez-vous vécu votre formation ?</h1>
+        <p>Bravo pour votre permis ! Votre retour nous aide à améliorer l'accueil, les cours et le suivi des élèves.</p>
+        <p>Ce questionnaire est facultatif. Vos réponses restent privées, sans publication sur Google. Les commentaires sont facultatifs ; choisissez « Non concerné » pour un thème qui ne vous concerne pas.</p>
+        <p id="survey-status" role="status" aria-live="polite">Chargement de votre questionnaire…</p>
+        <a id="survey-login" class="survey-button" href="connexion.html?redirect=satisfaction.html" hidden>Me connecter pour répondre</a>
+        <button id="survey-retry" class="survey-button" type="button" hidden>Réessayer</button>
+        <form id="survey-form" hidden>
+            <h2>Votre satisfaction</h2>
+            <div id="survey-themes"></div>
+            <h2>Pour aller plus loin</h2>
+            <div id="survey-questions"></div>
+            <p class="survey-privacy">N'indiquez pas de données médicales ni d'informations sur d'autres élèves. Réponses accessibles à l'équipe administrative habilitée, conservées au maximum deux ans pour améliorer la qualité de la formation. <a href="confidentialite.html#satisfaction">Confidentialité et droits</a>.</p>
+            <button class="survey-button" type="submit">Envoyer mes réponses</button>
+            <p id="survey-submit-status" role="status" aria-live="polite"></p>
+        </form>
+    </main>
+    <footer class="survey-footer">Auto-École Breteuil · 1A rue Édouard Delanglade, 13006 Marseille · <a href="tel:0491533698">04 91 53 36 98</a></footer>
+</body>
+</html>

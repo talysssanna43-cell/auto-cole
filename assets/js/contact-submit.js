@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
         event.preventDefault();
         const submitButton = contactForm.querySelector('button[type="submit"]');
         const feedback = document.getElementById('contactFeedback');
+        const offerConsent = document.getElementById('prospectOfferConsent');
         const originalText = submitButton?.innerHTML || '';
         if (submitButton) {
             submitButton.disabled = true;
@@ -24,7 +25,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     telephone: document.getElementById('telephone')?.value,
                     sujet: document.getElementById('sujet')?.value,
                     message: document.getElementById('message')?.value,
-                    newsletter: document.getElementById('newsletter')?.checked === true
+                    prospect_followup_consent: false,
+                    prospect_offer_consent: offerConsent?.checked === true && !offerConsent.disabled,
+                    form_terms_accepted: document.getElementById('contactTermsConsent')?.checked === true,
+                    form_consent_version: 'breteuil-public-consent-v1-20261117'
                 })
             });
             const result = await response.json().catch(() => ({}));

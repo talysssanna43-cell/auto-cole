@@ -1,0 +1,271 @@
+#bookingPanel {
+    --planner-accent: #f00078;
+    --planner-text: #191919;
+    --planner-muted: #545960;
+    --planner-line: #dedfe4;
+    --planner-on-accent: #080808;
+    --planner-available: #9cff9d;
+}
+
+#bookingPanel #slotPicker {
+    background: transparent;
+    border: 0;
+    padding: 0;
+}
+
+#bookingPanel .student-planner-calendar {
+    background: #f5f5f7;
+    border: 1px solid var(--planner-line);
+    border-radius: 18px;
+    padding: clamp(12px, 2.4vw, 24px);
+    margin-top: 20px;
+}
+
+#bookingPanel .student-planner-calendar-header,
+#bookingPanel .student-planner-times-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 14px;
+    margin-bottom: 14px;
+}
+
+#bookingPanel .student-planner-calendar-header,
+#bookingPanel .student-planner-month {
+    width: min(100%, 42rem);
+    margin-inline: auto;
+}
+
+#bookingPanel :is(.student-planner-calendar-header, .student-planner-month, .student-planner-times)[hidden] { display: none; }
+
+#bookingPanel .student-planner-calendar h3 {
+    margin: 0;
+    color: var(--planner-text);
+    font-size: 1.125rem;
+    line-height: 1.3;
+}
+
+#studentPlannerDate::first-letter { text-transform: uppercase; }
+
+#bookingPanel .student-planner-week {
+    display: grid;
+    min-width: 0;
+    grid-template-columns: 44px minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 8px;
+    color: var(--planner-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-align: center;
+}
+
+#bookingPanel :is(.student-planner-week button, .student-planner-back) {
+    min-width: 0;
+    border: 1px solid var(--planner-line);
+    border-radius: 10px;
+    background: #f5f5f7;
+    color: var(--planner-text);
+    font-family: inherit;
+    cursor: pointer;
+}
+
+#bookingPanel .student-planner-week button { min-height: 44px; padding: 6px; }
+#bookingPanel .student-planner-week button:disabled { opacity: .48; cursor: default; }
+
+#bookingPanel .student-planner-month {
+    padding: clamp(6px, 1.8vw, 18px);
+    border-radius: 16px;
+    background: var(--planner-accent);
+    color: var(--planner-on-accent);
+}
+
+#bookingPanel :is(.student-planner-weekdays, .student-planner-days) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: clamp(1px, .7vw, 6px);
+    text-align: center;
+}
+
+#bookingPanel .student-planner-weekdays {
+    padding-block: 4px 8px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgb(8 8 8 / 24%);
+    font-size: .875rem;
+    font-weight: 800;
+}
+
+#bookingPanel .student-planner-day {
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+#bookingPanel .student-planner-date-number {
+    display: grid;
+    place-items: center;
+    width: min(100%, 36px);
+    aspect-ratio: 1;
+    border: 2px solid transparent;
+    border-radius: 50%;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+#bookingPanel .student-planner-day[data-available="true"] .student-planner-date-number {
+    border-color: var(--planner-available);
+    font-weight: 800;
+}
+
+#bookingPanel .student-planner-day:disabled { opacity: .72; cursor: default; }
+#bookingPanel .student-planner-day:focus-visible { outline-offset: -2px; }
+
+#bookingPanel .student-planner-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 12px auto 0;
+    color: var(--planner-text);
+    font-size: .875rem;
+    text-align: center;
+}
+
+#bookingPanel .student-planner-legend::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    flex: none;
+    border: 2px solid var(--planner-available);
+    border-radius: 50%;
+}
+
+#bookingPanel .student-planner-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    margin-bottom: 12px;
+    padding: 8px 12px;
+    font-size: .875rem;
+    font-weight: 700;
+}
+
+#bookingPanel .student-planner-slots {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+}
+
+#bookingPanel .student-planner-times > h4 {
+    margin: 0 0 16px;
+    text-align: center;
+}
+
+#bookingPanel .student-planner-slot {
+    box-sizing: border-box;
+    flex: 0 0 min(180px, calc((100% - 12px) / 2));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: 166px;
+    padding: 12px 6px;
+    border: 2px solid var(--planner-accent);
+    border-radius: 16px !important;
+    background: var(--planner-accent);
+    color: var(--planner-on-accent);
+    font-family: inherit;
+    text-align: center;
+    line-height: 1.25;
+    cursor: pointer;
+}
+
+#bookingPanel .student-planner-slot :is(strong, small) { display: block; }
+#bookingPanel .student-planner-slot strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
+#bookingPanel .student-planner-slot small { margin-top: 2px; font-size: .875rem; }
+
+#bookingPanel .student-planner-car {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background: #f5f5f7;
+    color: var(--planner-text);
+    font-size: 1rem;
+}
+
+#bookingPanel .student-planner-action {
+    max-width: 100%;
+    padding: 5px 6px;
+    border-radius: 9px;
+    background: #f5f5f7;
+    color: var(--planner-text);
+    font-size: .875rem;
+    font-weight: 800;
+    text-align: center;
+}
+
+#bookingPanel .student-planner-slot[aria-pressed="true"] { border-color: var(--planner-text); }
+#bookingPanel .student-planner-empty { margin: 4px 0 0; color: var(--planner-muted); text-align: center; }
+#bookingPanel .student-planner-reserved p { margin: 10px 0 0; color: var(--planner-muted); font-size: .875rem; }
+
+#bookingPanel .student-planner-disclosure {
+    min-width: 0;
+    margin-top: 16px;
+    padding: 0;
+    border: 1px solid var(--planner-line);
+    border-radius: 14px;
+    background: #f5f5f7;
+    box-shadow: none;
+}
+
+#bookingPanel .student-planner-disclosure > summary {
+    padding: 12px 14px;
+    color: var(--planner-text);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#bookingPanel .student-planner-disclosure > summary::marker { color: var(--planner-accent); }
+#bookingPanel .student-planner-disclosure > :is(form, .slot-grid) { max-width: 100%; margin-top: 0; padding: 8px 14px 14px; }
+#bookingPanel .student-planner-disclosure > .slot-grid { width: auto; }
+#studentBookingConfirmation { scroll-margin-top: 116px; }
+#studentBookingConfirmation[hidden] { display: none; }
+#studentBookingConfirmation .booking-review-label { font-weight: 700; }
+#studentBookingConfirmation .booking-review-label i { color: var(--planner-accent); margin-inline-end: 6px; }
+#studentBookingConfirmation .booking-review-value {
+    display: block;
+    padding: 10px 12px;
+    border: 1px solid var(--planner-line);
+    border-radius: 8px;
+    background: white;
+    color: var(--planner-text);
+    overflow-wrap: anywhere;
+}
+#bookingPanel :is(button, summary):focus-visible { outline: 2px solid var(--planner-text); outline-offset: 2px; }
+
+@media (hover: hover) {
+    #bookingPanel :is(.student-planner-week button, .student-planner-back):not(:disabled):hover { border-color: var(--planner-accent); }
+    #bookingPanel .student-planner-slot:hover { border-color: var(--planner-text); }
+    #bookingPanel .student-planner-day:not(:disabled):hover .student-planner-date-number { outline: 1px solid var(--planner-text); }
+}
+
+@media (max-width: 620px) {
+    #bookingPanel .student-planner-week { width: 100%; }
+    #bookingPanel .booking-form-grid { grid-template-columns: minmax(0, 1fr); }
+    #bookingPanel .booking-form-actions { margin-bottom: 12px; }
+}

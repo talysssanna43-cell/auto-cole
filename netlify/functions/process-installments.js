@@ -34,6 +34,19 @@ async function sendFailureEmail(plan) {
     });
 }
 
+async function pausePlan(supabase, plan, lastError) {
+    const { data, error } = await supabase.from('installment_plans').update({
+        status: 'past_due',
+        last_error: lastError,
+        updated_at: new Date().toISOString()
+    }).eq('id', plan.id)
+        .eq('status', 'active')
+        .eq('paid_installments', plan.paid_installments)
+        .select('id');
+    if (error) throw error;
+    return Boolean(data?.length);
+}
+
 exports.handler = async (event) => {
     const blocked = requireScheduledInvocation(event);
     if (blocked) return blocked;
@@ -61,12 +74,9 @@ exports.handler = async (event) => {
             : [];
         const amount = amounts[nextNumber - 1];
         if (!amount || !plan.stripe_customer_id || !plan.stripe_payment_method_id) {
-            await supabase.from('installment_plans').update({
-                status: 'past_due',
-                last_error: 'PAYMENT_METHOD_MISSING',
-                updated_at: new Date().toISOString()
-            }).eq('id', plan.id);
-            await sendFailureEmail(plan).catch(() => {});
+            if (await pausePlan(supabase, plan, 'PAYMENT_METHOD_MISSING')) {
+                await sendFailureEmail(plan).catch(() => {});
+            }
             results.push({ id: plan.id, ok: false, error: 'PAYMENT_METHOD_MISSING' });
             continue;
         }
@@ -98,12 +108,10 @@ exports.handler = async (event) => {
 
             if (intent.status !== 'succeeded') throw new Error(`PAYMENT_${intent.status}`);
         } catch (paymentError) {
-            await supabase.from('installment_plans').update({
-                status: 'past_due',
-                last_error: String(paymentError.message || 'PAYMENT_FAILED').slice(0, 500),
-                updated_at: new Date().toISOString()
-            }).eq('id', plan.id);
-            await sendFailureEmail(plan).catch(() => {});
+            const lastError = String(paymentError?.message || 'PAYMENT_FAILED').slice(0, 500);
+            if (await pausePlan(supabase, plan, lastError)) {
+                await sendFailureEmail(plan).catch(() => {});
+            }
             results.push({ id: plan.id, ok: false, error: 'PAYMENT_FAILED' });
             continue;
         }
@@ -114,6 +122,7 @@ exports.handler = async (event) => {
                 paymentReference: intent.id,
                 email: plan.user_email,
                 amount: intent.amount_received / 100,
+                currency: intent.currency,
                 source: 'installment_payment',
                 packId: plan.pack_id,
                 packLabel: `${plan.pack_label} - echeance ${nextNumber}/${plan.installment_count}`,
@@ -122,17 +131,14 @@ exports.handler = async (event) => {
                 installments: plan.installment_count,
                 planReference: plan.initial_payment_intent_id,
                 installmentNumber: nextNumber,
-                stripeCustomerId: plan.stripe_customer_id,
-                stripePaymentMethodId: plan.stripe_payment_method_id,
+                stripeCustomerId: String(intent.customer || ''),
+                stripePaymentMethodId: String(intent.payment_method || ''),
                 studentName: plan.user_email,
                 paymentMethod: 'stripe_card_installment'
             });
             results.push({ id: plan.id, ok: true, installment: nextNumber });
         } catch (processingError) {
-            await supabase.from('installment_plans').update({
-                last_error: `PROCESSING_FAILED:${String(processingError.message || 'UNKNOWN').slice(0, 450)}`,
-                updated_at: new Date().toISOString()
-            }).eq('id', plan.id);
+            await pausePlan(supabase, plan, `PROCESSING_FAILED:${String(processingError?.message || 'UNKNOWN').slice(0, 450)}`);
             results.push({ id: plan.id, ok: false, error: 'PROCESSING_FAILED' });
         }
     }

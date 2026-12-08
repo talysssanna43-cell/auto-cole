@@ -1,112 +1,46 @@
-// Fonction Netlify pour capturer un paiement PayPal
-const fetch = require('node-fetch');
+const { getSupabaseAdmin } = require('./_lib/auth');
+const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { finalizePayPalRegistration } = require('./_lib/paypal-finalize');
+const { enabled, request, blocksLocalLivePayment } = require('./_lib/paypal-checkout');
 
-const PAYPAL_API_BASE = process.env.PAYPAL_MODE === 'live' 
-  ? 'https://api-m.paypal.com'
-  : 'https://api-m.sandbox.paypal.com';
+exports.handler = async (event) => {
+    const options = handleOptions(event);
+    if (options) return options;
+    if (event.httpMethod !== 'POST') return response(405, { error: 'METHOD_NOT_ALLOWED' });
+    if (!enabled()) return response(503, { error: 'PAYPAL_NOT_CONFIGURED' });
+    if (blocksLocalLivePayment(event)) return response(409, { error: 'LOCAL_LIVE_PAYMENT_BLOCKED' });
+    const body = parseJsonBody(event);
+    const orderId = String(body?.orderId || '');
+    if (!/^[A-Z0-9]{10,25}$/.test(orderId)) return response(400, { error: 'INVALID_ORDER_ID' });
 
-// Obtenir un token d'accès PayPal
-async function getPayPalAccessToken() {
-  const auth = Buffer.from(
-    `${process.env.PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`
-  ).toString('base64');
-
-  const response = await fetch(`${PAYPAL_API_BASE}/v1/oauth2/token`, {
-    method: 'POST',
-    headers: {
-      'Authorization': `Basic ${auth}`,
-      'Content-Type': 'application/x-www-form-urlencoded',
-    },
-    body: 'grant_type=client_credentials',
-  });
-
-  const data = await response.json();
-  return data.access_token;
-}
-
-exports.legacyHandler = async (event) => {
-  // CORS headers
-  const headers = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-  };
-
-  // Handle preflight
-  if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 200, headers, body: '' };
-  }
-
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      headers,
-      body: JSON.stringify({ error: 'Method not allowed' }),
-    };
-  }
-
-  try {
-    const { orderId } = JSON.parse(event.body);
-
-    if (!orderId) {
-      return {
-        statusCode: 400,
-        headers,
-        body: JSON.stringify({ error: 'Order ID requis' }),
-      };
+    try {
+        const db = getSupabaseAdmin();
+        const { data: pending, error: pendingError } = await db.from('pending_registrations')
+            .select('stripe_payment_intent_id,user_email,amount,profile,pack,pack_label,hours_purchased,transmission_type')
+            .eq('stripe_payment_intent_id', orderId)
+            .maybeSingle();
+        if (pendingError) throw pendingError;
+        if (!pending) return response(404, { error: 'ORDER_NOT_FOUND' });
+        let order = await request(`/v2/checkout/orders/${orderId}`);
+        if (order.status === 'APPROVED') {
+            try {
+                order = await request(`/v2/checkout/orders/${orderId}/capture`, 'POST', {}, `breteuil-${orderId}`);
+            } catch (error) {
+                // A duplicate browser request may arrive after a successful capture.
+                order = await request(`/v2/checkout/orders/${orderId}`);
+                if (order.status !== 'COMPLETED') throw error;
+            }
+        }
+        if (!await finalizePayPalRegistration(order, pending)) return response(409, { error: 'PAYMENT_NOT_COMPLETED' });
+        return response(200, {
+            ok: true,
+            orderId,
+            amount_eur: Number(pending.amount),
+            pack_id: pending.pack,
+            pack_label: pending.pack_label
+        });
+    } catch (error) {
+        console.error('paypal-capture-order:', error.message);
+        return response(500, { error: 'PAYPAL_CAPTURE_OR_REGISTRATION_FAILED', orderId });
     }
-
-    // Obtenir le token d'accès
-    const accessToken = await getPayPalAccessToken();
-
-    // Capturer le paiement
-    const captureResponse = await fetch(
-      `${PAYPAL_API_BASE}/v2/checkout/orders/${orderId}/capture`,
-      {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${accessToken}`,
-          'Content-Type': 'application/json',
-        },
-      }
-    );
-
-    const captureData = await captureResponse.json();
-
-    if (!captureResponse.ok) {
-      console.error('PayPal capture error:', captureData);
-      return {
-        statusCode: 500,
-        headers,
-        body: JSON.stringify({ error: 'Erreur lors de la capture du paiement', details: captureData }),
-      };
-    }
-
-    return {
-      statusCode: 200,
-      headers,
-      body: JSON.stringify({
-        status: captureData.status,
-        captureId: captureData.purchase_units[0]?.payments?.captures[0]?.id,
-        payerEmail: captureData.payer?.email_address,
-        amount: captureData.purchase_units[0]?.payments?.captures[0]?.amount,
-      }),
-    };
-  } catch (error) {
-    console.error('Error capturing PayPal order:', error);
-    return {
-      statusCode: 500,
-      headers,
-      body: JSON.stringify({ error: error.message }),
-    };
-  }
-};
-
-// Stripe is the only supported payment workflow.
-exports.handler = async function retiredPayPalCapture() {
-  return {
-    statusCode: 410,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-    body: JSON.stringify({ error: 'PAYMENT_METHOD_RETIRED' }),
-  };
 };

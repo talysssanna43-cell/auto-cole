@@ -11,6 +11,7 @@ api/.env
 node_modules/
 api/node_modules/
 .codex_work/
+/tmp/
 *.log
 
 # Local diagnostic pages and one-off database helpers

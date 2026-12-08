@@ -2,29 +2,43 @@
 // INSTRUCTOR SUCCESS RATES
 // ============================================
 
-async function loadInstructorSuccessRates() {
-    try {
-        if (!window.supabaseClient) return;
-        
-        const { data: bonuses, error } = await window.supabaseClient
-            .from('instructor_bonuses')
-            .select('instructor, success_rate, total_students, final_score, average_rating, bonus_amount')
-            .eq('status', 'active')
-            .order('instructor');
-        
-        if (error) {
-            console.error('Erreur chargement taux de réussite:', error);
-            return;
+async function fetchInstructorSuccessData(params, body) {
+    const token = window.authSession?.getToken?.();
+    if (!token) throw new Error('AUTH_REQUIRED');
+    const res = await fetch('/.netlify/functions/admin-instructor-success-data?' + new URLSearchParams(params), {
+        method: body ? 'POST' : 'GET',
+        headers: { Authorization: `Bearer ${token}`, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const payload = await res.json();
+    if (!res.ok || !payload.ok) throw new Error(payload.error || 'INSTRUCTOR_STATS_UNAVAILABLE');
+    return payload;
+}
+
+function successEscape(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+let successRatesRequest = null;
+let selectedSuccessInstructor = null;
+let bonusHistorySequence = 0;
+let examResultsSequence = 0;
+const bonusUpdates = new Set();
+
+function loadInstructorSuccessRates() {
+    if (successRatesRequest) return successRatesRequest;
+    successRatesRequest = (async () => {
+        try {
+            const payload = await fetchInstructorSuccessData({ type: 'active' });
+            cachedBonuses = payload.rows || [];
+            displayInstructorSuccessRates(cachedBonuses, selectedSuccessInstructor);
+        } catch (err) {
+            console.error('Erreur chargement taux de réussite:', err);
+            const container = document.getElementById('instructorSuccessRates');
+            if (container) container.innerHTML = '<p role="alert">Taux de réussite temporairement indisponibles. Réessayez dans un instant.</p>';
         }
-        
-        console.log('📊 Taux de réussite des moniteurs:', bonuses);
-        cachedBonuses = bonuses || [];
-        
-        // Au chargement initial, afficher tous les moniteurs sans filtrage
-        displayInstructorSuccessRates(cachedBonuses, null);
-    } catch (err) {
-        console.error('Erreur:', err);
-    }
+    })().finally(() => { successRatesRequest = null; });
+    return successRatesRequest;
 }
 
 function displayInstructorSuccessRates(bonuses, instructorFilter = null) {
@@ -95,11 +109,11 @@ function displayInstructorSuccessRates(bonuses, instructorFilter = null) {
         
         html += `
             <div style="display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 8px; border-radius: 8px; transition: background 0.2s;" 
-                 onclick="showInstructorExamResults('${bonus.instructor}')"
+                 data-instructor-results="${successEscape(bonus.instructor)}"
                  onmouseover="this.style.background='rgba(0,0,0,0.03)'"
                  onmouseout="this.style.background='transparent'"
                  title="Cliquer pour voir les détails">
-                <div style="min-width: 100px; font-weight: 600; font-size: 0.95rem;">${bonus.instructor}</div>
+                <div style="min-width: 100px; font-weight: 600; font-size: 0.95rem;">${successEscape(bonus.instructor)}</div>
                 <div style="flex: 1; position: relative; height: 12px; background: rgba(0,0,0,0.06); border-radius: 6px; overflow: visible;">
                     <div style="position: absolute; left: 0; top: 0; bottom: 0; width: ${Math.min(studentCount / 20 * 100, 100)}%; background: linear-gradient(90deg, ${color1}, ${color2}); border-radius: 6px; transition: width 1s cubic-bezier(0.4, 0, 0.2, 1); box-shadow: 0 2px 8px ${color1}40;"></div>
                     <div style="position: absolute; left: ${Math.min(studentCount / 20 * 100, 100)}%; top: 50%; transform: translate(-50%, -50%); width: 32px; height: 32px; background: white; border-radius: 50%; box-shadow: 0 4px 16px rgba(0,0,0,0.2), 0 0 0 4px ${color1}33; display: flex; align-items: center; justify-content: center; z-index: 10; cursor: pointer;" title="Score final: ${finalScore}%">
@@ -120,6 +134,9 @@ function displayInstructorSuccessRates(bonuses, instructorFilter = null) {
     
     html += '</div></div>';
     container.innerHTML = html;
+    container.querySelectorAll('[data-instructor-results]').forEach(button => {
+        button.addEventListener('click', () => window.showInstructorExamResults(button.dataset.instructorResults));
+    });
 }
 
 // Rafraîchissement automatique des taux de réussite toutes les 30 secondes
@@ -131,7 +148,7 @@ function startSuccessRateAutoRefresh() {
     }
     
     successRateRefreshInterval = setInterval(async () => {
-        console.log('🔄 Rafraîchissement automatique des taux de réussite...');
+        if (document.hidden) return;
         await loadInstructorSuccessRates();
     }, 30000); // 30 secondes
     
@@ -143,6 +160,7 @@ let cachedBonuses = [];
 
 // Afficher les détails des résultats d'examen d'un moniteur
 window.showInstructorExamResults = async function(instructorName) {
+    const sequence = ++examResultsSequence;
     const modal = document.getElementById('instructorExamResultsModal');
     const nameDisplay = document.getElementById('instructorNameDisplay');
     const bodyContainer = document.getElementById('instructorExamResultsBody');
@@ -156,17 +174,8 @@ window.showInstructorExamResults = async function(instructorName) {
     
     try {
         // Récupérer tous les résultats d'examen pour ce moniteur
-        const { data: results, error } = await window.supabaseClient
-            .from('exam_results')
-            .select('*')
-            .eq('instructor', instructorName)
-            .order('exam_date', { ascending: false });
-        
-        if (error) {
-            console.error('Erreur récupération résultats:', error);
-            bodyContainer.innerHTML = '<div style="text-align: center; padding: 40px; color: #ff3b30;">Erreur lors du chargement des résultats.</div>';
-            return;
-        }
+        const { rows: results } = await fetchInstructorSuccessData({ type: 'results', instructor: instructorName });
+        if (sequence !== examResultsSequence) return;
         
         if (!results || results.length === 0) {
             bodyContainer.innerHTML = '<div style="text-align: center; padding: 40px; color: #999;">Aucun résultat d\'examen pour ce moniteur.</div>';
@@ -225,7 +234,7 @@ window.showInstructorExamResults = async function(instructorName) {
                 <div style="background: white; border: 1px solid #e0e0e0; border-radius: 12px; padding: 16px;">
                     <div style="display: flex; justify-content: space-between; align-items: start; margin-bottom: 12px;">
                         <div>
-                            <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 4px;">${result.student_name}</div>
+                            <div style="font-weight: 700; font-size: 1.05rem; margin-bottom: 4px;">${successEscape(result.student_name)}</div>
                             <div style="font-size: 0.85rem; color: #666;">
                                 <i class="fas fa-calendar"></i> ${examDate}
                             </div>
@@ -247,7 +256,7 @@ window.showInstructorExamResults = async function(instructorName) {
                             <div style="font-size: 0.85rem; color: #666; margin-bottom: 4px;">
                                 <i class="fas fa-comment"></i> Commentaire
                             </div>
-                            <div style="font-size: 0.9rem; color: #333; font-style: italic;">"${result.appreciation}"</div>
+                            <div style="font-size: 0.9rem; color: #333; font-style: italic;">"${successEscape(result.appreciation)}"</div>
                         </div>
                     ` : ''}
                 </div>
@@ -259,6 +268,7 @@ window.showInstructorExamResults = async function(instructorName) {
         bodyContainer.innerHTML = html;
         
     } catch (err) {
+        if (sequence !== examResultsSequence) return;
         console.error('Erreur affichage résultats:', err);
         bodyContainer.innerHTML = '<div style="text-align: center; padding: 40px; color: #ff3b30;">Erreur lors du chargement des résultats.</div>';
     }
@@ -266,6 +276,7 @@ window.showInstructorExamResults = async function(instructorName) {
 
 // Fermer la modal des détails
 window.closeInstructorExamResultsModal = function() {
+    examResultsSequence++;
     const modal = document.getElementById('instructorExamResultsModal');
     if (modal) {
         modal.style.display = 'none';
@@ -274,48 +285,16 @@ window.closeInstructorExamResultsModal = function() {
 
 // Fonction pour rafraîchir l'affichage selon le moniteur sélectionné
 function refreshInstructorDisplay(instructorName) {
+    selectedSuccessInstructor = instructorName || null;
     console.log('🔄 Rafraîchissement pour le moniteur:', instructorName);
     console.log('📦 Données en cache:', cachedBonuses);
     displayInstructorSuccessRates(cachedBonuses, instructorName);
     loadInstructorBonusHistory(instructorName);
 }
 
-// Modifier loadInstructorSuccessRates pour mettre en cache les données
-async function loadInstructorSuccessRatesOriginal() {
-    try {
-        if (!window.supabaseClient) return;
-        
-        const { data: bonuses, error } = await window.supabaseClient
-            .from('instructor_bonuses')
-            .select('instructor, success_rate, total_students, final_score, average_rating, bonus_amount')
-            .eq('status', 'active')
-            .order('instructor');
-        
-        if (error) {
-            console.error('Erreur chargement taux de réussite:', error);
-            return;
-        }
-        
-        console.log('📊 Taux de réussite des moniteurs:', bonuses);
-        if (bonuses && bonuses.length > 0) {
-            bonuses.forEach(b => {
-                console.log(`📈 ${b.instructor}: success_rate=${b.success_rate}%, final_score=${b.final_score}%, total_students=${b.total_students}`);
-            });
-        }
-        cachedBonuses = bonuses || [];
-        
-        // Au chargement initial, afficher tous les moniteurs sans filtrage
-        displayInstructorSuccessRates(cachedBonuses, null);
-    } catch (err) {
-        console.error('Erreur:', err);
-    }
-}
-
-// Remplacer la fonction loadInstructorSuccessRates
-loadInstructorSuccessRates = loadInstructorSuccessRatesOriginal;
-
 // Fonction pour charger l'historique des primes d'un moniteur
 async function loadInstructorBonusHistory(instructorName) {
+    const sequence = ++bonusHistorySequence;
     const container = document.getElementById('instructorBonusHistory');
     if (!container) return;
     
@@ -325,24 +304,15 @@ async function loadInstructorBonusHistory(instructorName) {
     }
     
     try {
-        const { data: history, error } = await window.supabaseClient
-            .from('instructor_bonuses')
-            .select('*')
-            .eq('instructor', instructorName)
-            .in('status', ['completed', 'paid'])
-            .order('period_end', { ascending: false });
-        
-        if (error) {
-            console.error('Erreur chargement historique:', error);
-            return;
-        }
+        const { rows: history } = await fetchInstructorSuccessData({ type: 'history', instructor: instructorName });
+        if (sequence !== bonusHistorySequence) return;
         
         if (!history || history.length === 0) {
             container.innerHTML = `
                 <div style="background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);">
                     <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                         <i class="fas fa-history" style="color: var(--blue);"></i> 
-                        Historique des primes - ${instructorName}
+                        Historique des primes - ${successEscape(instructorName)}
                     </h3>
                     <div style="padding: 24px; text-align: center; color: var(--text2); background: var(--bg); border-radius: var(--radius);">
                         <i class="fas fa-inbox" style="font-size: 2rem; opacity: 0.3; margin-bottom: 8px;"></i>
@@ -357,7 +327,7 @@ async function loadInstructorBonusHistory(instructorName) {
             <div style="background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow);">
                 <h3 style="font-size: 1.1rem; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px;">
                     <i class="fas fa-history" style="color: var(--blue);"></i> 
-                    Historique des primes - ${instructorName}
+                    Historique des primes - ${successEscape(instructorName)}
                 </h3>
                 <div style="display: flex; flex-direction: column; gap: 12px;">
         `;
@@ -411,23 +381,18 @@ async function loadInstructorBonusHistory(instructorName) {
         container.innerHTML = html;
         
     } catch (err) {
+        if (sequence !== bonusHistorySequence) return;
         console.error('Erreur:', err);
+        container.innerHTML = '<p role="alert">Historique des primes temporairement indisponible.</p>';
     }
 }
 
 // Fonction pour marquer une prime comme payée
 async function markBonusAsPaid(bonusId) {
+    if (bonusUpdates.has(bonusId)) return;
+    bonusUpdates.add(bonusId);
     try {
-        const { error } = await window.supabaseClient
-            .from('instructor_bonuses')
-            .update({ status: 'paid' })
-            .eq('id', bonusId);
-        
-        if (error) {
-            console.error('Erreur mise à jour prime:', error);
-            alert('Erreur lors de la mise à jour de la prime');
-            return;
-        }
+        await fetchInstructorSuccessData({}, { action: 'mark-paid', id: bonusId });
         
         // Recharger l'historique
         const activeBtn = document.querySelector('#instructorSegment button.active');
@@ -439,6 +404,8 @@ async function markBonusAsPaid(bonusId) {
     } catch (err) {
         console.error('Erreur:', err);
         alert('Erreur lors de la mise à jour de la prime');
+    } finally {
+        bonusUpdates.delete(bonusId);
     }
 }
 

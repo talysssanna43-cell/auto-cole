@@ -203,6 +203,8 @@
 
     function fixText(value) {
         if (!value || typeof value !== 'string') return value;
+        // Most text is already valid: avoid hundreds of replacements per node.
+        if (!/[ÃÂâ?]/.test(value) && !/\b(?:Telecharger|different|demandee|Vehicule|seance|Seance|Etre|administration)\b/.test(value)) return value;
         let fixed = value;
         for (const [pattern, replacement] of replacements) {
             fixed = fixed.replace(pattern, replacement);
@@ -211,6 +213,7 @@
     }
 
     function fixTextNode(node) {
+        if (node.parentElement?.closest('script, style')) return;
         const fixed = fixText(node.nodeValue);
         if (fixed !== node.nodeValue) node.nodeValue = fixed;
     }
@@ -226,6 +229,7 @@
 
     function walk(root) {
         if (!root) return;
+        if (root.nodeType === Node.ELEMENT_NODE && root.matches('script, style')) return;
         if (root.nodeType === Node.TEXT_NODE) {
             fixTextNode(root);
             return;
@@ -234,7 +238,9 @@
             return;
         }
         if (root.nodeType === Node.ELEMENT_NODE) fixElementAttributes(root);
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+            acceptNode: node => node.nodeType === Node.ELEMENT_NODE && node.matches('script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+        });
         let node = walker.nextNode();
         while (node) {
             if (node.nodeType === Node.TEXT_NODE) fixTextNode(node);

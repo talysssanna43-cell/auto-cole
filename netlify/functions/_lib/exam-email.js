@@ -1,5 +1,9 @@
 const { getEnv } = require('./auth');
 
+const GOOGLE_REVIEW_URL = 'https://g.page/r/CRYBiK80VpptEBM/review';
+const VROOM_REVIEW_URL = 'https://www.vroomvroom.fr/auto-ecoles/bouches-du-rhone/marseille/auto-ecole-breteuil#avis';
+const TRUSTPILOT_REVIEW_URL = 'https://fr.trustpilot.com/evaluate/autoecolebreteuil.com';
+
 function escapeHtml(value) {
     return String(value || '')
         .replace(/&/g, '&amp;')
@@ -24,7 +28,7 @@ function formatTime(value) {
     if (!value) return '';
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
+    return date.toLocaleTimeString('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
 }
 
 function genderWords(value) {
@@ -56,24 +60,30 @@ function genderWords(value) {
     };
 }
 
-async function sendResendEmail({ to, subject, html, attachments = [], replyTo = '' }) {
+async function sendResendEmail({ to, subject, html, attachments = [], replyTo = '', idempotencyKey = '', timeoutMs = 0, signal, bodyText }) {
     const apiKey = getEnv('RESEND_API_KEY');
     const from = getEnv('RESEND_FROM_EMAIL');
-    if (!apiKey || !from) throw new Error('EMAIL_NOT_CONFIGURED');
+    if (!apiKey || (!bodyText && !from)) throw new Error('EMAIL_NOT_CONFIGURED');
 
     const body = { from, to, subject, html, attachments };
     if (replyTo) body.reply_to = replyTo;
 
     const providerResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',
+        ...(signal || timeoutMs ? { signal: signal || AbortSignal.timeout(timeoutMs) } : {}),
         headers: {
             Authorization: `Bearer ${apiKey}`,
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {})
         },
-        body: JSON.stringify(body)
+        body: bodyText || JSON.stringify(body)
     });
     const result = await providerResponse.json().catch(() => ({}));
-    if (!providerResponse.ok) throw new Error(`EMAIL_PROVIDER_ERROR:${JSON.stringify(result)}`);
+    if (!providerResponse.ok) {
+        const error = new Error(`EMAIL_PROVIDER_ERROR:${JSON.stringify(result)}`);
+        error.providerStatus = providerResponse.status;
+        throw error;
+    }
     return result;
 }
 
@@ -125,6 +135,48 @@ function examScheduledHtml(exam) {
     `;
 }
 
+async function sendExamScheduledEmail(supabase, exam, { timeoutMs = 0 } = {}) {
+    if (!exam?.id || !exam?.student_email || exam.scheduled_email_sent_at) return false;
+    const signal = timeoutMs > 0 ? AbortSignal.timeout(timeoutMs) : undefined;
+    const rpc = async (name, args) => {
+        let query = supabase.rpc(name, args);
+        if (signal) query = query.abortSignal(signal);
+        const { data, error } = await query;
+        if (error) throw error;
+        return data;
+    };
+    const context = await rpc('exam_scheduled_email_context', { p_exam_id: exam.id });
+    if (context?.sent) return false;
+    let bodyText = context?.payload;
+    if (!bodyText) {
+        const from = getEnv('RESEND_FROM_EMAIL');
+        if (!from || !getEnv('RESEND_API_KEY')) throw new Error('EMAIL_NOT_CONFIGURED');
+        const candidate = { ...context?.exam, ...exam };
+        bodyText = await rpc('freeze_exam_scheduled_email', { p_exam_id: exam.id, p_payload: JSON.stringify({
+            from, to: candidate.student_email,
+            subject: 'Ta date d\'examen de conduite - Auto-Ecole Breteuil',
+            html: examScheduledHtml(candidate), attachments: []
+        }) });
+        if (!bodyText) return false;
+    }
+    await sendResendEmail({
+        bodyText,
+        idempotencyKey: `exam-scheduled-${exam.id}`,
+        ...(signal ? { signal } : {})
+    });
+    const sentAt = new Date().toISOString();
+    let update = supabase
+        .from('driving_exam_dates')
+        .update({ scheduled_email_sent_at: sentAt })
+        .eq('id', exam.id)
+        .is('scheduled_email_sent_at', null);
+    if (signal) update = update.abortSignal(signal);
+    const { error } = await update;
+    if (error) throw error;
+    exam.scheduled_email_sent_at = sentAt;
+    return true;
+}
+
 function examResultRequestHtml(exam) {
     const studentName = escapeHtml(exam.student_name || 'Bonjour');
     const resultUrl = `${siteUrl()}/espace-eleve.html?exam_result=${encodeURIComponent(exam.id)}`;
@@ -149,20 +201,47 @@ function resultReceivedHtml(exam) {
     const message = passed
         ? "Toute l'équipe est très heureuse pour toi. Ton résultat a bien été enregistré dans ton dossier."
         : "Ton résultat a bien été enregistré. Rien n'est perdu : nous allons travailler les erreurs précisées sur ta fiche résultat et préparer une nouvelle présentation à l'examen.";
+    const reviewToken = /^[a-f0-9]{32}$/.test(String(exam.review_token || '')) ? exam.review_token : '';
+    const preferencesUrl = reviewToken ? `${siteUrl()}/avis-relances.html#token=${reviewToken}` : '';
+    const reviewInvitation = passed && reviewToken ? `
+            <p>Si tu peux partager ton expérience sur chacune des trois plateformes ci-dessous, tu nous donnerais un vrai coup de pouce pour faire connaître l’Auto-École Breteuil et aider les futurs élèves à faire leur choix.</p>
+            <p style="margin:24px 0;">
+                <a href="${GOOGLE_REVIEW_URL}" style="display:inline-block;background:#ec1680;color:#fff;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:700;margin:0 10px 10px 0;">Laisser un avis sur Google</a>
+                <a href="${VROOM_REVIEW_URL}" style="display:inline-block;background:#1a1a2e;color:#fff;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:700;margin:0 10px 10px 0;">Laisser un avis sur VroomVroom</a>
+                <a href="${TRUSTPILOT_REVIEW_URL}" style="display:inline-block;background:#146c48;color:#fff;text-decoration:none;padding:12px 18px;border-radius:9px;font-weight:700;margin-bottom:10px;">Laisser un avis sur Trustpilot</a>
+            </p>
+            <p>Ces avis publics sont facultatifs et distincts du questionnaire privé proposé dans ton espace élève.</p>
+            <p>Tu as déjà laissé un avis ou tu souhaites arrêter les rappels ? <a href="${preferencesUrl}">Indique-le-nous ici</a>.</p>` : '';
     return `
         <div style="font-family:Arial,sans-serif;max-width:680px;margin:0 auto;color:#1a1a2e;line-height:1.6;">
-            <h1 style="color:#16a34a;">${title}</h1>
+            <h1 style="color:#16a34a;font-size:26px;line-height:1.3;">${title}</h1>
             <p>Bonjour ${escapeHtml(exam.student_name || '')},</p>
             <p>${message}</p>
+            ${reviewInvitation}
             <p>Merci pour ta confiance. L'Auto-Ecole Breteuil reste à tes côtés jusqu'au bout.</p>
             <p style="font-weight:700;">Auto-Ecole Breteuil</p>
         </div>
     `;
 }
 
+async function reviewTokenForResult(supabase, examResultId) {
+    if (!examResultId) return '';
+    const { data, error } = await supabase.from('review_reminder_campaigns')
+        .select('token').eq('exam_result_id', examResultId).maybeSingle();
+    if (error) throw error;
+    return /^[a-f0-9]{32}$/.test(String(data?.token || '')) ? data.token : '';
+}
+
 module.exports = {
+    escapeHtml,
+    siteUrl,
     examResultRequestHtml,
     examScheduledHtml,
     resultReceivedHtml,
+    reviewTokenForResult,
+    GOOGLE_REVIEW_URL,
+    VROOM_REVIEW_URL,
+    TRUSTPILOT_REVIEW_URL,
+    sendExamScheduledEmail,
     sendResendEmail
 };

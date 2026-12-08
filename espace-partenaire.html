@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Espace partenaire — Auto-École Breteuil</title><link rel="icon" href="/assets/favicon.png"><link rel="stylesheet" href="/assets/css/site-fonts.css"><link rel="stylesheet" href="/assets/css/partner-portal.css?v=20261204-duree-devis">
+    <link rel="stylesheet" href="/assets/css/partner-candidate-submissions.css?v=20261203">
+    <link rel="stylesheet" href="/assets/css/partner-friday-code.css?v=20261204">
+    <link rel="stylesheet" href="/assets/css/partner-members.css?v=20261204">
+    <link rel="stylesheet" href="/assets/css/auto-insurance.css?v=20261126-orientation">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-0230dba43878.css">
+</head>
+<body data-partner-view="partner" data-insurance-view="partner">
+<header class="pp-header"><a href="/espace-partenaire.html" class="pp-brand"><img src="/assets/performance/logo-332-d4c31104e6e3.webp" width="64" height="50" alt=""><span><strong>Auto-École <b>Breteuil</b></strong><small>Espace partenaire</small></span></a><nav><span id="partnerName"></span><button id="partnerLogout" type="button" class="pp-secondary">Se déconnecter</button></nav></header>
+<main class="pp-main"><p id="partnerDemo" class="pp-demo" hidden>Démonstration · données fictives · aucune action sur les comptes réels.</p><div class="pp-heading"><div><p class="pp-eyebrow">Votre lien avec l’auto-école</p><h1>Vos candidats, leur parcours</h1><p>Transmettez un profil, demandez un devis et suivez vos candidats.</p></div><div class="pp-heading-actions"><button type="button" data-partner-candidate-open>Créer un profil candidat</button><button id="partnerQuote" class="pp-secondary" type="button" aria-describedby="partnerTariffNote">Demander un devis</button><a class="pp-button pp-secondary pm-shortcut" id="partnerMembersShortcut" href="#equipe-partenaire" hidden>Mon équipe</a></div></div>
+<p id="partnerTariffNote" class="pp-tariff-note">Les tarifs organismes s’appliquent sans réduction promotionnelle et peuvent différer des tarifs publics. Ils incluent l’accompagnement à l’épreuve pratique et, dans les formules avec code, le passage de l’examen du code. <a href="/tarifs.html">Voir la page Nos tarifs</a></p>
+<p id="partnerFeedback" role="status" aria-live="polite">Chargement…</p>
+<section class="pp-panel pm-panel" id="equipe-partenaire" aria-labelledby="partnerMembersTitle" hidden>
+    <div class="pp-section-heading pm-heading">
+        <h2 id="partnerMembersTitle">Mon équipe</h2>
+        <button id="partnerMemberOpen" type="button">Inviter un collègue</button>
+    </div>
+    <p>Chaque collègue a son propre compte. Vous pouvez retirer son accès immédiatement depuis cette liste.</p>
+    <p id="partnerMembersStatus" role="status" aria-live="polite" hidden></p>
+    <ul class="pm-list" id="partnerMembersList" aria-label="Membres de l’équipe"></ul>
+</section>
+<section class="pp-panel pfc-panel" id="partnerFridayCode" aria-labelledby="pfcTitle" hidden>
+    <div class="pfc-heading">
+        <h2 id="pfcTitle">Formation au code du vendredi</h2>
+        <div class="pfc-week" aria-label="Choisir le vendredi">
+            <button type="button" class="pp-secondary" data-pfc-week-offset="-7" aria-label="Vendredi précédent">‹</button>
+            <strong data-pfc-date aria-live="polite"></strong>
+            <button type="button" class="pp-secondary" data-pfc-week-offset="7" aria-label="Vendredi suivant">›</button>
+        </div>
+    </div>
+    <p data-pfc-status role="status" aria-live="polite"></p>
+    <button class="pp-secondary" type="button" data-pfc-reload hidden>Réessayer</button>
+    <div data-pfc-content hidden>
+        <section class="pfc-sessions" aria-labelledby="pfcSessionsTitle">
+            <h3 id="pfcSessionsTitle">Créneaux ouverts</h3>
+            <div data-pfc-sessions></div>
+        </section>
+        <form class="pfc-form" data-pfc-form aria-labelledby="pfcFormTitle">
+            <h3 id="pfcFormTitle">Ajouter un candidat</h3>
+            <p>Indiquez le créneau souhaité. L’auto-école attribue l’horaire de participation.</p>
+            <div class="pfc-fields">
+                <div class="pfc-candidate">
+                    <label for="pfcSearch">Candidat</label>
+                    <input type="search" id="pfcSearch" maxlength="100" placeholder="Rechercher par prénom ou nom" autocomplete="off" aria-controls="pfcSuggestions">
+                    <p class="pfc-search-status" data-pfc-search-status role="status"></p>
+                    <ul id="pfcSuggestions" class="pfc-suggestions" aria-label="Candidats trouvés"></ul>
+                    <button class="pp-secondary pfc-new" type="button" data-pfc-create>Créer un profil candidat</button>
+                </div>
+                <label>Créneau souhaité
+                    <select name="preferred_hour" required>
+                        <option value="">Choisir un horaire</option>
+                        <option value="14">14 h – 15 h</option>
+                        <option value="15">15 h – 16 h</option>
+                        <option value="16">16 h – 17 h</option>
+                    </select>
+                </label>
+                <label>Présence
+                    <select name="certainty" required>
+                        <option value="">Préciser la présence</option>
+                        <option value="sure">Sûr à 100 %</option>
+                        <option value="to_confirm">À confirmer</option>
+                    </select>
+                </label>
+            </div>
+            <div class="pfc-actions">
+                <button type="submit" data-pfc-submit>Envoyer la demande</button>
+                <button type="button" class="pp-secondary" data-pfc-cancel hidden>Annuler la modification</button>
+            </div>
+        </form>
+        <div class="pfc-list-heading">
+            <h3>Vos candidats du vendredi</h3>
+            <button type="button" class="pp-secondary" data-pfc-refresh>Actualiser la liste</button>
+        </div>
+        <div data-pfc-list></div>
+    </div>
+</section>
+<div id="partnerCandidateSubmissionsMount"></div>
+<section class="pp-panel insurance-panel" id="insurancePartnerPanel" aria-labelledby="insurancePartnerTitle" hidden>
+    <h2 id="insurancePartnerTitle">Demandes de devis d’assurance auto</h2>
+    <p id="insuranceStatus" role="status" aria-live="polite" hidden></p>
+    <div class="insurance-list" id="insurancePartnerList"></div>
+    <button type="button" class="pp-secondary insurance-more" id="insurancePartnerMore" hidden>Afficher les demandes suivantes</button>
+</section>
+<section class="pp-panel insurance-panel" id="insuranceReferralPanel" aria-labelledby="insuranceReferralTitle" hidden>
+    <div class="pp-section-heading">
+        <h2 id="insuranceReferralTitle">Clients recommandés à Breteuil</h2>
+        <button type="button" id="insuranceReferralOpen">Recommander un client</button>
+    </div>
+    <p id="insuranceReferralStatus" role="status" aria-live="polite" hidden></p>
+    <div class="insurance-list" id="insuranceReferralList"></div>
+    <button type="button" class="pp-secondary insurance-more" id="insuranceReferralMore" hidden>Afficher les recommandations suivantes</button>
+</section>
+<section class="pp-toolbar" aria-label="Période"><label>Période<select id="partnerPeriod"><option value="month">Ce mois</option><option value="year">Cette année</option><option value="all">Tout l’historique</option><option value="custom">Personnalisée</option></select></label><label>Du<input id="partnerFrom" type="date" required></label><label>Au<input id="partnerTo" type="date" required></label><button id="partnerReload" type="button" class="pp-secondary">Actualiser</button></section>
+<section id="partnerMetrics" class="pp-metrics" aria-label="Indicateurs"></section><section class="pp-panel"><h2>Vos orientations dans le temps</h2><div id="partnerChart"></div></section><section class="pp-panel"><h2>Vos candidats</h2><p>La progression correspond aux cours effectués. Retrouvez le parcours complet dans le détail de chaque élève.</p><div id="partnerList"></div></section><section class="pp-panel"><h2>Vos devis</h2><div id="partnerQuotes"></div></section>
+</main><dialog id="partnerDialog"><div class="pp-dialog-head"><h2 id="partnerDialogTitle"></h2><button type="button" id="partnerDialogClose" class="pp-secondary">Fermer</button></div><div id="partnerDialogBody"></div><p id="partnerDialogFeedback" role="alert"></p></dialog>
+<dialog class="insurance-referral-dialog" id="insuranceReferralDialog" aria-labelledby="insuranceReferralDialogTitle">
+    <div class="pp-dialog-head">
+        <h2 id="insuranceReferralDialogTitle">Recommander un client</h2>
+        <button type="button" class="pp-secondary" id="insuranceReferralClose">Fermer</button>
+    </div>
+    <form class="pp-form" id="insuranceReferralForm">
+        <label>Nom<input name="last_name" required maxlength="100" autocomplete="off" autofocus></label>
+        <label>Prénom<input name="first_name" required maxlength="100" autocomplete="off"></label>
+        <label>E-mail<input type="email" name="email" required maxlength="254" autocomplete="off"></label>
+        <label>Téléphone<input type="tel" name="telephone" required maxlength="30" autocomplete="off"></label>
+        <label class="pp-full">Forfait<select name="pack_id" required><option value="">Choisir un forfait</option></select></label>
+        <label class="pp-full insurance-check insurance-consent">
+            <input type="checkbox" name="sharing_consent" required>
+            <span>Le client a demandé à être mis en relation avec l’Auto-École Breteuil. Il a accepté la transmission de ses coordonnées pour être contacté au sujet de ce forfait.</span>
+        </label>
+        <p class="pp-full" id="insuranceReferralFeedback" role="alert" hidden></p>
+        <div class="pp-full insurance-actions"><button type="submit">Transmettre à Breteuil</button></div>
+    </form>
+</dialog>
+<dialog id="partnerMemberDialog" aria-labelledby="partnerMemberDialogTitle">
+    <div class="pp-dialog-head">
+        <h2 id="partnerMemberDialogTitle">Inviter un collègue</h2>
+        <button type="button" class="pp-secondary" id="partnerMemberClose">Fermer</button>
+    </div>
+    <form class="pp-form pm-form" id="partnerMemberForm">
+        <label>Prénom<input name="prenom" autocomplete="given-name" required maxlength="100" autofocus></label>
+        <label>Nom<input name="nom" autocomplete="family-name" required maxlength="100"></label>
+        <label class="pp-full">Adresse e-mail<input name="email" type="email" autocomplete="email" required maxlength="254"></label>
+        <label class="pp-full">Téléphone (facultatif)<input name="telephone" type="tel" autocomplete="tel" maxlength="30"></label>
+        <button class="pp-full" type="submit">Créer le lien d’activation</button>
+    </form>
+    <div class="pm-share" id="partnerMemberShare" hidden>
+        <p>Transmettez ce lien à votre collègue pour qu’il choisisse son mot de passe. Le lien est valable une seule fois.</p>
+        <p id="partnerMemberExpiry" hidden></p>
+        <label>Lien d’activation<input id="partnerMemberLink" type="text" readonly></label>
+        <div class="pm-actions">
+            <button type="button" id="partnerMemberCopy">Copier le lien</button>
+            <a class="pp-button pp-secondary" id="partnerMemberPreviewLink" target="_blank" rel="noopener noreferrer" hidden>Tester l’activation</a>
+        </div>
+    </div>
+    <p class="pm-feedback" id="partnerMemberFeedback" role="status" aria-live="polite" hidden></p>
+</dialog>
+<script src="/assets/vendor/supabase/supabase-2.43.4.js"></script><script src="/assets/js/supabaseClient.js"></script><script src="/assets/js/partner-quote-plan.js?v=20261204"></script><script src="/assets/js/partner-portal.js?v=20261207-tarif-organisme"></script><script src="/assets/js/partner-candidate-submissions.js?v=20261204-genre" defer></script><script src="/assets/js/partner-friday-code.js?v=20261204-annulation" defer></script><script src="/assets/js/partner-members.js?v=20261204-retrait" defer></script><script src="/assets/js/auto-insurance.js?v=20261126-orientation"></script><script src="/assets/js/insurance-partner-exchange.js?v=20261126"></script></body></html>

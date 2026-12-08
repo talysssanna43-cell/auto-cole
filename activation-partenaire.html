@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Activation partenaire — Auto-École Breteuil</title>
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/css/site-fonts.css">
+    <link rel="stylesheet" href="/assets/css/partner-portal.css?v=20261204-tarifs-partenaires">
+    <link rel="stylesheet" href="/assets/css/partner-members.css?v=20261204">
+    <script src="/assets/js/partner-members.js?v=20261204" defer></script>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-5f6ffcd00b33.css">
+</head>
+<body>
+    <header class="pp-header">
+        <a href="/" class="pp-brand"><img src="/assets/performance/logo-332-d4c31104e6e3.webp" width="64" height="50" alt=""><span><strong>Auto-École <b>Breteuil</b></strong><small>Espace partenaire</small></span></a>
+    </header>
+    <main class="pp-main pm-activation" id="partnerActivation">
+        <section class="pp-panel">
+            <p class="pp-demo" id="partnerActivationPreview" hidden>Démonstration · compte fictif</p>
+            <h1 id="partnerActivationTitle">Activez votre accès partenaire</h1>
+            <form class="pm-activation-form" id="partnerActivationForm" hidden>
+                <p id="partnerPasswordRule">Au moins 12 caractères, avec une majuscule, une minuscule et un chiffre.</p>
+                <label>Nouveau mot de passe<input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="partnerPasswordRule"></label>
+                <label>Confirmez votre mot de passe<input name="confirm_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+                <button type="submit">Activer mon accès</button>
+            </form>
+            <p id="partnerActivationStatus" role="status" aria-live="polite" hidden></p>
+            <a class="pp-button" id="partnerActivationLogin" href="/connexion.html?redirect=%2Fespace-partenaire.html" hidden>Me connecter</a>
+        </section>
+    </main>
+</body>
+</html>

@@ -4,13 +4,26 @@
   "description": "Site internet moderne pour une auto-école, inspiré des meilleures pratiques du secteur.",
   "main": "index.js",
   "scripts": {
-    "build": "node scripts/apply-seo.js",
+    "prebuild": "node scripts/check-node-runtime.cjs && node scripts/build-brand-colors.cjs && node scripts/build-public-reviews.cjs && node scripts/build-tariffs-hero.cjs && node scripts/build-registration-tariff-cards.cjs && node scripts/build-navigation-assets.cjs && node scripts/build-mobile-usability.cjs && node scripts/minify-public-assets.cjs && node scripts/check-legal-readiness.js && node scripts/check-evaluation-bundle.cjs && node scripts/check-performance-assets.cjs",
+    "check:node": "node scripts/check-node-runtime.cjs",
+    "check:evaluation": "node scripts/check-evaluation-bundle.cjs",
+    "build:code-b-ready": "node scripts/build-code-b-ready-catalog.cjs",
+    "check:navigation": "node scripts/audit-public-navigation.cjs",
+    "check:links": "node scripts/check-links.mjs",
+    "check:legal-release": "node scripts/check-legal-readiness.js --publication",
+    "build": "node scripts/build-brand-colors.cjs && node scripts/apply-seo.js && node scripts/build-registration-tariff-cards.cjs && node scripts/build-site-assistant.cjs && node scripts/build-mobile-usability.cjs && node scripts/minify-public-assets.cjs && node scripts/check-performance-assets.cjs",
+    "build:public-assets": "node scripts/build-brand-colors.cjs && node scripts/build-public-reviews.cjs && node scripts/build-tariffs-hero.cjs && node scripts/build-registration-tariff-cards.cjs && node scripts/build-navigation-assets.cjs && node scripts/build-mobile-usability.cjs && node scripts/minify-public-assets.cjs && node scripts/check-performance-assets.cjs",
+    "build:assistant": "node scripts/build-site-assistant.cjs",
     "seo:generate": "node scripts/apply-seo.js",
-    "test": "node --test tests/*.test.js",
+    "test": "node --require ./tests/local-test-runtime.cjs --test tests/*.test.js",
     "check": "npm test",
     "check:deployment": "node scripts/check-deployment-config.js",
     "vapi:setup": "node scripts/setup-vapi-assistant.js",
+    "vapi:prompts": "node scripts/print-vapi-prompts.js",
     "test:vapi-webhook": "node --test tests/vapi-webhook.test.js"
+  },
+  "engines": {
+    "node": "^22.23.4 || ^24.22.1 || ^26.12.1"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +31,17 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.43.4",
     "node-fetch": "^2.7.0",
-    "nodemailer": "^9.1.0",
+    "nodemailer": "10.1.4",
+    "pdf-lib": "1.17.1",
+    "pdfkit": "^0.17.2",
     "stripe": "^14.10.0"
+  },
+  "devDependencies": {
+    "clean-css": "5.3.3",
+    "linkedom": "0.18.13",
+    "marked": "^18.1.0",
+    "postcss": "8.5.30",
+    "serve-handler": "6.1.7",
+    "terser": "5.51.2"
   }
 }

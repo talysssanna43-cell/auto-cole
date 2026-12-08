@@ -8,7 +8,7 @@ window.openCongesModal = function() {
         modal.style.display = 'flex';
         
         // Pré-remplir le moniteur actuel
-        const currentInstructor = state?.instructor || 'Daho';
+        const currentInstructor = state?.instructor || 'Nail';
         const instructorSelect = document.getElementById('congesInstructor');
         if (instructorSelect) {
             instructorSelect.value = currentInstructor;
@@ -20,6 +20,8 @@ window.openCongesModal = function() {
         const endDateInput = document.getElementById('congesEndDate');
         if (startDateInput) startDateInput.value = today;
         if (endDateInput) endDateInput.value = today;
+        const endTimeInput = document.getElementById('congesEndTime');
+        if (endTimeInput) endTimeInput.value = window.BreteuilLessonSchedule.dayEnd(currentInstructor, today);
     }
 };
 
@@ -61,7 +63,7 @@ function getCongesPlanningRows(dateStr, startTime, endTime, instructor) {
     const requestedStart = congesTimeToMinutes(startTime);
     const requestedEnd = congesTimeToMinutes(endTime);
     const rows = typeof window.getTimeRows === 'function'
-        ? window.getTimeRows(instructor)
+        ? window.getTimeRows(instructor, dateStr)
         : [];
 
     const planningRows = rows
@@ -73,7 +75,7 @@ function getCongesPlanningRows(dateStr, startTime, endTime, instructor) {
         .filter((slot) => slot.start && slot.end)
         .filter((slot) => congesTimeToMinutes(slot.start) >= requestedStart && congesTimeToMinutes(slot.end) <= requestedEnd);
 
-    if (planningRows.length) return planningRows;
+    if (planningRows.length || rows.length) return planningRows;
 
     const fallbackRows = [];
     let currentTime = startTime;
@@ -85,6 +87,19 @@ function getCongesPlanningRows(dateStr, startTime, endTime, instructor) {
     }
     return fallbackRows;
 }
+
+function syncCongesDayEnd() {
+    const endTime = document.getElementById('congesEndTime');
+    if (!endTime || !['19:00', '20:00'].includes(endTime.value)) return;
+    endTime.value = window.BreteuilLessonSchedule.dayEnd(
+        document.getElementById('congesInstructor')?.value,
+        document.getElementById('congesEndDate')?.value || document.getElementById('congesStartDate')?.value
+    );
+}
+
+['congesInstructor', 'congesStartDate', 'congesEndDate'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', syncCongesDayEnd);
+});
 
 function buildCongesSlots(startDate, endDate, startTime, endTime, instructor) {
     const slotsToBlock = [];
@@ -111,6 +126,7 @@ function buildCongesSlots(startDate, endDate, startTime, endTime, instructor) {
 
 window.submitCongesBlock = async function(event) {
     event.preventDefault();
+    if (window.congesSubmitting) return;
     
     const startDate = document.getElementById('congesStartDate').value;
     const endDate = document.getElementById('congesEndDate').value;
@@ -129,6 +145,7 @@ window.submitCongesBlock = async function(event) {
         return;
     }
     
+    const submitButton = document.getElementById('congesForm')?.querySelector('[type="submit"]');
     try {
         const slotsToBlock = buildCongesSlots(startDate, endDate, startTime, endTime, instructor);
         
@@ -142,6 +159,9 @@ window.submitCongesBlock = async function(event) {
         if (!confirm(confirmMsg)) {
             return;
         }
+        window.congesSubmitting = true;
+        if (submitButton) submitButton.disabled = true;
+        window.showPlanningNotice?.('Enregistrement des congés en cours…', 'pending');
         
         // Insérer ou mettre à jour les créneaux dans la base de données
         console.log('📋 Créneaux à insérer:', slotsToBlock);
@@ -202,22 +222,22 @@ window.submitCongesBlock = async function(event) {
             }
         }
         
-        closeCongesModal();
-        
-        if (errorCount > 0) {
-            alert(`⚠️ ${successCount} créneau(x) bloqué(s), ${skippedCount} déjà réservé(s), ${errorCount} erreur(s).`);
-        } else {
-            alert(`✅ ${successCount} créneau(x) bloqué(s) pour congés avec succès !${skippedCount ? `\n${skippedCount} créneau(x) déjà réservé(s) n'ont pas été modifiés.` : ''}`);
-        }
-        
-        // Recharger le planning
-        if (typeof loadPlanning === 'function') {
-            await loadPlanning();
-        }
+        const requestReview = await window.InstructorLeaveAdmin?.completeBlock({startDate,endDate,instructor,successCount,errorCount,skippedCount});
+        if (errorCount === 0) closeCongesModal();
+        if (successCount > 0) refreshCongesPlanning();
+        const message = errorCount > 0
+            ? `⚠️ ${successCount} créneau(x) bloqué(s), ${skippedCount} déjà réservé(s), ${errorCount} erreur(s). Réessaie pour les créneaux restants.`
+            : `✅ ${successCount} créneau(x) bloqué(s) pour congés avec succès !${skippedCount ? `\n${skippedCount} créneau(x) déjà réservé(s) n'ont pas été modifiés.` : ''}`;
+        if (window.showPlanningNotice) window.showPlanningNotice(message + (requestReview?.message ? '\n' + requestReview.message : ''), errorCount > 0 ? 'error' : 'success');
+        else alert(message);
         
     } catch (err) {
         console.error('Error in submitCongesBlock:', err);
+        window.showPlanningNotice?.('Les congés n’ont pas pu être entièrement enregistrés. Réessaie.', 'error');
         alert('Erreur lors du blocage des congés.');
+    } finally {
+        window.congesSubmitting = false;
+        if (submitButton) submitButton.disabled = false;
     }
 };
 
@@ -257,13 +277,18 @@ async function deleteCongesForInstructor(instructor) {
         alert(`✅ Tous les congés du moniteur ${instructor} ont été supprimés.`);
         closeCongesModal();
         
-        // Recharger le planning
-        if (typeof loadPlanning === 'function') {
-            await loadPlanning();
-        }
+        refreshCongesPlanning();
         
     } catch (err) {
         console.error('Error in deleteCongesForInstructor:', err);
         alert('Erreur lors de la suppression des congés.');
+    }
+}
+
+function refreshCongesPlanning() {
+    if (window.refreshPlanningAfterChange) {
+        window.refreshPlanningAfterChange();
+    } else if (window.refreshPlanning) {
+        Promise.resolve(window.refreshPlanning()).catch(error => console.warn('Congés enregistrés, vérification du planning:', error));
     }
 }

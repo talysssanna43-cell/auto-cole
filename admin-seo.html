@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="refresh" content="0; url=admin-planning.html">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <meta name="robots" content="noindex,nofollow">
     <title>Référencement - Auto-Ecole Breteuil</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         * { box-sizing: border-box; }
@@ -15,7 +17,7 @@
         .seo-brand { color: #1d1d1f; font-weight: 750; text-decoration: none; white-space: nowrap; }
         .seo-tabs { display: flex; gap: 5px; overflow-x: auto; }
         .seo-tabs a { padding: 7px 11px; border-radius: 6px; color: #5d6067; font-size: .8rem; text-decoration: none; white-space: nowrap; }
-        .seo-tabs a.active { background: #fce7f3; color: #be185d; font-weight: 750; }
+        .seo-tabs a.active { background: #f5f5f7; color: #f00078; font-weight: 750; }
         .seo-main { width: min(1440px, calc(100% - 36px)); margin: 0 auto; padding: 34px 0 54px; }
         .seo-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 26px; }
         .seo-heading h1 { margin: 0 0 5px; font-size: 1.85rem; }
@@ -28,7 +30,7 @@
         .seo-page-list { max-height: calc(100vh - 190px); overflow-y: auto; }
         .seo-page-button { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 13px 16px; border: 0; border-bottom: 1px solid #efeff1; background: #fff; color: #2b2c30; text-align: left; cursor: pointer; }
         .seo-page-button:hover { background: #fafafa; }
-        .seo-page-button.active { background: #fdf2f8; color: #9d174d; }
+        .seo-page-button.active { background: #f5f5f7; color: #f00078; }
         .seo-page-button strong { display: block; font-size: .86rem; }
         .seo-page-button small { display: block; margin-top: 3px; color: #85878d; overflow: hidden; text-overflow: ellipsis; }
         .seo-page-button i { margin-top: 4px; color: #10b981; font-size: .66rem; }
@@ -37,13 +39,13 @@
         .seo-editor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; padding-bottom: 22px; border-bottom: 1px solid #e8e8eb; }
         .seo-editor-head h2 { margin: 0 0 5px; font-size: 1.35rem; }
         .seo-editor-head p { margin: 0; color: #74767d; font-size: .86rem; }
-        .seo-open { display: inline-flex; align-items: center; gap: 7px; color: #be185d; font-size: .84rem; font-weight: 700; text-decoration: none; }
+        .seo-open { display: inline-flex; align-items: center; gap: 7px; color: #f00078; font-size: .84rem; font-weight: 700; text-decoration: none; }
         .seo-form { display: grid; gap: 20px; margin-top: 24px; }
         .seo-field label { display: flex; justify-content: space-between; gap: 15px; margin-bottom: 8px; font-size: .84rem; font-weight: 750; }
         .seo-field label span { color: #8b8d93; font-weight: 500; }
         .seo-field input, .seo-field textarea { width: 100%; border: 1px solid #cfd0d4; border-radius: 6px; padding: 12px 13px; font: inherit; color: #1d1d1f; background: #fff; outline: none; }
         .seo-field textarea { min-height: 96px; resize: vertical; }
-        .seo-field input:focus, .seo-field textarea:focus { border-color: #ec4899; box-shadow: 0 0 0 3px rgba(236,72,153,.12); }
+        .seo-field input:focus, .seo-field textarea:focus { border-color: #f00078; box-shadow: 0 0 0 3px rgba(28,28,36,0.12); }
         .seo-preview-title { margin: 30px 0 10px; color: #6b6e75; font-size: .75rem; font-weight: 800; text-transform: uppercase; }
         .seo-preview { max-width: 680px; padding: 18px 20px; border: 1px solid #e1e2e5; border-radius: 8px; background: #fff; box-shadow: 0 5px 18px rgba(0,0,0,.05); }
         .seo-preview-url { color: #27663c; font-size: .78rem; }
@@ -51,20 +53,26 @@
         .seo-preview p { margin: 0; color: #4d5156; font-size: .88rem; line-height: 1.45; }
         .seo-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; padding-top: 22px; border-top: 1px solid #e8e8eb; }
         .seo-button { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 16px; border: 1px solid transparent; border-radius: 6px; font-weight: 750; cursor: pointer; }
-        .seo-button.primary { background: #ec4899; color: #fff; }
+        .seo-button.primary { background: #f00078; color: #fff; }
         .seo-button.secondary { border-color: #cfd0d4; background: #fff; color: #3c3e43; }
         .seo-button:disabled { opacity: .5; cursor: not-allowed; }
         .seo-feedback { min-height: 22px; margin: 14px 0 0; font-size: .84rem; color: #176d3e; }
         .seo-feedback.error { color: #b42318; }
         @media (max-width: 850px) { .seo-layout { grid-template-columns: 1fr; } .seo-page-list { max-height: 250px; } .seo-heading { align-items: flex-start; flex-direction: column; } .seo-editor { padding: 20px; } }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-fb226cc87563.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <header class="seo-topbar"><div class="seo-topbar-inner">
         <a class="seo-brand" href="admin-planning.html">Auto-Ecole Breteuil</a>
         <nav class="seo-tabs" aria-label="Navigation administration"><a href="admin-planning.html">Planning</a><a href="admin-analytics.html">Analytics</a><a href="admin-comptabilite.html">Comptabilité</a><a href="admin-contact.html">Contact</a><a href="admin-reviews.html">Avis</a><a class="active" href="admin-seo.html">Référencement</a></nav>
     </div></header>
-    <main class="seo-main">
+    <main class="seo-main aa-main">
         <div class="seo-heading"><div><h1>Référencement des pages</h1><p>Titres Google, descriptions et titres principaux des pages publiques.</p></div><span class="seo-status" id="seoStatus">Chargement…</span></div>
         <div class="seo-layout">
             <aside class="seo-pages"><div class="seo-pages-header">Pages publiques</div><div class="seo-page-list" id="seoPageList"></div></aside>
@@ -81,10 +89,11 @@
             </section>
         </div>
     </main>
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
-    <script src="assets/js/page-auth-guard.js?v=2" data-roles="admin"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
     <script src="assets/js/admin-seo.js?v=1"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>

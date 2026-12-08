@@ -8,6 +8,12 @@ function normalizeEmail(value) {
 }
 
 function getSiteOrigin(event) {
+    // Only the local server sets this event field. Never infer a local reset
+    // destination from client-supplied Origin/Host headers or JSON fields.
+    if (typeof event.localPasswordResetOrigin === 'string') {
+        const local = /^http:\/\/localhost:([1-9]\d{0,4})$/.exec(event.localPasswordResetOrigin);
+        if (local && Number(local[1]) <= 65535) return new URL(event.localPasswordResetOrigin).origin;
+    }
     const configured = getEnv('URL', ['SITE_URL']);
     if (configured) return configured.replace(/\/$/, '');
     const origin = event.headers.origin || '';
@@ -54,7 +60,7 @@ exports.handler = async (event) => {
     const body = parseJsonBody(event);
     const email = normalizeEmail(body?.email);
     if (!email) return response(400, { ok: false, error: 'INVALID_EMAIL' });
-    const rate = consumeRateLimit(event, { scope: 'password-reset', identifier: email, limit: 3, windowMs: 60 * 60 * 1000 });
+    const rate = await consumeRateLimit(event, { scope: 'password-reset', identifier: email, limit: 3, windowMs: 60 * 60 * 1000 });
     if (!rate.allowed) return response(429, { ok: true });
 
     const genericSuccess = response(200, { ok: true });
@@ -64,14 +70,14 @@ exports.handler = async (event) => {
         let { data: user, error } = await supabase
             .from('users')
             .select('id, prenom, email')
-            .ilike('email', email)
+            .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (error) throw error;
         if (!user) {
             const instructorResult = await supabase
                 .from('instructors')
                 .select('id, prenom, email')
-                .ilike('email', email)
+                .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
                 .maybeSingle();
             if (instructorResult.error) throw instructorResult.error;
             user = instructorResult.data;
@@ -95,3 +101,5 @@ exports.handler = async (event) => {
         return response(503, { ok: false, error: 'RESET_UNAVAILABLE' });
     }
 };
+
+exports._test = { getSiteOrigin };

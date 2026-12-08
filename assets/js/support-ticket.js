@@ -2,13 +2,38 @@
     const maxAttachmentSize = 700_000;
 
     function render() {
+        if (document.querySelector('script[src*="site-assistant-loader.js"]')) return;
         if (document.getElementById('reportIssueBtn')) return;
         document.body.insertAdjacentHTML('beforeend', `
-            <button id="reportIssueBtn" type="button" title="Signaler un probleme" style="position:fixed;right:20px;bottom:20px;width:56px;height:56px;border:0;border-radius:50%;background:#ec4899;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.35rem;cursor:pointer;z-index:9999"><i class="fas fa-exclamation-circle"></i></button>
+            <style>
+                #reportIssueBtn .report-issue-label { display: none; }
+                @media (max-width: 768px), (max-width: 1120px) and (pointer: coarse) {
+                    #reportIssueBtn {
+                        position: static !important;
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        gap: 8px;
+                        width: fit-content !important;
+                        max-width: calc(100% - 32px);
+                        height: auto !important;
+                        min-height: 48px;
+                        margin: 24px auto calc(96px + env(safe-area-inset-bottom, 0px));
+                        padding: 12px 18px;
+                        font-weight: 600;
+                        line-height: 1.35;
+                        font-family: inherit;
+                        font-size: 0.9rem !important;
+                        z-index: auto !important;
+                    }
+                    #reportIssueBtn .report-issue-label { display: inline; }
+                }
+            </style>
+            <button id="reportIssueBtn" type="button" title="Signaler un probl&egrave;me" aria-label="Signaler un probl&egrave;me" style="position:fixed;right:20px;bottom:20px;width:56px;height:56px;border:0;border-radius:50%;background:#f00078;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.18);font-size:1.35rem;cursor:pointer;z-index:9999"><i class="fas fa-exclamation-circle" aria-hidden="true"></i><span class="report-issue-label">Signaler un probl&egrave;me</span></button>
             <div id="reportIssueModal" role="dialog" aria-modal="true" aria-labelledby="reportIssueTitle" style="display:none;position:fixed;inset:0;z-index:10000;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.5)">
                 <form id="reportIssueForm" style="width:min(100%,560px);padding:28px;border-radius:12px;background:#fff;box-shadow:0 8px 28px rgba(0,0,0,.24)">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px">
-                        <h2 id="reportIssueTitle" style="margin:0;color:#ec4899;font-size:1.35rem">Signaler un probleme</h2>
+                        <h2 id="reportIssueTitle" style="margin:0;color:#f00078;font-size:1.35rem">Signaler un probleme</h2>
                         <button id="reportIssueClose" type="button" aria-label="Fermer" style="border:0;background:transparent;font-size:1.6rem;cursor:pointer">&times;</button>
                     </div>
                     <label for="reportMessage" style="display:block;margin-bottom:6px;font-weight:700">Decris le probleme rencontre *</label>
@@ -19,7 +44,7 @@
                     <p id="reportFeedback" role="alert" aria-live="polite" style="display:none;margin:16px 0 0;padding:10px;border-radius:6px"></p>
                     <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px">
                         <button id="reportIssueCancel" type="button" style="padding:10px 16px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer">Annuler</button>
-                        <button id="reportIssueSubmit" type="submit" style="padding:10px 16px;border:0;border-radius:6px;background:#ec4899;color:#fff;font-weight:700;cursor:pointer">Envoyer</button>
+                        <button id="reportIssueSubmit" type="submit" style="padding:10px 16px;border:0;border-radius:6px;background:#f00078;color:#fff;font-weight:700;cursor:pointer">Envoyer</button>
                     </div>
                 </form>
             </div>

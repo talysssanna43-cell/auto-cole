@@ -1,18 +1,15 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { dateOnly, parisDate } = require('./_lib/vehicle-registry');
 
 function text(value, max = 160) {
     return String(value || '').replace(/[<>]/g, '').trim().slice(0, max);
 }
 
 function number(value, fallback) {
+    if (value == null || (typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') return fallback;
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed >= 0 ? Number(parsed.toFixed(2)) : fallback;
-}
-
-function dateOnly(value) {
-    const match = String(value || '').match(/^\d{4}-\d{2}-\d{2}$/);
-    return match ? value : null;
 }
 
 function isMissingTableError(error) {
@@ -39,18 +36,18 @@ async function updateInstructorCurrentSalary(supabase, instructorName, salaryAnd
         .eq('is_active', true);
     if (listError) throw listError;
 
-    const match = (instructors || []).find((instructor) => {
+    const matches = (instructors || []).filter((instructor) => {
         const prenom = normaliseKey(instructor.prenom);
         const fullName = normaliseKey(`${instructor.prenom || ''} ${instructor.nom || ''}`);
         const email = normaliseKey(instructor.email);
         return target === prenom || target === fullName || target === email;
     });
-    if (!match?.id) return null;
+    if (matches.length !== 1 || !matches[0].id) return null;
 
     const { data, error } = await supabase
         .from('instructors')
         .update({ monthly_salary_charges: salaryAndCharges })
-        .eq('id', match.id)
+        .eq('id', matches[0].id)
         .select('id, monthly_salary_charges')
         .single();
     if (error) {
@@ -100,21 +97,33 @@ exports.handler = async (event) => {
         if (!instructorName || !effectiveDate) {
             return response(400, { ok: false, error: 'INVALID_SETTINGS' });
         }
+        const salaryAndCharges = number(body.salary_and_social_charges, null);
+        if (salaryAndCharges === null || salaryAndCharges > 99999999.99) {
+            return response(400, { ok: false, error: 'INVALID_SALARY' });
+        }
+        const hoursPerDay = number(body.hours_per_day, null);
+        if (hoursPerDay === null || hoursPerDay > 24) {
+            return response(400, { ok: false, error: 'INVALID_SETTINGS' });
+        }
 
         const payload = {
             instructor_name: instructorName,
             effective_date: effectiveDate,
-            hours_per_day: number(body.hours_per_day, 10),
-            salary_and_social_charges: number(body.salary_and_social_charges, 2200),
-            vehicle_insurance: number(body.vehicle_insurance, 1500),
-            entoria_share: number(body.entoria_share, 75),
-            parking_share: number(body.parking_share, 83.33),
-            maintenance_share: number(body.maintenance_share, 157.97),
+            hours_per_day: hoursPerDay,
+            salary_and_social_charges: salaryAndCharges,
+            vehicle_insurance: number(body.vehicle_insurance, 0),
+            entoria_share: number(body.entoria_share, 0),
+            parking_share: number(body.parking_share, 0),
+            maintenance_share: number(body.maintenance_share, 0),
             extra_fixed_charges: number(body.extra_fixed_charges, 0),
             created_by: session.email || null
         };
 
-        const salaryUpdate = await updateInstructorCurrentSalary(supabase, instructorName, payload.salary_and_social_charges);
+        const today = parisDate(new Date());
+        const appliesToCurrentPayroll = effectiveDate <= today && effectiveDate.slice(0, 7) === today.slice(0, 7);
+        const salaryUpdate = appliesToCurrentPayroll
+            ? await updateInstructorCurrentSalary(supabase, instructorName, payload.salary_and_social_charges)
+            : null;
 
         const { data, error } = await supabase
             .from('instructor_profitability_settings')
@@ -124,6 +133,7 @@ exports.handler = async (event) => {
 
         if (error) {
             if (isMissingTableError(error)) {
+                if (!salaryUpdate) return response(424, { ok: false, error: 'PROFITABILITY_SETTINGS_TABLE_MISSING' });
                 return response(200, {
                     ok: true,
                     partial: true,

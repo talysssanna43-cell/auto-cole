@@ -1,5 +1,8 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { dateOnly, validVehicleId, readVehicleRegistry } = require('./_lib/vehicle-registry');
+
+const VEHICLE_COST_KINDS = new Set(['insurance', 'financing', 'energy', 'other', 'unplanned']);
 
 const CATEGORIES = new Set([
     'Personnel',
@@ -24,7 +27,7 @@ function clean(value, max = 500) {
 }
 
 function validDate(value) {
-    return /^\d{4}-\d{2}-\d{2}$/.test(String(value || ''));
+    return Boolean(dateOnly(value));
 }
 
 function todayDate() {
@@ -65,6 +68,17 @@ exports.handler = async (event) => {
         if (!validDate(date)) return response(400, { ok: false, error: 'INVALID_DATE' });
         if (!Number.isFinite(amount) || amount <= 0) return response(400, { ok: false, error: 'INVALID_AMOUNT' });
 
+        const vehicle = clean(body.vehicle_id, 64);
+        const costKind = clean(body.vehicle_cost_kind, 30);
+        if ((vehicle && (!validVehicleId(vehicle) || !VEHICLE_COST_KINDS.has(costKind))) || (!vehicle && costKind)) {
+            return response(400, { ok: false, error: 'INVALID_VEHICLE_COST' });
+        }
+        if (vehicle) {
+            const fleet = await readVehicleRegistry(supabase);
+            if (!fleet.some(row => row.id === vehicle)) return response(400, { ok: false, error: 'INVALID_VEHICLE' });
+        }
+        const attribution = vehicle ? { vehicle_id: vehicle, vehicle_cost_kind: costKind } : {};
+
         const { data, error } = await supabase
             .from('expenses')
             .insert({
@@ -72,17 +86,18 @@ exports.handler = async (event) => {
                 motif: buildMotif(body),
                 montant: Number(amount.toFixed(2)),
                 date,
-                photo_url: attachmentDataUrl || clean(body.attachmentUrl, 1000) || null
+                photo_url: attachmentDataUrl || clean(body.attachmentUrl, 1000) || null,
+                ...attribution
             })
-            .select('id, motif, montant, date, created_at, photo_url, instructor_name')
+            .select('id, motif, montant, date, created_at, photo_url, instructor_name' + (vehicle ? ', vehicle_id, vehicle_cost_kind' : ''))
             .single();
 
         if (error) throw error;
         return response(200, { ok: true, expense: data });
     } catch (error) {
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
-        const status = authErrors.includes(error.message) ? 401 : 500;
-        console.error('admin-accounting-expense:', error);
-        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : 'ACCOUNTING_EXPENSE_FAILED' });
+        const status = authErrors.includes(error.message) ? 401 : error.statusCode || 500;
+        console.error('admin-accounting-expense:', error.code || error.message);
+        return response(status, { ok: false, error: status === 401 ? 'AUTH_REQUIRED' : status === 424 ? 'VEHICLE_REGISTRY_MIGRATION_REQUIRED' : 'ACCOUNTING_EXPENSE_FAILED' });
     }
 };

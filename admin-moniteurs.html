@@ -1,10 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion Moniteurs - Admin</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Postes - Auto-École Breteuil</title>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -374,6 +376,30 @@
             box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
         }
 
+        .break-preview {
+            margin-top: 12px;
+            padding: 14px;
+            border: 1px solid #dedee4;
+            border-radius: 12px;
+            background: var(--bg);
+            color: var(--text);
+            font-size: .88rem;
+            line-height: 1.45;
+            overflow-wrap: anywhere;
+        }
+
+        .break-preview h3 { font-size: .98rem; margin-bottom: 6px; }
+        .break-preview p { margin: 4px 0; }
+        .break-preview details { margin-top: 8px; }
+        .break-preview summary { cursor: pointer; font-weight: 650; }
+        .break-preview ul { list-style: none; margin: 6px 0 0; padding: 0; }
+        .break-preview li { padding: 8px 0; border-top: 1px solid #dedee4; }
+        .break-preview li span { display: block; }
+        .break-preview-conflicts { color: #723509; }
+        .form-group .break-preview-confirmation { margin: 10px 0 0; }
+        .form-group .break-preview-confirmation[hidden] { display: none; }
+        .form-group .break-preview-confirmation input { width: auto; flex: 0 0 auto; }
+
         .checkbox-group {
             display: flex;
             flex-wrap: wrap;
@@ -467,8 +493,15 @@
             .btn-logout { padding: 8px 10px !important; font-size: 0.74rem !important; }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+    <link rel="stylesheet" href="assets/css/admin-staff-posts.css?v=20261104">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-f32159166ca1.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -483,6 +516,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html" class="active">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -497,17 +531,23 @@
         </div>
     </nav>
 
-    <main class="main">
+    <main class="main aa-main">
         <div class="header-row">
-            <h1><i class="fas fa-chalkboard-teacher" style="color: var(--blue); margin-right: 12px;"></i>Gestion des Moniteurs</h1>
+            <h1><i class="fas fa-user-group" style="color: var(--blue); margin-right: 12px;"></i>Postes</h1>
             <button class="btn-add" onclick="openAddModal()">
-                <i class="fas fa-plus"></i> Ajouter un moniteur
+                <i class="fas fa-plus"></i> Créer un poste
             </button>
         </div>
 
+        <h2 class="staff-section-title">Moniteurs</h2>
         <div id="instructorsGrid" class="cards-grid">
             <!-- Les cartes seront inserees ici -->
         </div>
+        <section class="staff-section" aria-labelledby="staffAccountsTitle">
+            <h2 id="staffAccountsTitle" class="staff-section-title">Secrétariat et communication</h2>
+            <p id="staffLoadFeedback" role="status">Chargement des postes…</p>
+            <div id="staffAccountsGrid" class="cards-grid"></div>
+        </section>
 
         <div id="emptyState" class="empty-state" style="display: none;">
             <i class="fas fa-user-slash"></i>
@@ -528,6 +568,16 @@
 
             <form id="instructorForm" onsubmit="saveInstructor(event)">
                 <input type="hidden" id="instructorId">
+                <div class="form-group">
+                    <label for="staffRole">Poste *</label>
+                    <select id="staffRole" required>
+                        <option value="instructor">Moniteur</option>
+                        <option value="secretary">Secrétaire</option>
+                        <option value="marketing">Marketing et communication</option>
+                    </select>
+                    <p id="staffRoleDescription" class="staff-role-description"></p>
+                </div>
+                <p id="staffFormFeedback" class="staff-feedback" role="status" aria-live="polite"></p>
 
                 <div class="form-group">
                     <label for="prenom">Prenom *</label>
@@ -560,9 +610,20 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="teachingAuthorizationNumber">Autorisation d'enseigner n° *</label>
+                    <input type="text" id="teachingAuthorizationNumber" required autocomplete="off" placeholder="Numero figurant sur l'autorisation">
+                    <small style="color: var(--text2); font-size: 0.8rem;">Cette donnee est reprise automatiquement dans le contrat de l'eleve evalue.</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="teachingAuthorizationDate">Date de delivrance *</label>
+                    <input type="date" id="teachingAuthorizationDate" required>
+                </div>
+
+                <div class="form-group">
                     <label for="monthlySalaryCharges">Salaire + charges mensuelles</label>
-                    <input type="number" id="monthlySalaryCharges" min="0" step="1" value="2200" placeholder="2200">
-                    <small style="color: var(--text2); font-size: 0.8rem;">Utilise dans Analytics pour calculer la rentabilite mensuelle du moniteur.</small>
+                    <input type="number" id="monthlySalaryCharges" min="0" step="1" value="2200" placeholder="Montant à renseigner">
+                    <small style="color: var(--text2); font-size: 0.8rem;">Ce montant est utilisé dans Comptabilité et pour la rentabilité du moniteur dans Statistiques.</small>
                 </div>
 
                 <div class="form-group">
@@ -579,7 +640,7 @@
                             <span>Boite Manuelle (BM)</span>
                         </label>
                         <label class="checkbox-label">
-                            <input type="checkbox" name="specialite" value="auto">
+                            <input type="checkbox" name="specialite" value="auto" onchange="toggleAutomaticVehicleChoice()">
                             <span>Boite Automatique (BA)</span>
                         </label>
                         <label class="checkbox-label">
@@ -587,6 +648,15 @@
                             <span>Moto</span>
                         </label>
                     </div>
+                </div>
+
+                <div class="form-group" id="automaticVehicleChoice" hidden>
+                    <label for="preferredAutomaticVehicle">Voiture automatique du moniteur</label>
+                    <select id="preferredAutomaticVehicle">
+                        <option value="">Choisir lors de la réservation</option>
+                    </select>
+                    <small style="color: var(--text2); font-size: 0.8rem;">Ce choix sera proposé dans le planning. L’admin pourra choisir l’autre voiture pour un cours.</small>
+                    <small id="automaticVehicleRegistryStatus" role="status" style="display:block;color:#9c2f24;font-size:0.875rem;"></small>
                 </div>
 
                 <div class="form-group">
@@ -609,9 +679,30 @@
                 <div class="form-group">
                     <label for="workSchedule">Horaires de travail</label>
                     <select id="workSchedule" onchange="toggleScheduleDetails()">
-                        <option value="full_time">Temps plein (7h-19h tous les jours)</option>
+                        <option value="full_time">Temps plein · 16 cours de 45 min</option>
                         <option value="part_time">Mi-temps (horaires personnalises)</option>
                     </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="extraTenMinuteBreaks">Pauses du planning</label>
+                    <select id="extraTenMinuteBreaks">
+                        <option value="false">2 pauses de 20 min · 7h–19h40</option>
+                        <option value="true">2 pauses de 20 + 2 de 10 min · 7h–20h</option>
+                        <option value="none">Sans pause : 16 cours de 45 min, 7h–19h</option>
+                    </select>
+                    <small style="color: var(--text2); font-size: 0.8rem; display: block; margin-top: 8px;">
+                        Les pauses ne comptent pas dans les 12 heures de conduite. Prévisualise les horaires recalculés à partir de demain. Les séances en conflit gardent leur horaire.
+                    </small>
+                    <section id="instructorBreakPreview" class="break-preview" aria-labelledby="instructorBreakPreviewTitle" hidden>
+                        <h3 id="instructorBreakPreviewTitle">Aperçu des horaires</h3>
+                        <p id="instructorBreakPreviewStatus" role="status"></p>
+                        <div id="instructorBreakPreviewDetails"></div>
+                        <label id="instructorBreakConfirmation" class="checkbox-label break-preview-confirmation" hidden>
+                            <input id="confirmRetainedBreakSlots" type="checkbox">
+                            Je confirme que les horaires en conflit restent en place et que les autres changements peuvent être appliqués.
+                        </label>
+                    </section>
                 </div>
 
                 <div id="scheduleDetails" style="display: none;">
@@ -802,11 +893,34 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
+    <script src="assets/js/lesson-schedule.js?v=20261106-break-reschedule"></script>
+    <script src="assets/js/instructor-schedule-options.js?v=20261018-optional-10-minute-breaks"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/instructor-vehicle-registry.js?v=20261026"></script>
     <script>
         window.onload = loadInstructors;
+        const instructorVehicleRegistry = window.InstructorVehicleRegistry.create(window);
+        const instructorForm = document.getElementById('instructorForm');
+        const breakPreference = document.getElementById('extraTenMinuteBreaks');
+        const breakPreview = document.getElementById('instructorBreakPreview');
+        const breakPreviewStatus = document.getElementById('instructorBreakPreviewStatus');
+        const breakPreviewDetails = document.getElementById('instructorBreakPreviewDetails');
+        const breakConfirmation = document.getElementById('instructorBreakConfirmation');
+        const confirmRetainedBreakSlots = document.getElementById('confirmRetainedBreakSlots');
+        const parisDay = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'full', timeZone: 'Europe/Paris' });
+        const parisTime = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' });
+        const breakConflictLabels = {
+            INSTRUCTOR_RESCHEDULE_INSTRUCTOR_CONFLICT: 'Le moniteur a déjà un cours, un examen ou une indisponibilité sur l’horaire envisagé.',
+            INSTRUCTOR_RESCHEDULE_STUDENT_CONFLICT: 'L’élève a déjà un autre cours sur l’horaire envisagé.',
+            INSTRUCTOR_RESCHEDULE_VEHICLE_CONFLICT: 'Le véhicule est déjà occupé sur l’horaire envisagé.',
+            INSTRUCTOR_RESCHEDULE_CONSECUTIVE_COURSE_LIMIT: 'Le changement dépasserait trois cours consécutifs pour cet élève.',
+            INSTRUCTOR_RESCHEDULE_GROUP_CROSSES_BREAK: 'La pause couperait un cours groupé.',
+            CONTRACT_EARLY_START_CONSENT_REQUIRED: 'La séance avancerait dans le délai de rétractation sans demande expresse.'
+        };
+        let breakPreviewRequest = null;
+        let instructorSavePending = false;
 
         async function adminInstructorsRequest(path = '', options = {}) {
             const token = window.authSession?.getToken?.();
@@ -831,15 +945,114 @@
             return result;
         }
 
+        function clearBreakChangePreview() {
+            breakPreviewRequest = null;
+            breakPreview.hidden = true;
+            breakPreviewStatus.textContent = '';
+            breakPreviewDetails.replaceChildren();
+            breakConfirmation.hidden = true;
+            confirmRetainedBreakSlots.checked = false;
+        }
+
+        function hasBreakPreferenceChange(data) {
+            return Boolean(data.id && breakPreference.value !== breakPreference.dataset.savedValue);
+        }
+
+        function addBreakPreviewRows(label, rows, { kept = false, retired = false } = {}) {
+            if (!rows?.length) return;
+            const section = document.createElement('details');
+            section.open = kept;
+            if (kept) section.className = 'break-preview-conflicts';
+            const title = document.createElement('summary');
+            title.textContent = `${label} (${rows.length})`;
+            const list = document.createElement('ul');
+            for (const row of rows) {
+                const item = document.createElement('li');
+                const date = document.createElement('strong');
+                date.textContent = parisDay.format(new Date(row.start_at));
+                const before = document.createElement('span');
+                before.textContent = `Avant ${parisTime.format(new Date(row.start_at))}–${parisTime.format(new Date(row.end_at))}`;
+                const after = document.createElement('span');
+                const proposed = row.proposed_start && row.proposed_end
+                    ? `${parisTime.format(new Date(row.proposed_start))}–${parisTime.format(new Date(row.proposed_end))}` : '';
+                if (kept) {
+                    after.textContent = `${proposed ? `Horaire envisagé ${proposed}. ` : ''}Horaire actuel conservé. ${breakConflictLabels[row.reason] || ''}`;
+                } else {
+                    after.textContent = retired ? 'Ouverture retirée.' : `Après ${proposed}`;
+                }
+                item.append(date, before, after);
+                list.append(item);
+            }
+            section.append(title, list);
+            breakPreviewDetails.append(section);
+        }
+
+        function renderBreakChangePreview(preview) {
+            const date = parisDay.format(new Date(`${preview.effective_date}T12:00:00Z`));
+            const oldMode = [...breakPreference.options].find(option => option.value === breakPreference.dataset.savedValue);
+            const newMode = breakPreference.selectedOptions[0];
+            breakPreviewStatus.textContent = `À partir du ${date}. ${preview.moved_count} déplacé(s), ${preview.kept_count} conservé(s), ${preview.retired_count} ouverture(s) retirée(s).`;
+            const modes = document.createElement('p');
+            modes.textContent = `Avant — ${oldMode.textContent}. Après — ${newMode.textContent}.`;
+            breakPreviewDetails.replaceChildren(modes);
+            addBreakPreviewRows('Horaires déplacés', preview.moves);
+            addBreakPreviewRows('Horaires conservés suite à un conflit', preview.conflicts, { kept: true });
+            addBreakPreviewRows('Ouvertures retirées', preview.retired, { retired: true });
+            breakConfirmation.hidden = !preview.conflicts?.length;
+        }
+
+        function getBreakChangePreview(data) {
+            if (breakPreviewRequest) return breakPreviewRequest;
+            breakPreview.hidden = false;
+            breakPreviewStatus.textContent = 'Vérification des horaires…';
+            breakPreviewDetails.replaceChildren();
+            const request = adminInstructorsRequest('', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...data, action: 'preview_break_change' })
+            }).then(({ preview }) => {
+                if (breakPreviewRequest !== request) return null;
+                if (preview?.can_apply !== true || !preview.preview_token) throw new Error('INSTRUCTOR_RESCHEDULE_PREVIEW_REQUIRED');
+                renderBreakChangePreview(preview);
+                return preview;
+            }).catch(error => {
+                if (breakPreviewRequest !== request) return null;
+                breakPreviewRequest = null;
+                breakPreviewStatus.textContent = error.message === 'INSTRUCTOR_RESCHEDULE_NOT_INSTALLED'
+                    ? 'L’aperçu sera disponible après la mise à jour des plannings.'
+                    : breakConflictLabels[error.message] || 'L’aperçu des horaires n’a pas pu être chargé. Réessaie en enregistrant la fiche.';
+                throw error;
+            });
+            breakPreviewRequest = request;
+            return request;
+        }
+
+        instructorForm.addEventListener('input', event => {
+            if (event.target !== confirmRetainedBreakSlots) clearBreakChangePreview();
+        });
+        instructorForm.addEventListener('change', event => {
+            if (event.target === confirmRetainedBreakSlots) return;
+            clearBreakChangePreview();
+            if (event.target === breakPreference || event.target.id === 'workSchedule' || event.target.closest('#scheduleDetails')) {
+                const data = collectInstructorForm();
+                if (hasBreakPreferenceChange(data)) getBreakChangePreview(data).catch(() => {});
+            }
+        });
+
         function toggleScheduleDetails() {
             const workSchedule = document.getElementById('workSchedule').value;
             const scheduleDetails = document.getElementById('scheduleDetails');
             scheduleDetails.style.display = workSchedule === 'part_time' ? 'block' : 'none';
         }
 
+        function toggleAutomaticVehicleChoice() {
+            document.getElementById('automaticVehicleChoice').hidden =
+                !document.querySelector('input[name="specialite"][value="auto"]').checked;
+        }
+
         async function loadInstructors() {
             try {
-                const { instructors } = await adminInstructorsRequest();
+                const [{ instructors }] = await Promise.all([adminInstructorsRequest(), instructorVehicleRegistry.load()]);
 
                 const grid = document.getElementById('instructorsGrid');
                 const emptyState = document.getElementById('emptyState');
@@ -856,7 +1069,10 @@
                 grid.innerHTML = instructors.map(instructor => {
                     const initials = `${instructor.prenom[0]}${instructor.nom[0]}`.toUpperCase();
                     const specialites = instructor.specialites || [];
-                    const monthlySalaryCharges = Number(instructor.monthly_salary_charges || 2200);
+                    const monthlySalaryCharges = Number(instructor.monthly_salary_charges ?? NaN);
+                    const salaryLabel = Number.isFinite(monthlySalaryCharges)
+                        ? `${monthlySalaryCharges.toLocaleString('fr-FR')} € / mois` : 'À renseigner';
+                    const automaticVehicleLabel = window.InstructorVehicleRegistry.escapeHtml(instructorVehicleRegistry.label(instructor.preferred_automatic_vehicle_id));
                     
                     const specBadges = specialites.map(s => {
                         if (s === 'manual') return '<span class="spec-badge manual">BM</span>';
@@ -891,8 +1107,14 @@
                                 ` : ''}
                                 <div class="detail-row">
                                     <i class="fas fa-euro-sign"></i>
-                                    <span>Salaire + charges : ${monthlySalaryCharges.toLocaleString('fr-FR')}€/mois</span>
+                                    <span>Salaire + charges : ${salaryLabel}</span>
                                 </div>
+                                <div class="detail-row">
+                                    <i class="fas fa-id-card"></i>
+                                    <span>${instructor.teaching_authorization_number ? `Autorisation ${instructor.teaching_authorization_number}` : 'Autorisation a renseigner'}</span>
+                                </div>
+                                ${automaticVehicleLabel ? `<div class="detail-row"><i class="fas fa-car"></i><span>${automaticVehicleLabel}</span></div>` : ''}
+                                ${instructor.no_automatic_breaks === true ? '<div class="detail-row"><i class="far fa-clock"></i><span>Sans pause · 16 cours de 45 min · 7h–19h</span></div>' : ''}
                                 ${specBadges ? `
                                 <div class="specialites">
                                     ${specBadges}
@@ -920,33 +1142,46 @@
         function openAddModal() {
             document.getElementById('modalTitle').textContent = 'Ajouter un moniteur';
             document.getElementById('instructorForm').reset();
+            clearBreakChangePreview();
             document.getElementById('instructorId').value = '';
+            document.getElementById('instructorId').dataset.breakScheduleRevision = '';
             document.getElementById('password').required = true;
             document.getElementById('monthlySalaryCharges').value = '2200';
+            document.getElementById('extraTenMinuteBreaks').value = 'false';
+            breakPreference.dataset.savedValue = breakPreference.value;
+            instructorVehicleRegistry.render('', false);
+            instructorVehicleRegistry.load();
+            toggleScheduleDetails();
+            toggleAutomaticVehicleChoice();
             document.getElementById('instructorModal').classList.add('active');
         }
 
         function closeModal() {
+            clearBreakChangePreview();
             document.getElementById('instructorModal').classList.remove('active');
         }
 
-        async function saveInstructor(event) {
-            event.preventDefault();
-
+        function collectInstructorForm() {
             const id = document.getElementById('instructorId').value;
             const prenom = document.getElementById('prenom').value.trim();
             const nom = document.getElementById('nom').value.trim();
             const gender = document.getElementById('gender').value;
             const email = document.getElementById('email').value.trim();
             const telephone = document.getElementById('telephone').value.trim();
+            const teachingAuthorizationNumber = document.getElementById('teachingAuthorizationNumber').value.trim();
+            const teachingAuthorizationDate = document.getElementById('teachingAuthorizationDate').value;
             const password = document.getElementById('password').value;
             const monthlySalaryCharges = Number(document.getElementById('monthlySalaryCharges').value || 2200);
             const isActive = document.getElementById('isActive').checked;
             const visibleToStudents = document.getElementById('visibleToStudents').checked;
             const workSchedule = document.getElementById('workSchedule').value;
+            const extraTenMinuteBreaks = document.getElementById('extraTenMinuteBreaks').value === 'true';
+            const noAutomaticBreaks = document.getElementById('extraTenMinuteBreaks').value === 'none';
 
             const specialites = Array.from(document.querySelectorAll('input[name="specialite"]:checked'))
                 .map(cb => cb.value);
+            const preferredAutomaticVehicle = specialites.includes('auto')
+                ? document.getElementById('preferredAutomaticVehicle').value || null : null;
 
             // Recuperer les horaires personnalises si mi-temps
             let customSchedule = null;
@@ -983,40 +1218,111 @@
                 };
             }
 
-            try {
-                const instructorData = {
-                    id,
-                    prenom,
-                    nom,
-                    gender,
-                    email,
-                    telephone: telephone || null,
-                    password,
-                    monthly_salary_charges: Number.isFinite(monthlySalaryCharges) && monthlySalaryCharges >= 0 ? monthlySalaryCharges : 2200,
-                    specialites,
-                    is_active: isActive,
-                    visible_to_students: visibleToStudents,
-                    work_schedule: workSchedule,
-                    custom_schedule: customSchedule
-                };
+            return {
+                id,
+                prenom,
+                nom,
+                gender,
+                email,
+                telephone: telephone || null,
+                teaching_authorization_number: teachingAuthorizationNumber,
+                teaching_authorization_date: teachingAuthorizationDate,
+                password,
+                monthly_salary_charges: Number.isFinite(monthlySalaryCharges) && monthlySalaryCharges >= 0 ? monthlySalaryCharges : 2200,
+                specialites,
+                is_active: isActive,
+                visible_to_students: visibleToStudents,
+                work_schedule: workSchedule,
+                extra_ten_minute_breaks: extraTenMinuteBreaks,
+                no_automatic_breaks: noAutomaticBreaks,
+                preferred_automatic_vehicle_id: preferredAutomaticVehicle,
+                custom_schedule: customSchedule
+            };
+        }
 
-                await adminInstructorsRequest('', {
+        async function saveInstructor(event) {
+            event.preventDefault();
+            if (instructorSavePending) return;
+            const instructorData = collectInstructorForm();
+            const changesPauses = hasBreakPreferenceChange(instructorData);
+            if (instructorData.id && !changesPauses) {
+                delete instructorData.extra_ten_minute_breaks;
+                delete instructorData.no_automatic_breaks;
+            }
+            const submit = instructorForm.querySelector('[type="submit"]');
+            instructorSavePending = true;
+            submit.disabled = true;
+            try {
+                if (changesPauses) {
+                    const preview = await getBreakChangePreview(instructorData);
+                    if (!preview) return;
+                    if (preview.conflicts?.length && !confirmRetainedBreakSlots.checked) {
+                        confirmRetainedBreakSlots.focus();
+                        return;
+                    }
+                    instructorData.break_change_preview_token = preview.preview_token;
+                }
+                const saved = await adminInstructorsRequest('', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(instructorData)
                 });
 
-                alert('OK Moniteur enregistre avec succes !');
+                const change = saved.break_change || saved.instructor?.break_schedule_history?.at(-1);
+                const previousRevision = document.getElementById('instructorId').dataset.breakScheduleRevision || '';
+                if (saved.break_change?.effective_date || (change?.id && change.id !== previousRevision)) {
+                    const date = new Date(`${change.effective_date}T12:00:00`).toLocaleDateString('fr-FR');
+                    const moved = change.moved_count ?? change.moved_slots ?? 0;
+                    const kept = change.kept_count ? ` ${change.kept_count} horaire(s) conservé(s).` : '';
+                    alert(`Moniteur enregistré. ${moved} cours ou créneau(x) recalculé(s) à partir du ${date}.${kept} Les nouveaux horaires sont communs aux espaces élève, moniteur et admin.`);
+                    try { localStorage.setItem('breteuil-instructor-schedule-updated', JSON.stringify({ at: Date.now(), id: instructorData.id })); } catch (_) {}
+                } else alert('Moniteur enregistré avec succès !');
                 closeModal();
                 loadInstructors();
 
             } catch (err) {
                 console.error('Erreur:', err);
-                if (err.message === 'INSTRUCTOR_SALARY_COLUMN_MISSING') {
+                if (changesPauses && ['INSTRUCTOR_RESCHEDULE_PREVIEW_REQUIRED', 'INSTRUCTOR_RESCHEDULE_PREVIEW_STALE'].includes(err.message)) {
+                    clearBreakChangePreview();
+                    const currentData = collectInstructorForm();
+                    if (hasBreakPreferenceChange(currentData)) {
+                        const refreshed = await getBreakChangePreview(currentData).catch(() => null);
+                        if (refreshed) alert('Le planning a changé. Vérifie l’aperçu actualisé, puis enregistre de nouveau la fiche.');
+                    }
+                } else if (err.message === 'INSTRUCTOR_SALARY_COLUMN_MISSING') {
                     alert("La colonne salaire des moniteurs manque dans Supabase. Execute la migration sql/profitability-storage.sql puis recommence.");
+                } else if (err.message === 'INSTRUCTOR_AUTHORIZATION_COLUMNS_MISSING') {
+                    alert("Les champs d'autorisation d'enseigner manquent dans Supabase. Execute la migration sql/contract-instructor-authorization.sql puis recommence.");
+                } else if (err.message === 'INSTRUCTOR_BREAK_PREFERENCE_COLUMN_MISSING') {
+                    alert("Le choix des pauses n'est pas encore installé en base. Il sera disponible après l'application de la migration des plannings.");
+                } else if (err.message === 'INSTRUCTOR_AUTOMATIC_VEHICLE_COLUMN_MISSING') {
+                    alert("Le choix entre les deux voitures automatiques n’est pas encore activé. Le moniteur n’a pas été enregistré ; réessaie après son activation.");
+                } else if (err.message === 'INVALID_INSTRUCTOR_AUTOMATIC_VEHICLE') {
+                    alert("Choisis une voiture automatique active dans le registre des véhicules.");
+                } else if (err.message === 'INVALID_INSTRUCTOR_BREAK_PREFERENCE') {
+                    alert("Choisis une seule organisation des pauses dans le formulaire.");
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_NOT_INSTALLED') {
+                    alert("Le recalcul automatique des horaires doit être activé en base avant de modifier les pauses. Aucun cours n’a été déplacé.");
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_INSTRUCTOR_CONFLICT') {
+                    alert("Le nouvel horaire chevauche un examen ou une indisponibilité du moniteur. Aucun changement n’a été enregistré.");
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_STUDENT_CONFLICT') {
+                    alert("Un élève a déjà un autre cours sur le nouvel horaire. Aucun changement n’a été enregistré.");
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_VEHICLE_CONFLICT') {
+                    alert("Une voiture est déjà réservée sur un nouvel horaire, ou son affectation doit être vérifiée. Aucun changement n’a été enregistré.");
+                } else if (err.message === 'CONTRACT_EARLY_START_CONSENT_REQUIRED') {
+                    alert('Le nouvel horaire avancerait une séance dans le délai de rétractation sans demande expresse de l’élève. Aucun cours n’a été déplacé.');
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_CONSECUTIVE_COURSE_LIMIT') {
+                    alert("Le recalcul ferait dépasser trois cours consécutifs à un élève. Aucun changement n’a été enregistré.");
+                } else if (err.message === 'INSTRUCTOR_RESCHEDULE_GROUP_CROSSES_BREAK') {
+                    alert("Une nouvelle pause couperait un cours groupé déjà réservé. Ajuste ce cours avant d’ajouter cette pause. Aucun changement n’a été enregistré.");
+                } else if (err.message === 'INSTRUCTOR_AUTHORIZATION_REQUIRED') {
+                    alert("Renseigne le numero et la date de delivrance de l'autorisation d'enseigner.");
                 } else {
                     alert('Erreur lors de l\'enregistrement');
                 }
+            } finally {
+                instructorSavePending = false;
+                submit.disabled = false;
             }
         }
 
@@ -1029,22 +1335,32 @@
                 }
 
                 document.getElementById('modalTitle').textContent = 'Modifier le moniteur';
+                clearBreakChangePreview();
                 document.getElementById('instructorId').value = instructor.id;
+                document.getElementById('instructorId').dataset.breakScheduleRevision = instructor.break_schedule_history?.at(-1)?.id || '';
                 document.getElementById('prenom').value = instructor.prenom;
                 document.getElementById('nom').value = instructor.nom;
                 document.getElementById('gender').value = instructor.gender || 'male';
                 document.getElementById('email').value = instructor.email;
                 document.getElementById('telephone').value = instructor.telephone || '';
+                document.getElementById('teachingAuthorizationNumber').value = instructor.teaching_authorization_number || '';
+                document.getElementById('teachingAuthorizationDate').value = instructor.teaching_authorization_date || '';
                 document.getElementById('password').value = '';
                 document.getElementById('password').required = false;
-                document.getElementById('monthlySalaryCharges').value = instructor.monthly_salary_charges || 2200;
+                document.getElementById('monthlySalaryCharges').value = instructor.monthly_salary_charges ?? '';
                 document.getElementById('isActive').checked = instructor.is_active;
                 document.getElementById('visibleToStudents').checked = instructor.visible_to_students || false;
                 document.getElementById('workSchedule').value = instructor.work_schedule || 'full_time';
+                document.getElementById('extraTenMinuteBreaks').value = instructor.no_automatic_breaks === true ? 'none'
+                    : instructor.extra_ten_minute_breaks === true ? 'true' : 'false';
+                breakPreference.dataset.savedValue = breakPreference.value;
+                instructorVehicleRegistry.render(instructor.preferred_automatic_vehicle_id || '', true);
+                instructorVehicleRegistry.load();
 
                 document.querySelectorAll('input[name="specialite"]').forEach(cb => {
                     cb.checked = (instructor.specialites || []).includes(cb.value);
                 });
+                toggleAutomaticVehicleChoice();
 
                 // Charger les horaires personnalises si mi-temps
                 toggleScheduleDetails();
@@ -1052,8 +1368,17 @@
                     const schedule = instructor.custom_schedule;
                     ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'].forEach(day => {
                         if (schedule[day]) {
-                            document.getElementById(`${day}_start`).value = schedule[day].start || '';
-                            document.getElementById(`${day}_end`).value = schedule[day].end || '';
+                            for (const boundary of ['start', 'end']) {
+                                const select = document.getElementById(`${day}_${boundary}`);
+                                const saved = schedule[day][boundary] || '';
+                                if (saved && ![...select.options].some(option => option.value === saved)) {
+                                    const option = document.createElement('option');
+                                    option.value = saved;
+                                    option.textContent = `${saved} (horaire enregistré)`;
+                                    select.append(option);
+                                }
+                                select.value = saved;
+                            }
                         }
                     });
                 }
@@ -1085,9 +1410,11 @@
             document.getElementById('logoutBtn')?.click();
         }
     </script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/js/admin-staff-posts.js?v=20261104"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>
 

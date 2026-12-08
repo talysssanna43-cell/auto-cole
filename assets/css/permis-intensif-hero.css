@@ -1,0 +1,41 @@
+.express-page .express-hero { background: #f5f5f7; color: #1a1a2e; overflow: hidden; }
+.express-page .express-hero .accelerated-hero-copy { padding-block: 54px 58px; }
+.express-page .express-hero .accelerated-hero-visual { height: 535px; }
+.express-page .express-hero-photo { right: 0; bottom: 0; width: 430px; height: auto; max-width: none; mix-blend-mode: multiply; }
+.express-hero-paint { position: absolute; z-index: 3; top: 92px; left: -24px; display: flex; align-items: center; justify-content: center; flex-direction: column; width: 220px; aspect-ratio: 1; margin: 0; border-radius: 50%; background: #fff; color: #f00078; font-family: 'Breteuil Marker', cursive; line-height: 1; text-align: center; transform: rotate(-9deg); box-shadow: 0 6px 28px rgba(28,28,36,0.0392156862745098); }
+.express-hero-paint span { font-size: 30px; }
+.express-hero-paint strong { margin: 2px 0 0; font-size: 88px; font-weight: 400; line-height: .9; }
+.express-hero-paint span:last-child { font-size: 34px; }
+.express-page .express-hero .accelerated-hero-actions .formation-button { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 16px 28px; border: 1px solid transparent; border-radius: 999px; font-size: 16px; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; }
+.express-page .express-hero .accelerated-hero-actions .formation-button-primary { background: #f00078; border-color: #f00078; box-shadow: 0 8px 24px rgba(28,28,36,0.14901960784313725); color: #fff; }
+.express-page .express-hero .accelerated-hero-actions .formation-button-primary:hover { background: #f00078; border-color: #f00078; }
+.express-page .express-hero .accelerated-hero-actions .formation-button-secondary { background: #fff; border: 2px solid #f5f5f7; color: #f00078; }
+.express-page .express-hero .accelerated-hero-actions .formation-button-secondary:hover { border-color: #f00078; color: #f00078; }
+.express-page .express-hero .accelerated-hero-actions a:focus-visible { outline: 3px solid #f00078; outline-offset: 4px; }
+.express-options { padding-top: 24px; }
+.express-options .mode-switch { margin-top: 0; }
+@media (max-width: 950px) and (min-width: 701px) {
+  .express-page .express-hero-photo { right: -28px; width: 390px; }
+  .express-hero-paint { top: 104px; left: -15px; width: 180px; }
+  .express-hero-paint span { font-size: 25px; }
+  .express-hero-paint strong { font-size: 72px; }
+  .express-hero-paint span:last-child { font-size: 28px; }
+}
+@media (max-width: 700px) {
+  .express-page .express-hero .accelerated-hero-copy { padding-block: 30px 22px; }
+  .express-page .express-hero .accelerated-hero-actions .formation-button { width: 100%; min-height: 50px; padding: 14px 18px; font-size: 14px; }
+  .express-page .express-hero .accelerated-hero-visual { height: 385px; }
+  .express-page .express-hero-photo { right: -10px; width: min(80%, 320px); }
+  .express-hero-paint { top: 44px; left: -8px; width: 150px; }
+  .express-hero-paint span { font-size: 21px; }
+  .express-hero-paint strong { font-size: 62px; }
+  .express-hero-paint span:last-child { font-size: 24px; }
+  .express-options { padding-top: 20px; }
+}
+@media (max-width: 360px) {
+  .express-page .express-hero .accelerated-hero-visual { height: 340px; }
+  .express-hero-paint { width: 132px; top: 42px; }
+  .express-hero-paint span { font-size: 19px; }
+  .express-hero-paint strong { font-size: 55px; }
+  .express-hero-paint span:last-child { font-size: 21px; }
+}

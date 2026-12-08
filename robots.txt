@@ -1,11 +1,5 @@
 User-agent: *
 Allow: /
-Disallow: /test-
-Disallow: /debug-
-Disallow: /check-
-Disallow: /fix-
-Disallow: /auto-
-Disallow: /sync-
 Disallow: /.netlify/
 
 Sitemap: https://autoecolebreteuil.com/sitemap.xml

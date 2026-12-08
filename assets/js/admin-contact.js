@@ -137,10 +137,22 @@ function setAgendaToday() {
 
 function requestDetails(request) {
     const message = String(request.message || '');
-    const isAdvisorRequest = /demande de rappel conseiller|créneau souhaité|creneau souhaite|créneau de rappel souhaité|creneau de rappel souhaite|rappel souhaité|rappel souhaite/i.test(message);
-    const callbackDate = prefixedLine(message, ['Date souhaitée', 'Date souhaitee', 'Date de rappel souhaitée', 'Date de rappel souhaitee']);
-    const callbackSlot = prefixedLine(message, ['Créneau souhaité', 'Creneau souhaite', 'Créneau de rappel souhaité', 'Creneau de rappel souhaite']);
-    const subject = prefixedLine(message, ['Sujet']) || request.sujet || 'Autre';
+    if (request.sujet === 'financement') {
+        return {
+            isAdvisorRequest: false,
+            subject: 'Demande de financement',
+            clientMessage: message,
+            createdAtLabel: formatDateTime(request.created_at)
+        };
+    }
+    const isAdvisorRequest = request.checkin_response === 'more'
+        || /demande de rappel conseiller|créneau souhaité|creneau souhaite|créneau de rappel souhaité|creneau de rappel souhaite|rappel souhaité|rappel souhaite/i.test(message);
+    const callbackDate = request.checkin_callback_date
+        || prefixedLine(message, ['Date souhaitée', 'Date souhaitee', 'Date de rappel souhaitée', 'Date de rappel souhaitee']);
+    const callbackSlot = request.checkin_callback_slot
+        || prefixedLine(message, ['Créneau souhaité', 'Creneau souhaite', 'Créneau de rappel souhaité', 'Creneau de rappel souhaite']);
+    const subject = request.checkin_response === 'more' ? 'Complément d’informations demandé'
+        : prefixedLine(message, ['Sujet']) || request.sujet || 'Autre';
     const clientMessage = prefixedLine(message, ['Message', 'Motif', 'Commentaire']) || (isAdvisorRequest ? '' : message);
     const cleanCallbackDate = /^\d{4}-\d{2}-\d{2}$/.test(callbackDate) ? callbackDate : '';
 
@@ -205,7 +217,7 @@ async function loadContactRequests() {
         allContactRequests = payload.items || [];
 
         updateStats(allContactRequests);
-        updateContactBadge(allContactRequests);
+        window.dispatchEvent(new Event('contact-badge-refresh'));
         displayAdvisorAgenda(allContactRequests);
 
         const selectedStatus = statusFilter ? statusFilter.value : 'tous';
@@ -251,7 +263,7 @@ function updateStats(requests) {
 function statusMeta(status) {
     const metas = {
         nouveau: { label: 'Nouveau', color: '#ff9500', bg: 'rgba(255,149,0,0.15)' },
-        en_cours: { label: 'En cours', color: '#0071e3', bg: 'rgba(0,113,227,0.15)' },
+        en_cours: { label: 'Vue', color: '#0071e3', bg: 'rgba(0,113,227,0.15)' },
         resolu: { label: 'Contacté', color: '#34c759', bg: 'rgba(52,199,89,0.15)' }
     };
     return metas[status] || { label: status || 'Sans statut', color: '#86868b', bg: 'rgba(134,134,139,0.15)' };
@@ -346,6 +358,7 @@ function advisorAgendaCardHtml(request, details) {
                 </div>
                 <span class="agenda-status">${escapeHtml(meta.label)}</span>
             </div>
+            ${request.checkin_response === 'more' ? '<p class="checkin-note">L’élève souhaite être recontacté après le mail de suivi.</p>' : ''}
             <p class="agenda-card-message"><strong>Commentaire :</strong> ${escapeHtml(message)}</p>
             <div class="agenda-card-contact">
                 ${telephone ? `<a href="${escapeHtml(phoneLink)}"><i class="fas fa-phone"></i> ${escapeHtml(telephone)}</a>` : ''}
@@ -388,6 +401,16 @@ function contactRequestHtml(request) {
     const phoneLink = telHref(telephone);
     const emailLink = mailHref(request.email);
     const sujetLabel = details.isAdvisorRequest ? 'Rappel conseiller' : details.subject;
+    const leadSource = { pagesjaunes: 'PagesJaunes / Solocal', permifast: 'PermiFast' }[request.lead_source];
+    const insurerReferral = request.lead_source === 'insurance_partner';
+    const transmission = { manual: 'Boîte manuelle', auto: 'Boîte automatique' }[request.lead_transmission] || 'Boîte à confirmer';
+    const leadPaused = Date.parse(request.lead_paused_until) > Date.now();
+    const emailSteps = Array.isArray(request.lead_email_steps) ? request.lead_email_steps : [];
+    const sentEmailCount = emailSteps.filter(step => step.status === 'sent').length;
+    const emailNeedsReview = emailSteps.some(step => step.status === 'review');
+    const canPause = leadSource && Object.hasOwn(request, 'lead_paused_until') && request.status !== 'resolu'
+        && Boolean(request.email && (request.lead_reply_requested || request.lead_email_consent_at))
+        && (window.authenticatedUser?.role || window.authSession?.getCachedUser?.()?.role) === 'admin';
 
     return `
         <article class="request-card">
@@ -395,6 +418,8 @@ function contactRequestHtml(request) {
                 <div>
                     <h3><i class="fas fa-user"></i>${escapeHtml(request.prenom)} ${escapeHtml(request.nom)}</h3>
                     <p>${escapeHtml(details.createdAtLabel)}</p>
+                    ${leadSource ? `<p>${escapeHtml(leadSource)} · ${transmission}</p>` : ''}
+                    ${insurerReferral ? '<p>Assureur partenaire</p>' : ''}
                 </div>
                 <span class="status-pill" style="background:${meta.bg};color:${meta.color};">${escapeHtml(meta.label)}</span>
             </div>
@@ -415,7 +440,15 @@ function contactRequestHtml(request) {
                 <div class="request-info">
                     <span>Sujet</span>
                     <strong>${escapeHtml(sujetLabel)}</strong>
+                    ${leadSource && request.lead_source_ref ? `<p>Réf. partenaire ${escapeHtml(request.lead_source_ref)}</p>` : ''}
                 </div>
+                ${leadSource ? `<div class="request-info">
+                    <span>Suivi par e-mail</span>
+                    <strong>${!request.email ? 'Adresse non communiquée' : request.status === 'resolu' ? 'Demande traitée' : leadPaused ? 'Pris en charge par l’agence' : request.lead_email_consent_at ? 'Accord de relance enregistré' : request.lead_reply_requested ? 'Réponse au devis uniquement' : 'À traiter par l’agence'}</strong>
+                    ${leadPaused ? `<p>En pause jusqu’au ${escapeHtml(new Date(request.lead_paused_until).toLocaleDateString('fr-FR', { timeZone: 'Europe/Paris' }))}.</p>` : ''}
+                    ${sentEmailCount ? `<p>${sentEmailCount} e-mail${sentEmailCount > 1 ? 's envoyés' : ' envoyé'}.</p>` : ''}
+                    ${emailNeedsReview ? '<p>Envoi à vérifier dans le suivi.</p>' : ''}
+                </div>` : ''}
             </div>
 
             <div class="request-message">
@@ -423,14 +456,21 @@ function contactRequestHtml(request) {
                 <p>${escapeHtml(details.clientMessage || request.message || 'Aucun message précisé')}</p>
             </div>
 
+            ${request.checkin_response === 'more' ? `
+                <div class="checkin-note"><strong>Demande de précisions reçue après le mail de suivi.</strong>
+                    À recontacter ${escapeHtml(formatDay(request.checkin_callback_date))}, ${escapeHtml(request.checkin_callback_slot)}.
+                </div>
+            ` : request.checkin_response === 'yes' ? '<div class="checkin-note is-complete">L’élève confirme avoir reçu toutes les informations.</div>' : ''}
+
             <div class="request-actions">
                 <select onchange="updateRequestStatus('${requestId}', this.value)" aria-label="Statut de la demande">
                     <option value="nouveau" ${request.status === 'nouveau' ? 'selected' : ''}>Nouveau</option>
-                    <option value="en_cours" ${request.status === 'en_cours' ? 'selected' : ''}>En cours</option>
+                    <option value="en_cours" ${request.status === 'en_cours' ? 'selected' : ''}>Vue</option>
                     <option value="resolu" ${request.status === 'resolu' ? 'selected' : ''}>Contacté</option>
                 </select>
                 ${telephone ? `<a class="action-call" href="${escapeHtml(phoneLink)}"><i class="fas fa-phone"></i> Rappeler</a>` : ''}
                 ${request.email ? `<a class="action-mail" href="${escapeHtml(emailLink)}"><i class="fas fa-envelope"></i> Email</a>` : ''}
+                ${canPause ? `<button class="action-ok" type="button" onclick="setPartnerLeadPause(this, '${requestId}', ${!leadPaused})">${leadPaused ? 'Reprendre les relances' : 'Prendre en charge'}</button>` : ''}
                 ${request.status !== 'resolu' ? `<button class="action-ok" type="button" onclick="markContacted('${requestId}')"><i class="fas fa-check"></i> OK contacté</button>` : ''}
                 <button class="action-delete" type="button" onclick="deleteContactRequest('${requestId}')" title="Supprimer">
                     <i class="fas fa-times"></i>
@@ -438,6 +478,18 @@ function contactRequestHtml(request) {
             </div>
         </article>
     `;
+}
+
+async function setPartnerLeadPause(button, requestId, paused) {
+    if (!requestId || button.disabled) return;
+    button.disabled = true;
+    try {
+        await adminContactRequest({ method: 'POST', body: JSON.stringify({ action: 'partner_pause', id: requestId, paused }) });
+        await loadContactRequests();
+    } catch (error) {
+        alert(error.message === 'PARTNER_EMAILS_NOT_READY' ? 'Le suivi automatique doit encore être activé.' : 'Impossible de modifier la prise en charge pour le moment.');
+        button.disabled = false;
+    }
 }
 
 async function updateRequestStatus(requestId, newStatus) {
@@ -475,23 +527,66 @@ async function deleteContactRequest(requestId) {
     }
 }
 
-function updateContactBadge(requests) {
-    const badge = document.getElementById('contactBadge');
-    if (!badge) return;
+function bindPartnerLeadImport() {
+    const form = document.getElementById('partnerLeadImportForm');
+    if (!form) return;
+    const save = document.getElementById('partnerLeadImportSave');
+    const feedback = document.getElementById('partnerLeadImportFeedback');
+    const preview = form.querySelector('button[type="submit"]');
+    let verified = null;
+    form.addEventListener('input', () => {
+        verified = null;
+        save.disabled = true;
+        feedback.textContent = '';
+    });
 
-    const newCount = requests.filter((request) => request.status === 'nouveau').length;
-    if (newCount > 0) {
-        badge.textContent = newCount;
-        badge.style.display = 'inline-flex';
-    } else {
-        badge.style.display = 'none';
+    async function run(action) {
+        const source = form.elements.source.value;
+        const text = form.elements.leads.value;
+        if (action === 'import' && (verified?.source !== source || verified.text !== text)) return;
+        verified = null;
+        save.disabled = preview.disabled = true;
+        feedback.dataset.state = '';
+        try {
+            const payload = JSON.parse(text);
+            const reply = await fetch('/.netlify/functions/admin-import-partner-leads', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${window.authSession?.getToken?.() || ''}` },
+                body: JSON.stringify({ action, source, leads: payload })
+            });
+            const result = await reply.json().catch(() => ({}));
+            if (!reply.ok || !result.ok) {
+                const detail = result.invalid ? `Demandes à corriger dans le lot : ${result.invalid.join(', ')}.`
+                    : reply.status === 401 ? 'Connecte-toi avec un compte administrateur.'
+                        : reply.status >= 500 || reply.status === 404 ? 'Le service d’import est indisponible.' : 'Vérifie le format du lot.';
+                throw new Error(detail);
+            }
+            if (action === 'preview') {
+                if (source !== form.elements.source.value || text !== form.elements.leads.value) return;
+                verified = { source, text };
+                save.disabled = result.ready === 0;
+                feedback.textContent = `${result.ready} à enregistrer, ${result.existing} déjà présentes, ${result.repeated} répétées dans le lot.`;
+            } else {
+                if (source === form.elements.source.value && text === form.elements.leads.value) form.elements.leads.value = '';
+                feedback.textContent = `${result.imported} enregistrées, ${result.skipped} déjà présentes ou répétées.`;
+                loadContactRequests();
+            }
+        } catch (error) {
+            feedback.dataset.state = 'error';
+            feedback.textContent = error instanceof SyntaxError ? 'Les données du lot doivent être au format JSON.' : error.message;
+        } finally {
+            preview.disabled = false;
+        }
     }
+    form.addEventListener('submit', event => { event.preventDefault(); run('preview'); });
+    save.addEventListener('click', () => run('import'));
 }
 
 function initContactPage() {
     if (contactPageInitialized) return;
     contactPageInitialized = true;
     setSelectedAgendaDate(todayIso());
+    bindPartnerLeadImport();
 
     const statusFilter = document.getElementById('statusFilter');
     if (statusFilter) {

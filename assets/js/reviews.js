@@ -1,6 +1,7 @@
-// Avis Google - aucune donn?e d'avis invent?e.
+// Avis Google - aucune donnée d'avis inventée.
 const GOOGLE_MAPS_URL = 'https://www.google.com/maps/place/Auto-Ecole+Breteuil/@43.2897957,5.3785036,15.24z/data=!3m1!5s0x12c9c0b775ba4549:0xbfe923b2b6f00aec!4m8!3m7!1s0x12c9c0b776a83425:0x6d9a5634af880116!8m2!3d43.2892337!4d5.3758786!9m1!1b1!16s%2Fg%2F1tfhpphl?entry=ttu&g_ep=EgoyMDI2MDgwNC4wIKXMDSoASAFQAw%3D%3D';
 const GOOGLE_FALLBACK = {
+    source: 'selection',
     rating: 4.6,
     total: 184,
     reviews: [
@@ -9,32 +10,32 @@ const GOOGLE_FALLBACK = {
             author_reviews: '3 avis',
             rating: 5,
             relative_time_description: 'il y a 9 mois',
-            text: "Je vous recommande l'auto-?cole Breteuil !\n\nApr?s plusieurs ?checs au permis, et ne pouvant plus me permettre d'?tendre sur plusieurs mois mes cours de conduite, j'ai fait appel ? cette auto-?cole sp?cialis?e dans la conduite acc?l?r?e. Les ?changes ont ?t? fluides, et j'ai eu rapidement une date d'examen. Mention sp?ciale ? mon moniteur Diego. Tr?s gentil et p?dagogue, vous progresserez rapidement avec lui. J'ai finalement valid? mon permis avec un excellent score ? l'issue de mon stage acc?l?r?.\n\nRien ? signaler, vous pouvez foncer.",
-            visit: 'Visit? en septembre 2025'
+            text: "Je vous recommande l'auto-école Breteuil !\n\nAprès plusieurs échecs au permis, et ne pouvant plus me permettre d'étendre sur plusieurs mois mes cours de conduite, j'ai fait appel à cette auto-école spécialisée dans la conduite accélérée. Les échanges ont été fluides, et j'ai eu rapidement une date d'examen. Mention spéciale à mon moniteur Diego. Très gentil et pédagogue, vous progresserez rapidement avec lui. J'ai finalement validé mon permis avec un excellent score à l'issue de mon stage accéléré.\n\nRien à signaler, vous pouvez foncer.",
+            visit: 'Visité en septembre 2025'
         },
         {
-            author_name: 'In?s Douat',
+            author_name: 'Inès Douat',
             author_reviews: '2 avis',
             rating: 5,
             relative_time_description: 'il y a 4 mois',
-            text: "Je mets 5 ?toiles ? cette auto-?cole. En effet, de l'accueil jusqu'? l'obtention de mon permis les moniteurs ont juste ?t? super ! Nelly, Samy et Milenne sont tr?s p?dagogiques et bienveillants, ils m'ont appris m?thodiquement la conduite et m'ont pouss? vers la r?ussite. Je recommande.",
-            visit: 'Visit? en mars'
+            text: "Je mets 5 étoiles à cette auto-école. En effet, de l'accueil jusqu'à l'obtention de mon permis les moniteurs ont juste été super ! Nelly, Samy et Milenne sont très pédagogiques et bienveillants, ils m'ont appris méthodiquement la conduite et m'ont poussé vers la réussite. Je recommande.",
+            visit: 'Visité en mars'
         },
         {
             author_name: 'Milo Abitbol',
             author_reviews: '11 avis',
             rating: 5,
             relative_time_description: 'il y a 5 mois',
-            text: "Je met 5 ?toiles car mon exp?rience la bas ?tait tout simplement parfaite, de l?administration aux heures de conduites, le personnel est exceptionnel, je pense surtout ? Samy avec qui j?ai beaucoup rigol? et appris, qui a fait de mon permis une vrai partie de plaisir, c?est vraiment une personne en or. Merci aussi ? Myl?ne qui avec un peu plus de s?rieux ma permis de mieux comprendre le fonctionnement de la voiture et pour finir Nelly, qui a ?tait tout simplement extraordinaire de l?organisation de mon dossier a la recherche de dates d?examen en passant par l?organisation de mes heures de cours. J?ai obtenu mon permis en 2 mois ? 28/31 en l?ayant loup? 1 fois, je recommande grandement cette auto ?cole\nMerci ? toute l??quipe",
-            visit: 'Visit? en f?vrier'
+            text: "Je met 5 étoiles car mon expérience la bas était tout simplement parfaite, de l’administration aux heures de conduites, le personnel est exceptionnel, je pense surtout à Samy avec qui j’ai beaucoup rigolé et appris, qui a fait de mon permis une vrai partie de plaisir, c’est vraiment une personne en or. Merci aussi à Mylène qui avec un peu plus de sérieux ma permis de mieux comprendre le fonctionnement de la voiture et pour finir Nelly, qui a était tout simplement extraordinaire de l’organisation de mon dossier a la recherche de dates d’examen en passant par l’organisation de mes heures de cours. J’ai obtenu mon permis en 2 mois à 28/31 en l’ayant loupé 1 fois, je recommande grandement cette auto école\nMerci à toute l’équipe",
+            visit: 'Visité en février'
         },
         {
             author_name: 'Marie boussioux',
             author_reviews: '1 avis',
             rating: 4,
             relative_time_description: 'il y a 4 mois',
-            text: "Les moniteurs sont r?ellement investis, tr?s p?dagogues et assurent un suivi personnalis? pour que chaque ?l?ve progresse ? son rythme.\nJe recommande vivement cette auto-?cole pour la qualit? de son accompagnement tout au long de mon parcours.\nGr?ce ? leur organisation, leur disponibilit? et leurs conseils, j?ai pu obtenir mon permis en seulement 2 mois, ce qui ?tait un v?ritable objectif pour moi.\nUne auto-?cole professionnelle, bienveillante et efficace, que je recommande les yeux ferm?s ? toute personne souhaitant r?ussir son permis dans les meilleures conditions.\nUn grand merci ? toute l??quipe pour votre soutien et votre implication !",
-            visit: 'Visit? en mars'
+            text: "Les moniteurs sont réellement investis, très pédagogues et assurent un suivi personnalisé pour que chaque élève progresse à son rythme.\nJe recommande vivement cette auto-école pour la qualité de son accompagnement tout au long de mon parcours.\nGrâce à leur organisation, leur disponibilité et leurs conseils, j'ai pu obtenir mon permis en seulement 2 mois, ce qui était un véritable objectif pour moi.\nUne auto-école professionnelle, bienveillante et efficace, que je recommande les yeux fermés à toute personne souhaitant réussir son permis dans les meilleures conditions.\nUn grand merci à toute l'équipe pour votre soutien et votre implication !",
+            visit: 'Visité en mars'
         }
     ],
     url: GOOGLE_MAPS_URL,
@@ -58,17 +59,18 @@ function escapeHtml(text = '') {
 }
 
 async function fetchGoogleReviews() {
-    const endpoints = ['/.netlify/functions/google-reviews', '/api/google-reviews', 'http://localhost:3000/api/google-reviews'];
-    let fallbackData = null;
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+        return GOOGLE_FALLBACK;
+    }
+    const endpoints = ['/.netlify/functions/google-reviews'];
 
     for (const endpoint of endpoints) {
         try {
-            const response = await fetch(endpoint, { cache: 'no-store' });
+            const response = await fetch(endpoint, { cache: 'no-store', signal: AbortSignal.timeout(6000) });
             if (!response.ok) continue;
             const data = await response.json();
             if (data.configured === false || data.source === 'fallback') {
-                fallbackData = data;
-                continue;
+                return { ...GOOGLE_FALLBACK, ...data, source: 'selection', reviews: GOOGLE_FALLBACK.reviews };
             }
             const reviews = Array.isArray(data.reviews) && data.reviews.length
                 ? data.reviews
@@ -83,18 +85,16 @@ async function fetchGoogleReviews() {
         }
     }
 
-    return fallbackData
-        ? { ...GOOGLE_FALLBACK, ...fallbackData, reviews: [] }
-        : GOOGLE_FALLBACK;
+    return GOOGLE_FALLBACK;
 }
 
-function renderReviewCard(review) {
+function renderReviewCard(review, { interactive = true } = {}) {
     const name = review.author_name || 'Avis Google';
     const initial = name.trim().charAt(0).toUpperCase() || 'G';
-    const date = review.relative_time_description || '';
+    const date = GOOGLE_FALLBACK.reviews.includes(review) ? 'Avis publi\u00e9 sur Google' : (review.relative_time_description || '');
     const text = (review.text || '').split(/\n\s*\n\(Translated by Google\)/i)[0].trim();
     const rating = Number(review.rating || 5);
-    const isLong = text.length > 360;
+    const isLong = interactive && text.length > 360;
     const avatar = review.profile_photo_url
         ? `<img src="${escapeHtml(review.profile_photo_url)}" alt="" loading="lazy">`
         : escapeHtml(initial);
@@ -197,10 +197,11 @@ async function loadPublishedReviews() {
     const data = await fetchGoogleReviews();
     const url = data.url || GOOGLE_MAPS_URL;
     const reviewUrl = data.reviewUrl || url;
-    const reviews = data.reviews.filter((review) => review && review.text);
+    const reviews = data.reviews.filter((review) => review && (review.text || review.rating));
 
     updateSummary(data);
     updateLinks(reviewUrl);
+    document.querySelectorAll('[data-google-all-reviews-link]').forEach(link => { link.href = url; });
 
     const testimonialsRight = document.getElementById('testimonialsRight');
     if (testimonialsRight) {
@@ -219,8 +220,12 @@ async function loadPublishedReviews() {
     }
 
     const avisPageTitle = document.querySelector('.avis-section-title');
-    if (avisPageTitle && reviews.length > 4) {
-        avisPageTitle.textContent = `Tous nos avis Google`;
+    if (avisPageTitle) {
+        const complete = data.source === 'business-profile' && reviews.length >= Number(data.total);
+        avisPageTitle.textContent = complete ? 'Tous nos avis Google' : 'Avis de nos \u00e9l\u00e8ves';
+        document.querySelector('.avis-section-subtitle').textContent = complete
+            ? 'Tous les avis transmis par Google, avec ou sans commentaire.'
+            : 'Une s\u00e9lection d\u2019avis publi\u00e9s sur Google. Retrouvez tous les avis sur Google Maps.';
     }
 }
 

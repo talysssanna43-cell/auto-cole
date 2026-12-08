@@ -1,6 +1,8 @@
 const { getEnv, getSupabaseAdmin } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 const { consumeRateLimit } = require('./_lib/rate-limit');
+const { storeContactRequest } = require('./_lib/prospect-contact-store');
+const { requirePublicFormConsent } = require('./_lib/public-form-consent');
 
 const DEFAULT_ADMIN_EMAIL = 'breteuilautoecole@gmail.com';
 
@@ -168,6 +170,8 @@ exports.handler = async (event) => {
 
     const body = parseJsonBody(event);
     if (!body) return response(400, { ok: false, error: 'INVALID_BODY' });
+    try { requirePublicFormConsent(body); }
+    catch { return response(400,{ok:false,error:'FORM_TERMS_REQUIRED'}); }
 
     const request = {
         prenom: text(body.prenom, 100),
@@ -180,7 +184,7 @@ exports.handler = async (event) => {
         message: text(body.message, 1200)
     };
 
-    const limited = consumeRateLimit(event, {
+    const limited = await consumeRateLimit(event, {
         scope: 'advisor-contact',
         identifier: request.email || request.telephone,
         limit: 4,
@@ -197,7 +201,9 @@ exports.handler = async (event) => {
     }
 
     const contactMessage = [
-        "Demande de rappel conseiller depuis la page d'accueil.",
+        body.source === 'site-assistant' ? "Demande de rappel conseiller depuis l'assistant du site. Question non résolue : à traiter par l'équipe."
+            : body.source === 'student-space' ? "Demande de rappel conseiller depuis l'espace élève."
+            : "Demande de rappel conseiller depuis la page d'accueil.",
         `Date souhaitée: ${request.callback_date || 'Non précisée'}`,
         `Créneau souhaité: ${request.callback_slot}`,
         `Sujet: ${request.subject}`,
@@ -205,7 +211,7 @@ exports.handler = async (event) => {
     ].filter(Boolean).join('\n');
 
     try {
-        const { error } = await getSupabaseAdmin().from('contact_requests').insert({
+        const { error } = await storeContactRequest(getSupabaseAdmin(), {
             prenom: request.prenom,
             nom: request.nom,
             email: request.email,
@@ -213,14 +219,21 @@ exports.handler = async (event) => {
             sujet: 'autre',
             message: contactMessage,
             newsletter: false,
+            prospect_followup_consent: body.prospect_followup_consent === true,
+            prospect_offer_consent: body.prospect_offer_consent === true && body.source !== 'student-space'
+                && ['inscription', 'tarifs', 'cpf ou financement'].includes(request.subject.toLowerCase()),
+            checkin_eligible: true,
             status: 'nouveau'
         });
         if (error) throw error;
 
-        const [adminMail, clientMail] = await Promise.all([
+        // Once stored, a mail failure must not report a failed submission and
+        // encourage the visitor to create a duplicate callback request.
+        const mailResults = await Promise.allSettled([
             sendAdminEmail(request),
             sendClientEmail(request)
         ]);
+        const [adminMail, clientMail] = mailResults.map(result => result.status === 'fulfilled' ? result.value : { sent: false, reason: 'EMAIL_SEND_FAILED' });
 
         return response(200, {
             ok: true,

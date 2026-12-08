@@ -1,0 +1,2 @@
+# Content-hashed assets must keep the exact bytes encoded in their filenames.
+assets/performance/** -text

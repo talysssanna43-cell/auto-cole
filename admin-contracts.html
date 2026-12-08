@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>Contrats élèves - Administration</title>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
+    <link rel="stylesheet" href="assets/css/admin-system.css?v=1">
+    <link rel="stylesheet" href="assets/css/admin-contracts.css?v=20261207-passage-classique">
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-e9ecd9cef2ce.css">
+</head>
+<body class="admin-shell-ready admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
+    <nav class="topbar" aria-label="Navigation administration">
+        <div class="topbar-inner">
+            <a href="admin-planning.html" class="topbar-brand">Auto-Ecole Breteuil</a>
+            <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Ouvrir le menu admin"><span></span><span></span><span></span></button>
+            <div class="topbar-tabs" id="adminTabs">
+                <a href="admin-planning.html">Planning</a>
+                <a href="admin-candidatures.html">Candidatures <span class="notif-badge" id="candidaturesBadge" hidden>0</span></a>
+                <a href="admin-analytics.html">Analytics</a>
+                <a href="admin-comptabilite.html">Comptabilité</a>
+                <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
+                <a href="admin-support.html">Demandes <span class="notif-badge" id="supportBadge" hidden>0</span></a>
+                <a href="admin-contracts.html" class="active" aria-current="page"><i class="fas fa-file-signature" aria-hidden="true"></i><span>Contrats</span></a>
+                <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" hidden>0</span></a>
+                <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" hidden>0</span></a>
+                <a href="admin-reviews.html">Avis <span class="notif-badge" id="reviewsBadge" hidden>0</span></a>
+            </div>
+            <div class="topbar-right">
+                <a href="inscription.html?admin=true"><i class="fas fa-user-plus"></i> Nouvelle inscription</a>
+                <button id="logoutBtn" type="button"><i class="fas fa-right-from-bracket"></i><span>Quitter</span></button>
+            </div>
+        </div>
+    </nav>
+
+    <main class="contracts-page aa-main">
+        <header class="contracts-header">
+            <div>
+                <p class="contracts-eyebrow">Dossiers contractuels</p>
+                <h1>Contrats élèves</h1>
+                <p>Préremplissez le contrat réglementaire, vérifiez chaque donnée, puis attribuez le PDF à l’élève avec une trace de l’envoi.</p>
+            </div>
+            <button class="icon-btn" id="refreshContracts" type="button" title="Actualiser" aria-label="Actualiser"><i class="fas fa-rotate"></i></button>
+        </header>
+
+        <section class="contract-metrics" aria-label="Résumé des contrats">
+            <article class="contract-metric attention"><span>Demandes à traiter</span><strong id="metricRequests">0</strong></article>
+            <article class="contract-metric primary"><span>Contrats attribués</span><strong id="metricContracts">0</strong></article>
+            <article class="contract-metric"><span>Élèves sans contrat</span><strong id="metricWithout">0</strong></article>
+            <article class="contract-metric" id="metricLegalCard"><span>Fiche établissement</span><strong id="metricLegal">À vérifier</strong></article>
+        </section>
+
+        <section class="contract-alert" id="legalAlert" role="status">
+            <i class="fas fa-triangle-exclamation"></i>
+            <div><strong>Vérification juridique requise</strong><p id="legalAlertText">Chargement de la fiche établissement…</p></div>
+        </section>
+
+        <div class="contract-tabs" role="tablist" aria-label="Gestion des contrats">
+            <button class="contract-tab active" type="button" role="tab" aria-selected="true" data-contract-tab="prepare"><i class="fas fa-wand-magic-sparkles"></i> Préparer</button>
+            <button class="contract-tab" type="button" role="tab" aria-selected="false" aria-controls="viewClassicSwitch" data-contract-tab="classic-switch"><i class="fas fa-file-signature" aria-hidden="true"></i> Passage en classique<span id="classicSwitchBadge"></span></button>
+            <button class="contract-tab" type="button" role="tab" aria-selected="false" data-contract-tab="history"><i class="fas fa-clock-rotate-left"></i> Historique</button>
+            <button class="contract-tab" type="button" role="tab" aria-selected="false" data-contract-tab="settings"><i class="fas fa-building-shield"></i> Établissement</button>
+        </div>
+
+        <section class="contract-view" id="viewPrepare" data-contract-view="prepare">
+            <details class="contract-panel contract-subsection" id="schoolCountersignaturePolicy">
+                <summary>Contresignature automatique</summary>
+                <p id="schoolCountersignatureStatus" role="status"></p>
+                <form id="schoolCountersignatureForm" hidden>
+                    <label class="check-row"><input type="checkbox" id="schoolCountersignatureConfirm" required> <span id="schoolCountersignatureConsent"></span></label>
+                    <button class="secondary-action" id="schoolCountersignatureSave" type="submit"></button>
+                </form>
+                <p class="feedback" id="schoolCountersignatureFeedback" role="status"></p>
+            </details>
+            <div class="contract-split">
+                <aside class="contract-panel">
+                    <div class="contract-panel-head"><h2>Demandes reçues</h2><span id="requestCount">0 en attente</span></div>
+                    <div class="contract-list" id="contractRequests"><div class="empty-panel"><i class="fas fa-spinner fa-spin"></i>Chargement…</div></div>
+                </aside>
+
+                <form class="contract-panel contract-workspace" id="contractForm" novalidate>
+                    <input type="hidden" id="requestTicketId">
+                    <section class="contract-step">
+                        <div class="step-title"><span>1</span><h2>Élève et dossier</h2></div>
+                        <div class="student-picker">
+                            <label class="field"><span>Élève *</span><select id="studentEmail" required><option value="">Sélectionner un élève</option></select></label>
+                            <button class="secondary-action" id="clearContractForm" type="button" title="Réinitialiser"><i class="fas fa-eraser"></i> Vider</button>
+                        </div>
+                        <div class="student-summary" id="studentSummary" hidden></div>
+                        <div class="field-grid" style="margin-top:12px">
+                            <label class="field"><span>Lieu de naissance *</span><input id="studentBirthPlace" autocomplete="off" required><small>Mention conservée car elle figure dans le contrat type réglementaire.</small></label>
+                            <div class="automatic-note" id="studentIdentitySource"><i class="fas fa-database"></i><span><strong>Informations automatiques</strong><small>Le NEPH et, pour un mineur, le représentant légal sont repris de l’inscription.</small></span></div>
+                        </div>
+                        <fieldset class="contract-subsection contract-framework">
+                            <legend>Cadre du contrat</legend>
+                            <p class="contract-framework-intro">Informations transmises lors de l’inscription.</p>
+                            <dl class="field-grid three contract-framework-facts">
+                                <div><dt>Parcours de formation</dt><dd id="frameworkPurpose">À préciser</dd></div>
+                                <div><dt>Qui paie ?</dt><dd id="frameworkPayer">À préciser</dd></div>
+                                <div><dt>Conclusion du contrat</dt><dd id="frameworkConclusion">À préciser</dd></div>
+                            </dl>
+                            <div class="contract-framework-summary is-pending" id="contractFrameworkSummary" role="status" aria-live="polite"><strong>Cadre à préciser</strong><p>Choisis un élève pour afficher les informations transmises.</p></div>
+                            <div class="field-grid" id="frameworkFunderDetails" hidden>
+                                <label class="field" id="frameworkFunderTypeField"><span>Financement concerné *</span><select id="frameworkFunderType"><option value="">À préciser</option><option value="employer">Employeur</option><option value="opco">OPCO</option><option value="cpf">CPF</option><option value="france_travail">France Travail</option><option value="other">Autre financement identifié</option></select></label>
+                                <label class="field"><span id="frameworkFunderNameLabel">Nom du financeur *</span><input id="frameworkFunderName" maxlength="180" autocomplete="off"></label>
+                                <label class="field"><span>Adresse *</span><textarea id="frameworkFunderAddress" maxlength="500" rows="2"></textarea></label>
+                                <label class="field"><span>Contact et coordonnées *</span><input id="frameworkFunderContact" maxlength="250" autocomplete="off"></label>
+                                <label class="field" data-framework-funding><span>Référence de l’accord ou de la convention *</span><input id="frameworkAgreementReference" maxlength="180" autocomplete="off"></label>
+                                <label class="field" data-framework-funding><span>Montant pris en charge par le financeur (€) *</span><input id="frameworkCoverageAmount" type="number" min="0.01" step="0.01" inputmode="decimal"></label>
+                                <label class="field wide" data-framework-funding><span>Modalités du financement *</span><textarea id="frameworkPaymentTerms" maxlength="1200" rows="3" placeholder="Conditions de prise en charge, versements et part éventuelle à la charge de l’élève"></textarea></label>
+                                <label class="field" data-framework-convention hidden><span>Le financeur achète-t-il aussi la formation ? *</span><select id="frameworkBuyerIsFunder"><option value="">À préciser</option><option value="yes">Oui, c’est la même entité</option><option value="no">Non, l’acheteur est une autre entité</option></select></label>
+                                <label class="field" data-framework-buyer hidden><span>Nom ou raison sociale de l’acheteur *</span><input id="frameworkBuyerName" maxlength="180"></label>
+                                <label class="field" data-framework-buyer hidden><span>Adresse de l’acheteur *</span><textarea id="frameworkBuyerAddress" maxlength="500" rows="2"></textarea></label>
+                                <label class="field" data-framework-convention hidden><span>Nom et qualité du représentant habilité de l’acheteur *</span><input id="frameworkBuyerRepresentative" maxlength="180"><small>À renseigner aussi lorsque le financeur est l’acheteur.</small></label>
+                            </div>
+                        </fieldset>
+                        <fieldset class="contract-subsection" id="professionalPurposeSection" hidden>
+                            <legend>Objectif professionnel</legend>
+                            <div class="field-grid" id="professionalPurposeDetails" hidden style="margin-top:12px">
+                                <label class="field"><span>Projet professionnel déclaré</span><textarea id="professionalProject" rows="3" readonly></textarea></label>
+                                <label class="field"><span>Rôle du permis dans ce projet</span><textarea id="professionalPermitRole" rows="3" readonly></textarea></label>
+                                <label class="field wide"><span>Références et qualifications des formateurs</span><textarea id="trainerReferences" maxlength="1200" rows="3" placeholder="Qualifications et autorisations vérifiées des intervenants prévus"></textarea><small>À renseigner pour le contrat individuel autofinancé.</small></label>
+                            </div>
+                        </fieldset>
+                    </section>
+
+                    <section class="contract-step">
+                        <div class="step-title"><span>2</span><h2>Formation</h2></div>
+                        <div class="choice-row" aria-label="Type de parcours">
+                            <label class="choice"><input type="radio" name="trainingMode" value="standard" checked disabled><span>Permis B</span></label>
+                            <label class="choice"><input type="radio" name="trainingMode" value="aac" disabled><span>Conduite accompagnée</span></label>
+                            <label class="choice"><input type="radio" name="trainingMode" value="supervised" disabled><span>Conduite supervisée</span></label>
+                        </div>
+                        <div class="choice-row" style="margin-top:8px" aria-label="Transmission">
+                            <label class="choice"><input type="radio" name="transmission" value="manual" checked disabled><span>Boîte manuelle</span></label>
+                            <label class="choice"><input type="radio" name="transmission" value="automatic" disabled><span>Boîte automatique</span></label>
+                            <label class="choice"><input type="radio" name="transmission" value="adapted" disabled><span>Véhicule adapté</span></label>
+                        </div>
+                        <div class="choice-row contract-subscriptions" aria-label="Enseignements souscrits">
+                            <label class="form-check"><input id="includeTheory" type="checkbox" checked disabled><span>Enseignement théorique inclus</span></label>
+                            <label class="form-check"><input id="includePractical" type="checkbox" checked disabled><span>Enseignement pratique inclus</span></label>
+                        </div>
+                        <div class="field-grid three" style="margin-top:12px">
+                            <label class="field wide"><span>Formule inscrite au contrat *</span><input id="trainingPack" readonly required><small>Reprise automatiquement du forfait enregistré dans Supabase.</small></label>
+                            <label class="field"><span>Date de prise d’effet *</span><input id="trainingStart" type="date" readonly required><small>Identique à la date de signature.</small></label>
+                            <label class="field"><span>Durée *</span><select id="trainingDuration"><option value="6">6 mois</option><option value="12" selected>12 mois</option><option value="18">18 mois</option><option value="24">24 mois</option></select></label>
+                            <label class="field"><span>Date de fin *</span><input id="trainingEnd" type="date" readonly required></label>
+                            <label class="field"><span>Nombre de leçons pratiques *</span><input id="practicalLessons" type="number" min="0" max="100" readonly></label>
+                            <label class="field"><span>Conduite effective par cours *</span><select id="lessonMinutes" disabled><option value="45">45 minutes</option><option value="60">60 minutes</option></select></label>
+                        </div>
+                        <fieldset class="contract-subsection contract-framework convention-program" data-framework-convention hidden>
+                            <legend>Durée du programme de la convention</legend>
+                            <p class="contract-framework-intro" id="frameworkProgramPack"></p>
+                            <p class="contract-framework-intro" id="frameworkProgramEvaluation" hidden></p>
+                            <dl class="field-grid three contract-framework-facts" id="frameworkCalculatedProgram" hidden>
+                                <div><dt>Formation pratique</dt><dd id="frameworkCalculatedPractice"></dd></div>
+                                <div><dt>Enseignements à distance</dt><dd id="frameworkCalculatedDistance"></dd></div>
+                                <div><dt>Durée totale</dt><dd id="frameworkCalculatedTotal"></dd></div>
+                            </dl>
+                            <p class="contract-framework-intro" id="frameworkProgramHelp">Renseigne toutes les durées prévues au programme, en minutes. Saisis 0 pour une modalité absente. Pour le code en ligne, indique le temps d’apprentissage prévu.</p>
+                            <div class="field-grid" aria-describedby="frameworkProgramHelp">
+                                <label class="field" data-framework-manual-duration><span>Formation pratique totale (min) *</span><input id="frameworkPracticalMinutes" type="number" min="0" max="60000" step="1" inputmode="numeric"></label>
+                                <label class="field"><span>Dont conduite en circulation (min) *</span><input id="frameworkRoadMinutes" type="number" min="0" max="60000" step="1" inputmode="numeric"></label>
+                                <label class="field"><span>Dont simulateur avec enseignant (min)</span><input id="frameworkSupervisedSimulatorMinutes" type="number" min="0" max="60000" step="1" inputmode="numeric"></label>
+                                <label class="field" data-framework-manual-duration><span>Enseignements à distance (min) *</span><input id="frameworkDistanceMinutes" type="number" min="0" max="60000" step="1" inputmode="numeric"></label>
+                                <label class="field" data-framework-manual-duration><span>Autres enseignements en présentiel (min) *</span><input id="frameworkOtherInPersonMinutes" type="number" min="0" max="60000" step="1" inputmode="numeric"></label>
+                                <label class="field"><span>Exception documentée</span><select id="frameworkPracticeException"><option value="">Aucune</option><option value="other_licence">Permis d’une autre catégorie éligible</option></select></label>
+                                <label class="field wide" id="frameworkDistanceDeliveryField" hidden><span>Modalités de l’enseignement à distance *</span><textarea id="frameworkDistanceDelivery" maxlength="1200" rows="3"></textarea><small>Indique les activités et leur durée moyenne, le contact d’assistance technique et pédagogique, et comment les acquis sont évalués.</small></label>
+                                <label class="field wide" id="frameworkPracticeExplanationField"><span>Explication <span id="frameworkPracticeExplanationRequired" hidden>*</span></span><textarea id="frameworkPracticeExplanation" maxlength="1200" rows="2"></textarea><small>Précise l’exception et les éléments vérifiés si elle s’applique.</small></label>
+                                <div class="field wide" id="frameworkPracticeIncludedField" hidden>
+                                    <label class="form-check"><input id="frameworkPracticeIncluded" type="checkbox"><span>Les heures pratiques complémentaires sont comprises dans le prix total indiqué.</span></label>
+                                    <small>Si elles sont facturées séparément, établis un devis couvrant tout le programme avant d’émettre la convention.</small>
+                                </div>
+                            </div>
+                            <div class="automatic-note" id="frameworkProgramStatus" role="status" aria-live="polite"><i class="fas fa-clock" aria-hidden="true"></i><span><strong id="frameworkProgramSummary">Durée et part à distance à calculer</strong><small id="frameworkProgramWarning" hidden></small></span></div>
+                        </fieldset>
+                        <div class="contract-subsection" data-training-theory>
+                            <h3><i class="fas fa-book-open"></i> Enseignement théorique</h3>
+                            <div class="field-grid">
+                                <label class="field"><span>Contenu et durée d’accès</span><input id="theoryDescription" readonly></label>
+                                <div class="automatic-note success"><i class="fas fa-laptop"></i><span><strong>À distance</strong><small>Accès individuel à la plateforme Code Rousseau.</small></span></div>
+                            </div>
+                        </div>
+                        <div class="contract-subsection" data-training-practical>
+                            <h3><i class="fas fa-car-side"></i> Enseignement pratique</h3>
+                            <div class="field-grid three">
+                                <label class="field"><span>Format *</span><select id="practicalFormat"><option value="">Sélectionner</option><option value="individual">Cours individuel</option><option value="group">Cours collectif</option><option value="both">Individuel et collectif</option></select></label>
+                                <div class="field wide"><span>Lieux et moyens *</span><div class="location-options">
+                                    <label class="form-check"><input id="locationOpenRoads" type="checkbox" checked><span>Voies ouvertes</span></label>
+                                    <label class="form-check"><input id="locationTrack" type="checkbox"><span>Piste</span></label>
+                                    <label class="form-check"><input id="locationSimulatorInstructor" type="checkbox"><span>Simulateur avec enseignant</span></label>
+                                    <label class="form-check"><input id="locationSimulatorSolo" type="checkbox"><span>Simulateur sans enseignant</span></label>
+                                </div></div>
+                            </div>
+                        </div>
+                        <label class="field" style="margin-top:12px"><span>Moyens pédagogiques, rythme, plages et limitations éventuelles *</span><textarea id="deliveryMethod" placeholder="Décrivez concrètement l’organisation remise à l’élève"></textarea></label>
+                    </section>
+
+                    <section class="contract-step">
+                        <div class="step-title"><span>3</span><h2>Évaluation préalable</h2></div>
+                        <div class="automatic-note" style="margin-bottom:12px"><i class="fas fa-scale-balanced"></i><span><strong>Évaluation de départ</strong><small>L’élève peut terminer son évaluation en ligne depuis son espace. Sa fiche donne le volume de conduite prévisionnel pour le contrat.</small><a id="openEvaluationSheet" href="admin-evaluation.html" target="_blank" rel="noopener">Consulter la fiche d’évaluation</a></span></div>
+                        <div class="field-grid three">
+                            <label class="field"><span>Date de l’évaluation *</span><input id="evaluationDate" type="date" readonly required></label>
+                            <label class="field"><span>Moyen utilisé *</span><input id="evaluationMethod" value="Évaluation en véhicule" readonly required></label>
+                            <label class="field"><span>Estimation de formation *</span><input id="estimatedHours" type="text" readonly required><small>Estimation issue de la fiche initiale, distincte des cours achetés.</small></label>
+                            <label class="field"><span>Enseignant de la première leçon *</span><input id="evaluatorName" readonly required></label>
+                            <div class="automatic-note wide" id="evaluatorAuthorizationStatus"><i class="fas fa-id-card"></i><span><strong>Autorisation à vérifier</strong><small>Les données sont reprises de la fiche du moniteur.</small><a href="admin-moniteurs.html">Compléter la fiche moniteur</a></span></div>
+                        </div>
+                        <details class="contract-subsection" id="teacherEvaluationEditor">
+                            <summary>Saisir une évaluation réalisée par un enseignant</summary>
+                            <p>Reporte les observations de la séance d’évaluation. Les critères et la note seront conservés dans le dossier de cet élève.</p>
+                            <div class="field-grid three">
+                                <label class="field"><span>Date de l’évaluation</span><input id="teacherEvaluationDate" type="date"></label>
+                                <label class="field"><span>Moyen utilisé</span><input id="teacherEvaluationMethod" maxlength="180" placeholder="Ex. évaluation en véhicule"></label>
+                                <label class="field"><span>Nom de l’enseignant</span><input id="teacherEvaluationName" maxlength="180"></label>
+                                <label class="field"><span>Numéro d’autorisation d’enseigner</span><input id="teacherEvaluationAuthorization" maxlength="120"></label>
+                                <label class="field"><span>Date de délivrance de l’autorisation</span><input id="teacherEvaluationAuthorizationDate" type="date"></label>
+                                <label class="field"><span>Formation recommandée en heures</span><input id="teacherEvaluationHours" type="number" min="13" max="60" step="0.5"></label>
+                            </div>
+                            <div id="teacherEvaluationCriteria"></div>
+                            <label class="field"><span>Observations et justification de l’estimation</span><textarea id="teacherEvaluationNotes" minlength="30" maxlength="2000" rows="4"></textarea></label>
+                            <div class="evaluation-actions"><button class="secondary-action" type="button" id="saveTeacherEvaluation">Enregistrer l’évaluation de l’enseignant</button><p class="form-feedback" id="teacherEvaluationFeedback" role="status" aria-live="polite"></p></div>
+                        </details>
+                    </section>
+
+                    <section class="contract-step">
+                        <div class="step-title"><span>4</span><h2>Prestations et prix TTC</h2></div>
+                        <div class="price-table-wrap">
+                            <table class="price-table">
+                                <thead><tr><th>Prestation</th><th>Quantité</th><th>Prix unitaire</th><th>Total</th></tr></thead>
+                                <tbody id="priceRows"></tbody>
+                            </table>
+                        </div>
+                        <div class="price-tools">
+                            <div class="automatic-note success"><i class="fas fa-database"></i><span><strong>Tarif du forfait</strong><small>La formule, le volume et le montant proviennent du dossier Supabase de l’élève.</small></span></div>
+                            <div class="price-total"><span>Total TTC</span><strong id="priceTotal">0,00 €</strong></div>
+                        </div>
+                        <div class="field-grid three" style="margin-top:13px">
+                            <label class="field"><span>Mode de paiement *</span><input id="paymentMethod" list="paymentMethods" required><datalist id="paymentMethods"><option value="Carte bancaire"><option value="Chèque"><option value="Virement"><option value="Espèces"><option value="Prélèvement SEPA"></datalist></label>
+                            <label class="field"><span>Type de règlement *</span><select id="paymentPlan" required><option value="">Sélectionner</option><option value="deposit">Arrhes puis solde</option><option value="single">Comptant en un versement</option><option value="per_service">À l’unité après prestation</option><option value="installments">Plusieurs versements sans frais</option><option value="one_euro">Permis à un euro par jour</option><option value="other">Autre financement</option></select></label>
+                            <label class="field wide"><span>Échéances, dates et montants *</span><input id="paymentSchedule" placeholder="Ex. 3 versements sans frais : 300 € le 04/09, 300 € le 04/10, solde le 04/11" required></label>
+                            <label class="field"><span>Déjà versé selon la facture</span><input id="paidAmount" type="number" min="0" step="0.01" readonly></label>
+                        </div>
+                        <label class="form-check" id="professionalScheduleReview" hidden style="margin-top:12px"><input id="professionalScheduleConfirmed" type="checkbox"><span>J’ai vérifié l’échéancier proposé dans l’aperçu et son lien avec l’avancement de la formation.</span></label>
+                    </section>
+
+                    <section class="contract-step">
+                        <div class="step-title"><span>5</span><h2>Mandats, annexes et signature</h2></div>
+                        <div class="automatic-decisions">
+                            <div class="automatic-decision" id="theoryExamDecision"><i class="fas fa-laptop-file"></i><span><small>Inscription au code</small><strong>Élève à sélectionner</strong><em>Décision fondée sur le compte Easy Système actif.</em></span></div>
+                            <div class="automatic-decision" id="practicalExamDecision"><i class="fas fa-car-side"></i><span><small>Inscription à la conduite</small><strong>Élève à sélectionner</strong><em>Décision fondée sur l’origine de l’inscription.</em></span></div>
+                        </div>
+                        <div class="field-grid" style="margin-top:12px">
+                            <label class="field"><span>Date de signature</span><input id="signingDate" type="date"></label>
+                        </div>
+                        <div class="choice-row mandate-options" style="margin-top:12px">
+                            <label class="form-check"><input id="adminMandate" type="checkbox"><span>Mandat administratif confié à l’auto-école</span></label>
+                            <label class="form-check"><input id="remoteContract" type="checkbox" disabled><span>Conclusion à distance ou hors établissement, selon le cadre choisi</span></label>
+                            <label class="form-check"><input id="earlyStart" type="checkbox"><span>Début anticipé demandé</span></label>
+                            <label class="form-check"><input id="waiver" type="checkbox"><span>Renonciation après exécution complète</span></label>
+                            <label class="form-check"><input id="marketingConsent" type="checkbox"><span>L’élève accepte la prospection par les partenaires</span></label>
+                        </div>
+                        <div class="annex-checklist" id="contractAnnexes" aria-labelledby="contractAnnexesTitle">
+                            <div class="annex-checklist-head">
+                                <i class="fas fa-paperclip" aria-hidden="true"></i>
+                                <div>
+                                    <strong id="contractAnnexesTitle">Annexes obligatoires avant attribution</strong>
+                                    <p>Contrôlez les documents qui seront remis avec le contrat, puis cochez les deux confirmations.</p>
+                                </div>
+                            </div>
+                            <div class="annex-confirmations">
+                                <label class="annex-confirmation" data-confirmation-for="evaluationSheet">
+                                    <input id="evaluationSheet" type="checkbox" aria-required="true">
+                                    <span><strong>Fiche d’évaluation préalable</strong><small>Je confirme qu’elle a été vérifiée et qu’elle sera remise à l’élève avec le contrat.</small></span>
+                                </label>
+                                <label class="annex-confirmation" data-confirmation-for="programAttached">
+                                    <input id="programAttached" type="checkbox" aria-required="true">
+                                    <span><strong>Programme et calendrier prévisionnel</strong><small>Je confirme qu’ils correspondent à la formation choisie et qu’ils seront remis avec le contrat.</small></span>
+                                </label>
+                            </div>
+                        </div>
+                    </section>
+
+                    <div class="contract-actions">
+                        <p class="form-feedback" id="contractFeedback" role="status" aria-live="polite"></p>
+                        <div class="contract-action-buttons">
+                            <button class="secondary-action" id="previewContract" type="button"><i class="fas fa-eye"></i> Aperçu filigrané</button>
+                            <button class="secondary-action" id="exportFundingConvention" type="button" hidden><i class="fas fa-download" aria-hidden="true"></i> Télécharger la convention pour signature</button>
+                            <button class="secondary-action" id="recordFundedContract" type="button" hidden>Déposer le dossier signé</button>
+                            <button class="primary-action" id="publishContract" type="submit"><i class="fas fa-paper-plane"></i> Générer et attribuer</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <section class="contract-view" id="viewClassicSwitch" data-contract-view="classic-switch" hidden>
+            <div class="contract-panel">
+                <div class="contract-panel-head"><h2>Passage en formation classique</h2><span id="classicSwitchCount"></span></div>
+                <div class="contract-workspace" id="classicSwitchRequests"><p role="status">Chargement des demandes…</p></div>
+                <p class="form-feedback" id="classicSwitchFeedback" role="status" aria-live="polite"></p>
+            </div>
+        </section>
+
+        <section class="contract-view" id="viewHistory" data-contract-view="history" hidden>
+            <div class="contract-panel history-panel">
+                <div class="contract-panel-head"><h2>Contrats attribués</h2><span>PDF privés accessibles depuis l’espace élève</span></div>
+                <div class="history-toolbar"><label><i class="fas fa-magnifying-glass"></i><input id="historySearch" type="search" placeholder="Rechercher un élève ou une référence"></label></div>
+                <table>
+                    <thead><tr><th>Élève</th><th>Référence</th><th>Attribué le</th><th>Envoi e-mail</th><th>Statut</th><th>PDF</th></tr></thead>
+                    <tbody id="contractHistory"><tr><td colspan="6">Chargement…</td></tr></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="contract-view" id="viewSettings" data-contract-view="settings" hidden>
+            <div class="settings-layout">
+                <form class="contract-panel settings-form" id="settingsForm">
+                    <section class="settings-section">
+                        <h2>Identité juridique</h2><p>Ces informations figurent sur chaque contrat. Vérifiez-les sur les documents officiels de l’établissement.</p>
+                        <div class="field-grid three">
+                            <label class="field wide"><span>Raison sociale *</span><input data-setting="legal_name"></label>
+                            <label class="field"><span>Nom commercial</span><input data-setting="trade_name"></label>
+                            <label class="field"><span>Forme juridique *</span><input data-setting="legal_form"></label>
+                            <label class="field"><span>Capital social *</span><input data-setting="share_capital"><small>Mention obligatoire pour une société commerciale et déjà publique au RNE.</small></label>
+                            <label class="field"><span>SIREN *</span><input data-setting="siren"></label>
+                            <label class="field"><span>SIRET *</span><input data-setting="siret"></label>
+                            <label class="field"><span>RCS / RNE *</span><input data-setting="rcs"></label>
+                            <label class="field"><span>N° TVA</span><input data-setting="vat_number"></label>
+                            <label class="field wide"><span>Adresse de l’établissement *</span><input data-setting="address"></label>
+                            <label class="field"><span>Téléphone *</span><input data-setting="phone"></label>
+                            <label class="field"><span>E-mail *</span><input data-setting="email" type="email"></label>
+                            <label class="field"><span>Responsable *</span><input data-setting="operator_name"></label>
+                            <label class="field"><span>Qualité du responsable</span><input data-setting="operator_capacity"></label>
+                        </div>
+                    </section>
+                    <section class="settings-section">
+                        <h2>Agrément, assurance et garanties</h2><p>La date doit correspondre au document d’agrément actuellement valide. Pour l’assurance, indiquez la police couvrant les véhicules-école, les tiers et les personnes à bord pendant la formation ou l’examen.</p>
+                        <div class="field-grid three">
+                            <label class="field"><span>N° d’agrément *</span><input data-setting="approval_number"></label>
+                            <label class="field"><span>Date de délivrance / renouvellement *</span><input data-setting="approval_date" type="date"></label>
+                            <label class="field"><span>Agrément valable jusqu’au</span><input data-setting="approval_valid_until" type="date"></label>
+                            <label class="field"><span>Autorité *</span><input data-setting="approval_authority"></label>
+                            <label class="field"><span>Assureur des véhicules-école *</span><input data-setting="insurer_name"><small>À relever sur le contrat ou l’attestation d’assurance automobile des véhicules-école.</small></label>
+                            <label class="field"><span>N° de la police véhicules-école *</span><input data-setting="insurance_policy_number"><small>Numéro du contrat couvrant les véhicules, les tiers et les personnes à bord.</small></label>
+                            <label class="field"><span>Garantie financière des fonds élèves *</span><select data-setting="financial_guarantee"><option value="">Sélectionner</option><option value="Oui">Oui</option><option value="Non">Non</option></select></label>
+                            <label class="field"><span>Garant</span><input data-setting="guarantor_name"></label>
+                            <label class="field"><span>Adresse du garant</span><input data-setting="guarantor_address"></label>
+                            <label class="field"><span>N° du contrat de garantie</span><input data-setting="guarantee_contract_number"></label>
+                            <label class="field"><span>Début de validité</span><input data-setting="guarantee_valid_from" type="date"></label>
+                            <label class="field"><span>Fin de validité</span><input data-setting="guarantee_valid_until" type="date"></label>
+                            <label class="field"><span>Montant garanti</span><input data-setting="guarantee_amount"></label>
+                            <label class="field"><span>Date de renouvellement, si connue</span><input data-setting="guarantee_renewal_date" type="date"></label>
+                            <label class="field wide"><span>Références des formateurs des contrats professionnels en ligne</span><textarea data-setting="professional_trainer_references" maxlength="1200" rows="3" placeholder="Noms, diplômes, titres ou autorisations d’enseigner vérifiés"></textarea><small>Indique les personnes qui assureront la formation dans le parcours automatique.</small></label>
+                            <label class="field"><span>Label « École conduite qualité » ou équivalent *</span><select data-setting="quality_label"><option value="">Sélectionner</option><option value="Oui">Oui</option><option value="Non">Non</option></select></label>
+                            <label class="field wide"><span>Préfecture ayant délivré le label</span><input data-setting="quality_label_authority" placeholder="Nom et adresse"></label>
+                            <label class="field"><span>Validité du label</span><input data-setting="quality_label_valid_until" type="date"></label>
+                            <label class="form-check"><input data-setting="internal_rules" type="checkbox"><span>Un règlement intérieur est remis avant signature</span></label>
+                        </div>
+                    </section>
+                    <section class="settings-section">
+                        <h2>Médiation de la consommation</h2><p>Indiquez uniquement un médiateur auquel l’établissement a effectivement adhéré.</p>
+                        <div class="field-grid three">
+                            <label class="field"><span>Nom du médiateur *</span><input data-setting="mediator_name"></label>
+                            <label class="field"><span>Adresse postale *</span><input data-setting="mediator_address"></label>
+                            <label class="field"><span>E-mail du médiateur *</span><input data-setting="mediator_email" type="email"></label>
+                        </div>
+                    </section>
+                    <section class="settings-section">
+                        <h2>Données personnelles</h2><p>Renseignez le point de contact et les catégories de prestataires qui interviennent dans l’exécution du contrat.</p>
+                        <div class="field-grid three">
+                            <label class="field"><span>Contact données personnelles</span><input data-setting="privacy_contact"></label>
+                            <label class="field"><span>Conservation après contrat</span><select data-setting="data_retention_years"><option value="5">5 ans</option></select></label>
+                            <label class="field wide"><span>Sous-traitants : catégories et finalités *</span><textarea data-setting="data_processors" placeholder="Ex. hébergement et comptes, paiement, messagerie transactionnelle, outils pédagogiques"></textarea></label>
+                        </div>
+                    </section>
+                </form>
+                <aside class="settings-aside">
+                    <section class="contract-panel checklist-card">
+                        <h2>Contrôle avant activation</h2>
+                        <ul class="missing-list" id="settingsChecklist"><li><i class="fas fa-spinner fa-spin"></i>Chargement…</li></ul>
+                        <label class="form-check" style="margin-top:14px"><input id="confirmAccuracy" type="checkbox"><span>Je confirme avoir contrôlé ces mentions sur les documents à jour de l’établissement.</span></label>
+                        <button class="primary-action settings-save" id="saveSettings" type="button"><i class="fas fa-floppy-disk"></i> Enregistrer la fiche</button>
+                        <p class="form-feedback" id="settingsFeedback" role="status"></p>
+                    </section>
+                    <section class="contract-panel source-note">
+                        <strong>Références utilisées</strong>
+                        Modèle de contrat catégorie B issu de l’arrêté du 29 mai 2020 modifié le 11 octobre 2024. Les données légales préremplies doivent encore être confirmées par l’administration. Une validation professionnelle du modèle et de ses annexes est recommandée avant sa première mise en service.
+                        <a href="https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000050389221" target="_blank" rel="noopener">Consulter le texte officiel</a>
+                    </section>
+                </aside>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="fundingEvidenceDialog" class="contract-review-dialog">
+        <form id="fundingEvidenceForm">
+            <h2>Déposer le dossier signé</h2>
+            <p id="signedEvidenceInstruction">Dépose l’exemplaire signé destiné à l’élève, avec son évaluation.</p>
+            <label>Dernière signature du dossier <input type="date" id="fundingSignedOn" required></label>
+            <label>Dossier signé (PDF, 3 Mo maximum) <input type="file" id="fundingEvidenceFile" accept="application/pdf,.pdf" required></label>
+            <label class="check-row"><input type="checkbox" id="fundingEvidenceVerified" required> <span id="signedEvidenceConfirmation">J’ai vérifié les signatures datées. Ce PDF peut être remis à l’élève.</span></label>
+            <label class="check-row" id="studentShareEvidenceRow" hidden><input type="checkbox" id="studentShareEvidence"> Le contrat signé pour la part de l’élève est joint.</label>
+            <div class="form-actions"><button class="secondary-action" type="button" data-close-dialog>Annuler</button><button class="primary-action" type="submit">Déposer le PDF</button></div>
+            <p class="feedback" id="fundingEvidenceFeedback" role="status"></p>
+        </form>
+    </dialog>
+    <dialog id="contractReviewDialog" class="contract-review-dialog">
+        <h2>Suivi du dossier contractuel</h2>
+        <div id="contractReviewBody"></div>
+        <p class="feedback" id="contractReviewFeedback" role="status"></p>
+        <button class="secondary-action" type="button" data-close-dialog>Fermer</button>
+    </dialog>
+    <div class="pdf-modal" id="pdfModal" hidden>
+        <section class="pdf-dialog" role="dialog" aria-modal="true" aria-labelledby="pdfModalTitle">
+            <header><h2 id="pdfModalTitle">Aperçu du contrat</h2><a class="table-link" id="downloadContractPreview" download="Aperçu-contrat.pdf">Télécharger le PDF</a><button class="icon-btn" id="closePdfModal" type="button" aria-label="Fermer"><i class="fas fa-xmark"></i></button></header>
+            <iframe id="pdfFrame" title="Aperçu PDF du contrat"></iframe>
+        </section>
+    </div>
+
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
+    <script src="assets/js/admin-mobile-menu.js?v=3"></script>
+    <script src="assets/js/evaluation-paper-rubric.js?v=20261005-paper"></script>
+    <script src="assets/js/admin-contracts.js?v=20261207-verification-classique"></script>
+    <script src="assets/js/admin-contract-countersignature.js?v=20261114"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
+</body>
+</html>

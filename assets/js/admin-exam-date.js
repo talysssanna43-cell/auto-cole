@@ -1,5 +1,31 @@
 let examDateSearchTimer = null;
 
+function showExamSlotStatus(message) {
+    const status = document.getElementById('examDateSlotStatus');
+    if (!status) return;
+    status.textContent = message;
+    status.style.display = message ? 'block' : 'none';
+    status.style.color = '#b91c1c';
+}
+
+function examSlotFields() {
+    const date = document.getElementById('examDateDate')?.value;
+    const startTime = document.getElementById('examDateStartTime')?.value;
+    const endTime = document.getElementById('examDateEndTime')?.value;
+    return {
+        start_at: date && startTime ? buildExamDateIso(date, startTime) : '',
+        end_at: date && endTime ? buildExamDateIso(date, endTime) : ''
+    };
+}
+
+for (const id of ['examDateDate', 'examDateStartTime', 'examDateEndTime', 'examDateInstructor']) {
+    document.getElementById(id)?.addEventListener('change', () => {
+        const fields = examSlotFields();
+        const invalidTime = fields.start_at && fields.end_at && fields.end_at <= fields.start_at;
+        showExamSlotStatus(invalidTime ? "L'heure de fin doit être après l'heure de début." : '');
+    });
+}
+
 function escapeExamDateHtml(value) {
     return String(value || '')
         .replace(/&/g, '&amp;')
@@ -18,12 +44,20 @@ window.openExamDateModal = function openExamDateModal() {
     document.getElementById('examDateStudentName').value = '';
     document.getElementById('examDateSelectedStudent').style.display = 'none';
     document.getElementById('examDateStudentSuggestions').classList.remove('active');
+    showExamSlotStatus('');
+    if (typeof window.refreshPlanningInstructors === 'function') {
+        window.refreshPlanningInstructors();
+    }
     modal.style.display = 'flex';
+    document.documentElement.classList.add('exam-date-modal-open');
+    const formBody = modal.querySelector('.modal-body');
+    if (formBody) formBody.scrollTop = 0;
 };
 
 window.closeExamDateModal = function closeExamDateModal() {
     const modal = document.getElementById('examDateModal');
     if (modal) modal.style.display = 'none';
+    document.documentElement.classList.remove('exam-date-modal-open');
 };
 
 function buildExamDateIso(date, time) {
@@ -93,6 +127,7 @@ window.selectExamDateStudent = function selectExamDateStudent(encodedEmail, enco
 window.submitExamDate = async function submitExamDate(event) {
     event.preventDefault();
     const submitButton = event.target.querySelector('button[type="submit"]');
+    if (submitButton.disabled) return;
     const original = submitButton.innerHTML;
     const payload = {
         student_email: document.getElementById('examDateStudentEmail').value,
@@ -115,16 +150,23 @@ window.submitExamDate = async function submitExamDate(event) {
         alert("Indique un créneau d'examen valide.");
         return;
     }
+    if (!payload.instructor) {
+        alert('Sélectionne un moniteur dans la liste.');
+        return;
+    }
 
     try {
         submitButton.disabled = true;
         submitButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Envoi...';
+        showExamSlotStatus('');
         const token = window.authSession?.getToken();
+        if (!token) throw new Error('AUTH_REQUIRED');
+        window.showPlanningNotice?.('Enregistrement de la date d’examen…', 'pending');
         const response = await fetch('/.netlify/functions/create-exam-date', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                Authorization: `Bearer ${token || ''}`
+                Authorization: `Bearer ${token}`
             },
             body: JSON.stringify(payload)
         });
@@ -135,24 +177,46 @@ window.submitExamDate = async function submitExamDate(event) {
             throw error;
         }
         closeExamDateModal();
-        if (typeof window.loadWeekSlots === 'function') {
-            window.loadWeekSlots();
-        } else if (typeof window.refresh === 'function') {
-            window.refresh();
+        if (typeof window.refreshPlanningAfterChange === 'function') {
+            window.refreshPlanningAfterChange(result, result.slot || {
+                instructor: payload.instructor, start_at: payload.start_at
+            });
+        } else if (typeof window.refreshPlanning === 'function') {
+            Promise.resolve(window.refreshPlanning()).catch(error => console.warn('Examen enregistré, actualisation:', error));
         }
         if (typeof window.loadExamRequests === 'function') {
-            window.loadExamRequests();
+            Promise.resolve(window.loadExamRequests({ force: true })).catch(error => console.warn('Examen enregistré, demandes:', error));
         }
         window.currentExamRequestId = '';
-        alert("Date d'examen enregistrée. Un mail de convocation a été envoyé à l'élève.");
+        const message = result.email_sent
+            ? "Date d'examen enregistrée. Le mail de convocation a été envoyé à l'élève."
+            : "Date d'examen enregistrée. L'envoi du mail sera retenté automatiquement.";
+        if (window.showPlanningNotice) window.showPlanningNotice(message);
+        else alert(message);
     } catch (error) {
         console.error('Date examen:', error);
-        if (error.message === 'EXAM_DATE_TABLE_MISSING') {
+        // Clear the pending notice before showing the existing specific error message.
+        window.showPlanningNotice?.('La date d’examen n’a pas été enregistrée.', 'error');
+        if (error.details && /^EXAM_(?:DEADLINE|TRAINING_DEADLINE|DATES|ASSESSMENTS)/.test(error.message)) {
+            alert(error.details);
+        } else if (error.message === 'EXAM_DATE_TABLE_MISSING') {
             alert("La fonctionnalité date d'examen doit être installée dans Supabase. Ouvre le fichier sql/exam-date-workflow.sql et exécute-le dans l'éditeur SQL Supabase.");
-        } else if (error.message === 'EXAM_SLOT_ALREADY_BOOKED') {
-            alert("Ce créneau est déjà réservé à un élève. Choisis un autre horaire ou libère le créneau avant d'enregistrer la date d'examen.");
+        } else if (error.message === 'EXAM_LOCATION_CONFLICT') {
+            showExamSlotStatus('Un examen est déjà enregistré sur ce créneau pour un autre centre. Vérifie le centre choisi.');
+        } else if (error.message === 'EXAM_SLOT_ALREADY_BOOKED' || error.message === 'SLOT_NOT_AVAILABLE') {
+            showExamSlotStatus('Un examen est déjà enregistré sur cette plage. Vérifie l’horaire choisi.');
+        } else if (error.message === 'EXAM_VEHICLE_NOT_CONFIGURED') {
+            showExamSlotStatus('Aucun véhicule compatible n’est configuré pour cet examen.');
+        } else if (error.message === 'INSTRUCTOR_NOT_AVAILABLE' || error.message === 'INSTRUCTOR_NOT_FOUND') {
+            showExamSlotStatus('Sélectionne un moniteur actif dans la liste.');
+        } else if (error.message === 'AUTH_REQUIRED') {
+            showExamSlotStatus('Reconnecte-toi à l’espace admin pour enregistrer la date d’examen.');
+        } else if (error.message === 'STUDENT_EXAM_CONFLICT') {
+            showExamSlotStatus('Cet élève a déjà un autre examen sur cette plage. Choisis un autre horaire.');
+        } else if (error.message === 'STUDENT_TIME_CONFLICT') {
+            showExamSlotStatus('Ce créneau ne peut pas être enregistré pour cet élève.');
         } else {
-            alert("Impossible d'enregistrer la date d'examen. Vérifie les informations puis réessaie.");
+            showExamSlotStatus('Impossible d’enregistrer la date d’examen. Vérifie les informations puis réessaie.');
         }
     } finally {
         submitButton.disabled = false;

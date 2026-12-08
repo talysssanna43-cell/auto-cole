@@ -4,6 +4,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const error = document.getElementById('errorMessage');
     const token = new URLSearchParams(window.location.search).get('token');
     const emailGroup = document.getElementById('emailGroup');
+    const emailInput = document.getElementById('email');
+    const newPasswordInput = document.getElementById('newPassword');
+    const confirmationInput = document.getElementById('confirmPassword');
     const passwordFields = document.getElementById('passwordFields');
     const infoBox = document.getElementById('resetInfo');
     const submitButton = form?.querySelector('button[type="submit"]');
@@ -16,23 +19,47 @@ document.addEventListener('DOMContentLoaded', () => {
         target.textContent = message;
     }
 
+    // Hidden controls are still checked by native form validation unless they
+    // are disabled. Only the inputs belonging to the current step participate.
+    emailGroup.hidden = Boolean(token);
+    emailInput.disabled = Boolean(token);
+    emailInput.required = !token;
+    passwordFields.hidden = !token;
+    for (const input of [newPasswordInput, confirmationInput]) {
+        input.disabled = !token;
+        input.required = Boolean(token);
+    }
+
     if (token) {
-        emailGroup.hidden = true;
-        passwordFields.hidden = false;
+        document.querySelector('.reset-header h1').textContent = 'Nouveau mot de passe';
+        document.querySelector('.reset-header p').textContent = 'Choisis le nouveau mot de passe de ton compte.';
         infoBox.textContent = 'Choisis un nouveau mot de passe d’au moins 10 caractères, avec une majuscule, une minuscule et un chiffre.';
         submitButton.innerHTML = '<i class="fas fa-key"></i> Enregistrer le nouveau mot de passe';
     }
 
+    if (window.location.protocol === 'file:') {
+        showMessage(error, 'Ouvre cette page depuis le serveur local pour réinitialiser ton mot de passe.');
+        const localLink = document.createElement('a');
+        localLink.href = 'http://localhost:8899/reset-password.html' + window.location.search;
+        localLink.textContent = 'Ouvrir sur le localhost';
+        error.appendChild(document.createElement('br'));
+        error.appendChild(localLink);
+        submitButton.disabled = true;
+        form.addEventListener('submit', event => event.preventDefault());
+        return;
+    }
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        if (submitButton.disabled) return;
         submitButton.disabled = true;
         const originalLabel = submitButton.innerHTML;
         submitButton.textContent = 'Traitement en cours...';
 
         try {
             if (token) {
-                const password = document.getElementById('newPassword').value;
-                const confirmation = document.getElementById('confirmPassword').value;
+                const password = newPasswordInput.value;
+                const confirmation = confirmationInput.value;
                 if (password !== confirmation) throw new Error('Les deux mots de passe ne correspondent pas.');
 
                 const response = await fetch('/.netlify/functions/confirm-password-reset', {
@@ -41,16 +68,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     body: JSON.stringify({ token, password })
                 });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok) {
-                    throw new Error(result.error === 'RESET_LINK_INVALID'
-                        ? 'Ce lien est invalide ou a expiré. Demande un nouveau lien.'
-                        : 'Le mot de passe doit contenir au moins 10 caractères, une majuscule, une minuscule et un chiffre.');
+                if (!response.ok || result.ok !== true) {
+                    const messages = {
+                        RESET_LINK_INVALID: 'Ce lien est invalide ou a expiré. Demande un nouveau lien.',
+                        INVALID_RESET_REQUEST: 'Le mot de passe doit contenir entre 10 et 128 caractères, une majuscule, une minuscule et un chiffre.',
+                        RESET_UNAVAILABLE: 'Le service est momentanément indisponible. Réessaie dans quelques instants.'
+                    };
+                    throw new Error(messages[result.error] || 'Le serveur n’a pas confirmé le changement de mot de passe. Réessaie.');
                 }
                 showMessage(success, 'Ton mot de passe a été modifié. Tu peux maintenant te connecter.');
                 form.reset();
                 setTimeout(() => window.location.replace('connexion.html'), 1800);
             } else {
-                const email = document.getElementById('email').value.trim().toLowerCase();
+                const email = emailInput.value.trim().toLowerCase();
                 const response = await fetch('/.netlify/functions/request-password-reset', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },

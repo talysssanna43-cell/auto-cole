@@ -1,0 +1,95 @@
+@font-face{font-family:Lato;src:url('../vendor/fonts/lato/lato-400-latin-918b7dc3e2e2.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Lato;src:url('../vendor/fonts/lato/lato-700-latin-c447dd7677b4.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+.registration-page{font-family:Lato,Arial,sans-serif;background:#fff;--font-primary:Lato,Arial,sans-serif;--font-heading:Lato,Arial,sans-serif}
+.registration-page:not(.registration-admin) .nav-menu,.registration-page:not(.registration-admin) .mobile-menu-toggle,.registration-page:not(.registration-admin) .navbar button[aria-label="Ouvrir le menu"]{display:none!important}
+html body.registration-page:not(.registration-admin) #navbar #navMenu,html body.registration-page:not(.registration-admin) #navbar #mobileMenuToggle{display:none!important}
+html body.registration-page:not(.registration-admin) #navbar a[href*="connexion"]:not(.registration-login-link),html body.registration-page:not(.registration-admin) #navbar a[href*="inscription"]{display:none!important}
+.registration-password button svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:1.8}
+.registration-login-link{margin-left:auto;order:2;padding:10px 30px;border:2px solid #f00078;border-radius:30px;color:#f00078;font-weight:700;text-decoration:none;line-height:1.4}
+.registration-admin .registration-login-link{display:none}
+.registration-page:not(.registration-admin) .form-section{background:#fff;padding:50px 24px 70px!important}
+.registration-page:not(.registration-admin) .navbar .logo{width:auto!important;max-width:none!important;font-size:18px!important;gap:10px}
+.registration-page:not(.registration-admin) .navbar .logo img{width:40px!important;height:40px!important;object-fit:contain}
+.registration-page:not(.registration-admin) .navbar .logo span{font-family:Lato,Arial,sans-serif;line-height:1.2!important;font-size:17px!important}
+.registration-page:not(.registration-admin) .form-wrapper{display:grid;grid-template-columns:280px minmax(0,780px);gap:64px;max-width:1200px;margin:auto;padding:0;border-radius:0;box-shadow:none;background:#fff}
+.registration-page:not(.registration-admin) .form-header{display:none}
+.registration-page:not(.registration-admin) .form-progress{grid-column:1;grid-row:1;position:sticky;top:170px;align-self:start;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;margin:12px 0 0;padding:0 26px 48px 0;border-right:2px solid #e8e8ed;min-height:310px}
+.registration-page:not(.registration-admin) .progress-step{display:flex;flex-direction:row;align-items:center;gap:18px}
+.registration-page:not(.registration-admin) .step-number{width:40px;height:40px;flex:none;background:#f4f4f6;color:#9297a0;font-size:24px;font-weight:700;box-shadow:none;transition:none}
+.registration-page:not(.registration-admin) .progress-step.active .step-number,.registration-page:not(.registration-admin) .progress-step.completed .step-number{background:#f00078;color:#fff}
+.registration-page:not(.registration-admin) .step-label{font-size:21px;font-weight:700;color:#96999f;text-align:left}
+.registration-page:not(.registration-admin) .progress-step.active .step-label{color:#282832}
+.registration-page:not(.registration-admin) .progress-step.completed .step-label{color:#62636c}
+.registration-page:not(.registration-admin) .progress-line{flex:none;top:0;height:27px;width:0;margin:6px 0 6px 18px;border-left:4px dotted #b7bac2;background:none}
+.registration-page:not(.registration-admin) .form-container{grid-column:2;grid-row:1;min-width:0}
+.registration-page:not(.registration-admin) .form-step{animation:none}
+.registration-page:not(.registration-admin) .form-step>h2{font-size:clamp(30px,3.7vw,44px);font-weight:700;line-height:1.15;margin:0 0 18px;color:#282832;letter-spacing:-.02em}
+.registration-page .registration-required{color:#71717c;font-size:16px;margin:0 0 38px;letter-spacing:.05em}
+.registration-required span{color:#f00078}
+.registration-page:not(.registration-admin) .form-step[data-step="1"] .form-row{grid-template-columns:1fr;gap:0}
+.registration-page:not(.registration-admin) .form-group{margin-bottom:26px}
+.registration-page:not(.registration-admin) .form-group>label{font-size:17px;letter-spacing:.015em;font-weight:400;margin-bottom:8px;color:#26262d}
+.registration-page:not(.registration-admin) .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),.registration-page:not(.registration-admin) .form-group select{min-height:58px;padding:14px 20px;border:1px solid #dedee5;border-radius:12px;background:#fafafa;font-family:Lato,Arial,sans-serif;font-size:17px;color:#2b2b35;max-width:100%}
+.registration-page input::placeholder{color:#82828b;opacity:1}
+.registration-page input:focus-visible,.registration-page select:focus-visible,.registration-page button:focus-visible,.registration-page a:focus-visible{outline:3px solid #f00078;outline-offset:3px}
+.registration-password{position:relative}
+.registration-password input{padding-right:58px!important}
+.registration-password button{position:absolute;inset:0 5px 0 auto;width:48px;border:0;background:transparent;color:#f00078;font-size:20px;cursor:pointer}
+.registration-page small{display:block;color:#74747c;margin-top:8px;font-size:14px}
+.registration-page .registration-consents{margin-top:32px}
+.registration-page:not(.registration-admin) .registration-consents .checkbox-group{gap:12px;margin-bottom:18px}
+.registration-page .registration-consents input[type="checkbox"]{width:20px;height:20px;min-width:20px;accent-color:#f00078;flex-shrink:0;margin-top:3px}
+.registration-page:not(.registration-admin) .registration-consents label{font-size:16px;line-height:1.55;margin:0;color:#50505b;letter-spacing:0}
+.registration-consents a{color:#f00078;text-decoration:underline;text-underline-offset:3px}
+.registration-page .form-actions{gap:16px;flex-wrap:wrap;margin-top:32px;padding-top:24px}
+.registration-page .btn-primary{background:#f00078;background-image:none;font-family:Lato,Arial,sans-serif;min-height:52px;border-radius:30px;font-size:17px;font-weight:700;padding:13px 28px;box-shadow:none}
+.registration-page .btn-primary:hover{background:#f00078;filter:brightness(.96)}
+.registration-page .btn-secondary{font-family:Lato,Arial,sans-serif;border-radius:30px;min-height:48px;background:#f4f4f6;color:#33333e;border-color:#e3e3e8}
+.registration-page:not(.registration-admin) .registration-step-navigation {
+    flex-flow: row nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.registration-page:not(.registration-admin) .registration-step-navigation > button {
+    width: auto;
+    min-width: 0;
+    min-height: 48px;
+    padding: 8px 14px;
+    font-size: 15px;
+    line-height: 1.2;
+    justify-content: center;
+}
+.registration-draft-status,.registration-resume-notice{font-size:14px;line-height:1.6;color:#666672}
+.registration-resume-notice{padding:15px 18px;margin-bottom:24px;border:1px solid #e6e6eb;border-radius:12px;background:#fafafa}
+.registration-resume-notice p{margin:0 0 8px}
+.registration-resume-notice button{border:0;background:transparent;font:inherit;color:#f00078;text-decoration:underline;text-underline-offset:3px;cursor:pointer;margin-right:18px;padding:5px 0}
+.registration-page [hidden]{display:none!important}
+.registration-password-dialog{border:1px solid #e5e5eb;border-radius:20px;padding:28px;width:min(440px,calc(100% - 32px));max-height:90dvh;margin:auto;color:#282832;font-family:Lato,Arial,sans-serif}
+.registration-password-dialog::backdrop{background:rgba(18,18,24,.45)}
+.registration-password-dialog h2{font-size:25px;margin:0 0 12px}
+.registration-password-dialog p{font-size:16px;line-height:1.55;margin:0 0 20px;color:#62626c}
+.registration-password-dialog label{display:block;margin-bottom:8px}
+.registration-password-dialog input{display:block;width:100%;font:inherit;padding:14px;border:1px solid #d8d8e0;border-radius:10px;margin-bottom:20px}
+.registration-password-dialog .form-actions{display:flex;justify-content:flex-end;margin:0;padding:0}
+@media(max-width:900px){
+ .registration-page:not(.registration-admin) .form-wrapper{grid-template-columns:210px minmax(0,1fr);gap:32px}
+ .registration-page:not(.registration-admin) .step-label{font-size:17px}
+ .registration-page:not(.registration-admin) .progress-step{gap:12px}
+}
+@media(max-width:650px){
+ .registration-page:not(.registration-admin) .form-section{padding:35px 22px 48px!important}
+ .registration-page:not(.registration-admin) .form-wrapper{display:block}
+ .registration-page:not(.registration-admin) .form-progress{position:static;flex-direction:row;align-items:flex-start;justify-content:space-between;min-height:0;border:0;margin:0 0 34px;padding:0;gap:6px}
+ .registration-page:not(.registration-admin) .progress-step{flex-direction:column;gap:8px;flex:1;min-width:0}
+ .registration-page:not(.registration-admin) .step-number{width:32px;height:32px;font-size:19px}
+ .registration-page:not(.registration-admin) .step-label{font-size:12px;text-align:center;line-height:1.3}
+ .registration-page:not(.registration-admin) .progress-line{width:14px;height:0;border:0;border-top:3px dotted #b7bac2;margin:14px 0 0}
+ .registration-page .registration-required{margin-bottom:30px;font-size:14px}
+ .registration-page:not(.registration-admin) .form-group{margin-bottom:23px}
+ .registration-page:not(.registration-admin) .form-group>label{font-size:16px}
+ .registration-page:not(.registration-admin) .form-group input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),.registration-page:not(.registration-admin) .form-group select{min-height:54px;font-size:16px;padding:12px 16px}
+ .registration-page .registration-consents label{font-size:15px!important}
+ .registration-page .form-actions>*{max-width:100%;white-space:normal}
+ .registration-login-link{font-size:14px;padding:8px 20px}
+}

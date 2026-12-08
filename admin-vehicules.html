@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <title>Gestion des véhicules — Auto-École Breteuil</title>
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
+  <link rel="stylesheet" href="assets/css/admin-vehicles.css?v=20261026">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-20355b6065e4.css">
+</head>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
+  <nav class="topbar" aria-label="Administration">
+    <div class="topbar-inner">
+      <a href="admin-planning.html" class="topbar-brand">Auto-École Breteuil</a>
+      <button class="admin-menu-toggle" id="adminMenuToggle" type="button" aria-label="Menu admin"><span></span><span></span><span></span></button>
+      <div class="topbar-tabs" id="adminTabs">
+        <a href="admin-planning.html">Planning</a>
+        <a href="admin-moniteurs.html">Moniteurs</a>
+        <a href="admin-vehicules.html" class="active" aria-current="page">Véhicules</a>
+        <a href="admin-analytics.html">Analytics</a>
+        <a href="admin-comptabilite.html">Comptabilité</a>
+        <a href="admin-contact.html">Contact</a>
+      </div>
+      <button class="btn-secondary" id="logoutBtn" type="button">Quitter</button>
+    </div>
+  </nav>
+
+  <main class="main aa-main">
+    <div class="page-heading">
+      <div><p class="eyebrow">Le parc de l’auto-école</p><h1>Gestion des véhicules</h1></div>
+      <button id="addVehicle" class="btn-primary" type="button"><i class="fas fa-plus" aria-hidden="true"></i> Ajouter un véhicule</button>
+    </div>
+    <p class="intro">Renseigne chaque véhicule et ses coûts pour alimenter automatiquement les calculs de rentabilité. Le retrait conserve ses cours et ses résultats passés.</p>
+    <div id="pageMessage" class="message" role="status" hidden></div>
+
+    <section id="vehicleEditor" class="editor panel" aria-labelledby="editorTitle" hidden>
+      <div class="section-heading"><h2 id="editorTitle" tabindex="-1">Ajouter un véhicule</h2><button id="cancelEditor" type="button" class="btn-secondary">Fermer</button></div>
+      <form id="vehicleForm">
+        <input id="vehicleId" name="id" type="hidden">
+        <input id="vehicleRequestId" name="request_id" type="hidden">
+        <div class="form-grid">
+          <div class="field"><label for="vehicleName">Nom du véhicule <span aria-hidden="true">*</span></label><input id="vehicleName" name="name" required maxlength="120" autocomplete="off" placeholder="Ex. Boîte auto n°3"></div>
+          <div class="field"><label for="vehicleRegistration">Immatriculation</label><input id="vehicleRegistration" name="registration" minlength="2" maxlength="24" pattern="[A-Za-z0-9 \-]{2,24}" title="2 à 24 caractères : lettres, chiffres, espaces ou tirets." autocomplete="off"><small>Facultative si elle n’est pas encore connue. Lettres, chiffres, espaces ou tirets uniquement.</small></div>
+          <div class="field"><label for="vehicleTransmission">Boîte de vitesses <span aria-hidden="true">*</span></label><select id="vehicleTransmission" name="transmission" required><option value="">Choisir</option><option value="manual">Boîte manuelle</option><option value="auto">Boîte automatique</option></select></div>
+          <div class="field"><label for="vehicleActiveFrom">Date de mise en service <span aria-hidden="true">*</span></label><input id="vehicleActiveFrom" name="active_from" type="date" required><small>Le véhicule entre dans les calculs à partir de cette date.</small></div>
+        </div>
+        <div id="changeCostsChoice" class="check-field" hidden><input id="changeCosts" type="checkbox"><label for="changeCosts">Enregistrer une nouvelle période de coûts</label></div>
+        <fieldset id="costFields">
+          <legend>Les informations utiles aux calculs</legend>
+          <p class="field-note">Tous ces montants sont à renseigner. Indique 0 si le poste ne génère aucun coût. Les valeurs enregistrées gardent leur date d’effet.</p>
+          <div class="form-grid">
+            <div class="field"><label for="costEffectiveDate">Date d’effet des coûts <span aria-hidden="true">*</span></label><input id="costEffectiveDate" name="effective_date" type="date" required><small id="effectiveDateHelp">À la création, elle correspond à la mise en service.</small></div>
+            <div class="field"><label for="dailyCapacity">Capacité de conduite par jour (heures) <span aria-hidden="true">*</span></label><input id="dailyCapacity" name="daily_capacity_hours" type="number" min="0.01" max="24" step="0.01" required value="12"><small>Du lundi au samedi. 12 h correspondent à 16 cours de 45 minutes.</small></div>
+            <div class="field"><label for="hourlyRate">Valeur de production d’une heure (€) <span aria-hidden="true">*</span></label><input id="hourlyRate" name="hourly_rate" type="number" min="0" step="0.01" required inputmode="decimal"><small>Référence pour la rentabilité estimée ; ce montant ne change pas le prix facturé aux élèves.</small></div>
+            <div class="field"><label for="monthlyInsurance">Assurance par mois (€) <span aria-hidden="true">*</span></label><input id="monthlyInsurance" name="monthly_insurance" type="number" min="0" step="0.01" required inputmode="decimal"></div>
+            <div class="field"><label for="monthlyFinancing">Location ou financement par mois (€) <span aria-hidden="true">*</span></label><input id="monthlyFinancing" name="monthly_financing" type="number" min="0" step="0.01" required inputmode="decimal"></div>
+            <div class="field"><label for="monthlyOtherCosts">Autres coûts fixes par mois (€) <span aria-hidden="true">*</span></label><input id="monthlyOtherCosts" name="monthly_other_costs" type="number" min="0" step="0.01" required inputmode="decimal"><small>Uniquement les coûts propres à ce véhicule. Exclure le stationnement et l’entretien communs déjà comptabilisés dans les charges globales.</small></div>
+            <div class="field"><label for="energyCost">Carburant ou électricité par heure de conduite (€) <span aria-hidden="true">*</span></label><input id="energyCost" name="energy_cost_per_hour" type="number" min="0" step="0.01" required inputmode="decimal"><small>Ton estimation du coût d’énergie pour une heure de conduite.</small></div>
+          </div>
+          <p id="costPreview" class="cost-preview" aria-live="polite">Les coûts fixes seront calculés à partir des montants renseignés.</p>
+        </fieldset>
+        <div id="formMessage" class="message error" role="alert" hidden></div>
+        <div class="form-actions"><button id="saveVehicle" class="btn-primary" type="submit">Enregistrer le véhicule</button><button id="cancelForm" class="btn-secondary" type="button">Annuler</button></div>
+      </form>
+    </section>
+
+    <div class="list-toolbar"><h2>Les véhicules</h2><label class="check-field"><input id="showArchived" type="checkbox"> Voir aussi les véhicules retirés</label><button id="refreshVehicles" class="btn-secondary" type="button">Actualiser</button></div>
+    <p id="loadingVehicles" role="status">Chargement des véhicules…</p>
+    <div id="vehiclesGrid" class="cards-grid"></div>
+    <div id="emptyVehicles" class="empty-state panel" hidden><h3>Aucun véhicule dans cette liste</h3><p>Ajoute un véhicule pour renseigner ses informations et ses coûts.</p></div>
+    <p class="footer-note">La rentabilité réelle dépend des cours réalisés et des coûts enregistrés. La valeur de production sert de référence estimative.</p>
+  </main>
+
+  <dialog id="archiveDialog" aria-labelledby="archiveTitle">
+    <form id="archiveForm">
+      <h2 id="archiveTitle">Retirer ce véhicule</h2>
+      <p id="archiveName"></p>
+      <p>Ses cours, ses coûts et ses résultats passés restent consultables. Si des cours futurs utilisent ce véhicule, réattribue-les avant de le retirer.</p>
+      <div class="field"><label for="retiredOn">Date de retrait</label><input id="retiredOn" name="retired_on" type="date" required></div>
+      <div id="archiveMessage" class="message error" role="alert" hidden></div>
+      <div class="form-actions"><button id="confirmArchive" class="btn-danger" type="submit">Retirer le véhicule</button><button id="cancelArchive" class="btn-secondary" type="button">Annuler</button></div>
+    </form>
+  </dialog>
+
+  <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+  <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+  <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+  <script src="assets/js/admin-vehicles.js?v=20261028-unknown-dates"></script>
+  <script src="assets/js/admin-mobile-menu.js?v=3"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
+</body>
+</html>

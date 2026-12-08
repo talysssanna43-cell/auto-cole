@@ -1,160 +1,29 @@
-const {
-    assertSessionActive,
-    getBearerToken,
-    getSupabaseAdmin,
-    verifySession
-} = require('./_lib/auth');
-const { handleOptions, parseJsonBody, response } = require('./_lib/http');
-
+const { assertSessionActive,getBearerToken,getSupabaseAdmin,verifySession } = require('./_lib/auth');
+const { handleOptions,parseJsonBody,response } = require('./_lib/http');
 const ALLOWED_STATUS = new Set(['accepted', 'rejected', 'pending']);
-
-function normalizeEmail(value) {
-    return String(value || '').trim().toLowerCase();
-}
-
-function parseDocuments(value) {
-    if (!value) return {};
-    if (typeof value === 'string') {
+function createHandler({getDb=getSupabaseAdmin,authenticate=async(event,db)=>assertSessionActive(verifySession(getBearerToken(event),['admin']),db)}={}) {
+    return async event=>{
+        const options=handleOptions(event);if(options)return options;
+        if(event.httpMethod!=='POST')return response(405,{ok:false,error:'METHOD_NOT_ALLOWED'});
         try {
-            const parsed = JSON.parse(value);
-            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-        } catch (error) {
-            return {};
+            const db=getDb(),session=await authenticate(event,db),body=parseJsonBody(event)||{};
+            const email=String(body.userEmail||'').trim().toLowerCase(),key=String(body.documentKey||''),status=String(body.status||'').toLowerCase();
+            const comment=String(body.comment||'').trim().slice(0,800),revision=String(body.documentRevision||'');
+            if(!email||!/^[a-zA-Z0-9_-]{1,60}$/.test(key)||!ALLOWED_STATUS.has(status)||(revision&&!/^[0-9a-f]{32}$/.test(revision)))return response(400,{ok:false,error:'INVALID_REQUEST'});
+            if(status==='rejected'&&!comment)return response(400,{ok:false,error:'COMMENT_REQUIRED'});
+            if(!revision)return response(409,{ok:false,error:'DOCUMENT_CHANGED'});
+            const result=await db.rpc('review_student_document',{p_email:email,p_key:key,p_status:status,p_comment:comment,p_actor:session.email,p_revision:revision||null});
+            if(result.error)throw result.error;
+            return response(200,{ok:true,...result.data});
+        }catch(error){
+            console.error('admin-document-status:',error.message);
+            const auth=['AUTH_REQUIRED','INVALID_SESSION','SESSION_EXPIRED','FORBIDDEN','ACCOUNT_DISABLED'].includes(error.message);
+            const known=['DOCUMENT_CHANGED','DOCUMENT_NOT_FOUND','COMMENT_REQUIRED','INVALID_REQUEST'].find(code=>String(error.message).includes(code));
+            const missing=['PGRST202','42883'].includes(error.code)&&/review_student_document/i.test(String(error.message));
+            return response(auth?401:known==='DOCUMENT_CHANGED'?409:known==='DOCUMENT_NOT_FOUND'?404:known?400:missing?503:500,
+                {ok:false,error:auth?'AUTH_REQUIRED':known||(missing?'DOCUMENT_MIGRATION_REQUIRED':'DOCUMENT_STATUS_FAILED')});
         }
-    }
-    return typeof value === 'object' && !Array.isArray(value) ? value : {};
-}
-
-function countPendingDocuments(documents) {
-    return Object.values(documents || {}).filter((document) => {
-        const status = String(document?.status || '').toLowerCase();
-        return status === 'pending' || (!status && Boolean(document?.data || document?.name));
-    }).length;
-}
-
-async function updateDocumentRow({ supabase, table, idColumn, idValue, documents, extra = {} }) {
-    const { error } = await supabase
-        .from(table)
-        .update({ documents, ...extra })
-        .eq(idColumn, idValue);
-    if (error) throw error;
-}
-
-async function syncUserDocumentStatus(supabase, userEmail, documentKey, nextDocument) {
-    const { data: user, error: fetchError } = await supabase
-        .from('users')
-        .select('email,documents')
-        .ilike('email', userEmail)
-        .limit(1)
-        .maybeSingle();
-    if (fetchError) throw fetchError;
-    if (!user?.email) return;
-
-    const userDocuments = parseDocuments(user.documents);
-    if (!userDocuments[documentKey]) return;
-
-    userDocuments[documentKey] = {
-        ...userDocuments[documentKey],
-        ...nextDocument
     };
-
-    await updateDocumentRow({
-        supabase,
-        table: 'users',
-        idColumn: 'email',
-        idValue: user.email,
-        documents: userDocuments
-    });
 }
-
-exports.handler = async (event) => {
-    const options = handleOptions(event);
-    if (options) return options;
-    if (event.httpMethod !== 'POST') {
-        return response(405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
-    }
-
-    try {
-        const supabase = getSupabaseAdmin();
-        const session = await assertSessionActive(verifySession(getBearerToken(event), ['admin']), supabase);
-        const body = parseJsonBody(event) || {};
-        const userEmail = normalizeEmail(body.userEmail);
-        const documentKey = String(body.documentKey || '').replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 60);
-        const status = String(body.status || '').toLowerCase();
-        const comment = String(body.comment || '').trim().slice(0, 800);
-
-        if (!userEmail || !documentKey || !ALLOWED_STATUS.has(status)) {
-            return response(400, { ok: false, error: 'INVALID_REQUEST' });
-        }
-        if (status === 'rejected' && !comment) {
-            return response(400, { ok: false, error: 'COMMENT_REQUIRED' });
-        }
-
-        const { data: notification, error: notificationError } = await supabase
-            .from('inscription_notifications')
-            .select('id,documents')
-            .ilike('user_email', userEmail)
-            .order('created_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-        if (notificationError) throw notificationError;
-
-        let documents = parseDocuments(notification?.documents);
-        if (documents[documentKey]) {
-            const nextDocument = {
-                ...documents[documentKey],
-                status,
-                admin_comment: status === 'rejected' ? comment : '',
-                reviewed_by: session.email,
-                reviewed_at: new Date().toISOString()
-            };
-            documents[documentKey] = nextDocument;
-            await updateDocumentRow({
-                supabase,
-                table: 'inscription_notifications',
-                idColumn: 'id',
-                idValue: notification.id,
-                documents,
-                extra: { documents_count: countPendingDocuments(documents) }
-            });
-            await syncUserDocumentStatus(supabase, userEmail, documentKey, nextDocument);
-            return response(200, { ok: true });
-        }
-
-        const { data: user, error: userError } = await supabase
-            .from('users')
-            .select('email,documents')
-            .ilike('email', userEmail)
-            .maybeSingle();
-        if (userError) throw userError;
-
-        documents = parseDocuments(user?.documents);
-        if (!documents[documentKey]) {
-            return response(404, { ok: false, error: 'DOCUMENT_NOT_FOUND' });
-        }
-
-        documents[documentKey] = {
-            ...documents[documentKey],
-            status,
-            admin_comment: status === 'rejected' ? comment : '',
-            reviewed_by: session.email,
-            reviewed_at: new Date().toISOString()
-        };
-        await updateDocumentRow({
-            supabase,
-            table: 'users',
-            idColumn: 'email',
-            idValue: user.email,
-            documents
-        });
-
-        return response(200, { ok: true });
-    } catch (error) {
-        console.error('admin-document-status:', error.message);
-        const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
-        return response(authErrors.includes(error.message) ? 401 : 500, {
-            ok: false,
-            error: authErrors.includes(error.message) ? 'AUTH_REQUIRED' : 'DOCUMENT_STATUS_FAILED'
-        });
-    }
-};
+exports.createHandler=createHandler;
+exports.handler=createHandler();

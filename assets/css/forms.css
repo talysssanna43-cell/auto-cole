@@ -361,6 +361,12 @@
     color: var(--primary-color);
 }
 
+.pack-option-price.free {
+    color: #078a55;
+    font-size: 1.45rem;
+    white-space: nowrap;
+}
+
 .pack-option p {
     color: var(--text-light);
     margin-bottom: var(--spacing-md);
@@ -381,6 +387,210 @@
 
 .pack-option ul li i {
     color: var(--success-color);
+}
+
+.inscription-price-display {
+    display: none;
+}
+
+@media (max-width: 760px) {
+    .pack-selection {
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
+    .pack-option.mobile-pack-card {
+        padding: 18px 16px 16px;
+        border: 2px solid #f5f5f7;
+        border-radius: 22px;
+        background: #fff;
+        box-shadow: 0 5px 16px rgba(20, 20, 31, 0.06);
+        cursor: default;
+    }
+
+    .pack-option.mobile-pack-card:hover {
+        transform: none;
+        box-shadow: 0 5px 16px rgba(20, 20, 31, 0.06);
+    }
+
+    .pack-option.mobile-pack-card label {
+        display: flex;
+        flex-direction: column;
+        cursor: default;
+    }
+
+    .pack-option.mobile-pack-card .pack-option-header {
+        order: 1;
+        display: block;
+        margin: 4px 0 10px;
+    }
+
+    .pack-option.mobile-pack-card .pack-option-header h3 {
+        max-width: 100%;
+        margin: 0;
+        color: #151521;
+        font-size: clamp(1.35rem, 7vw, 1.72rem);
+        line-height: 1.12;
+        letter-spacing: 0;
+    }
+
+    .pack-option.mobile-pack-card .pack-option-header .pack-option-price {
+        display: none;
+    }
+
+    .pack-option.mobile-pack-card .pack-option-vehicle {
+        order: 2;
+        height: 102px;
+        margin: 0 0 12px;
+        border: 1px solid #e9e9ee;
+        border-radius: 18px;
+        background: #fafafd;
+    }
+
+    .pack-option.mobile-pack-card > label > p {
+        order: 3;
+        margin: 0 0 10px;
+        color: #68738a;
+        font-size: 0.91rem;
+        font-weight: 500;
+        line-height: 1.3;
+        white-space: nowrap;
+    }
+
+    .pack-option.mobile-pack-card .inscription-hours-selector {
+        order: 4;
+        margin: 2px 0 12px;
+    }
+
+    .pack-option.mobile-pack-card .inscription-hours-option {
+        min-height: 52px;
+        border-radius: 999px;
+    }
+
+    .pack-option.mobile-pack-card .inscription-hours-option.selected {
+        background: #f00078;
+        border-color: #f00078;
+        box-shadow: 0 8px 18px rgba(28,28,36,0.18);
+    }
+
+    .pack-option.mobile-pack-card [data-mobile-price-container] {
+        order: 5;
+    }
+
+    .pack-option.mobile-pack-card .pack-features {
+        order: 6;
+    }
+
+    .pack-option-badge {
+        position: static;
+        order: -1;
+        align-self: flex-start;
+        width: max-content;
+        max-width: calc(100% - 8px);
+        margin: -1px 0 8px;
+        padding: 0.42rem 0.74rem;
+        transform: none;
+        border: 1px solid #f5f5f7;
+        border-radius: 999px;
+        background: #f5f5f7;
+        color: #f00078;
+        font-size: 0.72rem;
+        font-weight: 800;
+    }
+
+    .inscription-price-display {
+        display: block;
+        margin: 2px 0 0;
+        padding: 15px 16px;
+        border: 1px solid #e7e7ec;
+        border-radius: 18px;
+        background: #f7f7f9;
+        color: #151521;
+    }
+
+    .inscription-price-top-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) max-content;
+        gap: 10px;
+        align-items: start;
+    }
+
+    .inscription-price-top-row > div {
+        display: grid;
+        gap: 3px;
+    }
+
+    .inscription-price-top-row strong,
+    .inscription-price-top-row span,
+    .inscription-public-price del {
+        white-space: nowrap;
+    }
+
+    .inscription-price-top-row strong {
+        font-size: 0.9rem;
+        line-height: 1.15;
+    }
+
+    .inscription-price-top-row span,
+    .inscription-public-price span {
+        color: #68738a;
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
+
+    .inscription-public-price {
+        justify-items: end;
+    }
+
+    .inscription-public-price del {
+        font-weight: 800;
+        text-decoration-thickness: 2px;
+        text-decoration-color: #f00078;
+    }
+
+    .inscription-promo-price {
+        margin-top: 7px;
+        color: #f00078;
+        font-size: clamp(2.5rem, 14vw, 3.55rem);
+        font-weight: 800;
+        line-height: 1;
+    }
+
+    .inscription-price-display.regular,
+    .inscription-price-display.free {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+
+    .inscription-price-display.regular span,
+    .inscription-price-display.free span {
+        color: #68738a;
+        font-size: 0.8rem;
+        font-weight: 700;
+    }
+
+    .inscription-price-display.regular strong,
+    .inscription-price-display.free strong {
+        color: #f00078;
+        font-size: 2rem;
+        line-height: 1;
+    }
+
+    .inscription-price-display.free strong {
+        color: #078a55;
+        font-size: 1.45rem;
+    }
+
+    .pack-option.mobile-pack-card > .mobile-pack-select {
+        margin-top: 14px;
+    }
+
+    .pack-option.mobile-pack-card input[type="radio"]:checked ~ label::before,
+    .pack-option.mobile-pack-card input[type="radio"]:checked ~ label::after {
+        display: none;
+    }
 }
 
 /* ===== ORDER SUMMARY ===== */
@@ -567,7 +777,7 @@
 
 .stripe-split-card .stripe-card-element:focus-within {
     border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.15);
+    box-shadow: 0 0 0 3px rgba(28,28,36,0.15);
 }
 
 .mock-card-input {
@@ -658,7 +868,7 @@
     margin-top: -1rem;
     margin-bottom: 3.5rem;
     padding: 1rem 1.5rem;
-    background: linear-gradient(135deg, rgba(236, 72, 153, 0.08), rgba(236, 72, 153, 0.03));
+    background: linear-gradient(135deg, rgba(28,28,36,0.08), rgba(28,28,36,0.03));
     border-radius: var(--radius-lg);
     border-left: 4px solid var(--primary-color);
     line-height: 1.6;
@@ -686,7 +896,149 @@
 }
 
 /* ===== LARGE BUTTON ===== */
+#inscriptionForm .registration-transmission-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+}
+#inscriptionForm .inscription-pack-family[data-family="express"] {
+    grid-column: 1;
+}
+#inscriptionForm .registration-transmission-grid > label,
+#inscriptionForm .registration-transmission-grid > label > div {
+    min-width: 0;
+}
+#inscriptionForm .registration-transmission-grid > label > div {
+    flex: 1;
+}
+#inscriptionForm .file-selected-name {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+    #inscriptionForm .registration-transmission-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.inscription-pack-family[data-family="express"] .inscription-hours-selector {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.inscription-pack-family[data-family="express-auto"] .inscription-hours-selector {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.inscription-pack-family .info-tooltip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-left: 6px;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: #f8fafc;
+    color: #64748b;
+    font-size: 14px;
+    cursor: help;
+}
+.inscription-pack-family .tooltip-text {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 230px;
+    max-width: calc(100vw - 60px);
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.5;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, .1);
+}
+.inscription-pack-family .info-tooltip:hover .tooltip-text,
+.inscription-pack-family .info-tooltip:focus .tooltip-text {
+    visibility: visible;
+    opacity: 1;
+}
+
 .btn-large {
     padding: 1rem 2rem;
     font-size: 1.1rem;
+}
+
+.registration-payment .order-summary {
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.registration-payment .summary-item {
+    gap: .75rem;
+    padding: .35rem 0;
+}
+
+.registration-payment .summary-item span:last-child {
+    text-align: right;
+}
+
+.registration-payment-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: .65rem;
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: 0;
+}
+
+.registration-payment-options legend {
+    margin-bottom: .75rem;
+    font-weight: 700;
+}
+
+.registration-payment-options .payment-option {
+    margin: 0;
+}
+
+.registration-payment-options .payment-option label {
+    height: 100%;
+    gap: .6rem;
+    padding: .75rem;
+    line-height: 1.3;
+}
+
+.registration-payment-options .payment-option label i {
+    font-size: 1.05rem;
+}
+
+.registration-payment-options small {
+    display: block;
+    margin-top: .2rem;
+    color: var(--text-dark);
+    font-weight: 400;
+}
+
+.registration-payment-options input:focus-visible + label {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
+}
+
+.registration-payment .registration-card-details {
+    padding: 1rem 1.25rem;
+    margin-top: 0;
+    background: var(--bg-light);
+    border-radius: var(--radius-lg);
+}
+
+.registration-installments-preview p {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    padding: .4rem 0;
 }

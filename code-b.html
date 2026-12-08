@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Code | Auto-École Breteuil</title>
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="assets/css/code-b.css?v=10">
+  <link rel="stylesheet" href="assets/css/student-code-simple.css?v=20261104-simple-code">
+  <link rel="stylesheet" href="assets/css/student-space-simple.css?v=20261104-simple">
+    <link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261104-refine2">
+    <link rel="stylesheet" href="assets/css/student-space-app.css?v=20261104-app3">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-aeb16bd46eee.css">
+</head>
+<body data-student-space="code">
+  <header class="cb-header">
+    <a class="cb-brand" href="espace-eleve.html#mon-parcours-resources"><img src="assets/logo.png" width="42" height="42" alt=""><span>Auto-École<strong>Breteuil</strong></span></a>
+    <span class="cb-header-title">Code de la route · Permis B</span>
+    <a class="cb-back" href="espace-eleve.html#mon-parcours-resources" aria-label="Mon espace"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Mon espace</span></a>
+  </header>
+  <div id="cbPreview" class="cb-preview" hidden>Aperçu local · Les essais restent sur cet appareil et ne modifient aucun compte élève.</div>
+  <div class="cb-navigation">
+  <nav class="cb-nav" aria-label="Choisir mon entraînement au code">
+    <a href="#themes" data-view="themes"><i class="fa-solid fa-book-open" aria-hidden="true"></i>Par thème</a>
+    <a href="#tests" data-view="tests"><i class="fa-solid fa-list-check" aria-hidden="true"></i>Par série</a>
+  </nav>
+  <nav class="cb-nav-secondary" aria-label="Résultats et examens du code">
+    <a href="#exams" data-view="exams"><i class="fa-solid fa-flag-checkered" aria-hidden="true"></i>Examens blancs</a>
+    <a href="#progress" data-view="progress"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Mes résultats</a>
+  </nav>
+  </div>
+  <main id="cbMain" tabindex="-1"><h1>Code</h1><p role="status">Ouverture de ton entraînement…</p></main>
+  <p id="cbNotice" class="cb-notice" role="status" hidden></p>
+  <dialog id="cbStartDialog" class="cb-start-dialog" aria-labelledby="cbStartTitle">
+    <form id="cbStartForm">
+      <div class="cb-dialog-heading"><h2 id="cbStartTitle">Choisir le mode</h2><button type="button" class="cb-icon" id="cbCancelStart" aria-label="Fermer" title="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+      <p id="cbStartMeta"></p>
+      <fieldset class="cb-mode-picker"><legend>Mode de la séance</legend>
+        <label><input type="radio" name="sessionMode" value="test" checked><span><strong>Mode pédagogique</strong><small>20 secondes par question, correction après chaque réponse</small></span></label>
+        <label id="cbExamChoice"><input type="radio" name="sessionMode" value="exam"><span><strong>Mode examen</strong><small>20 secondes par question, bilan vrai ou faux après 40 questions, sans explication</small></span></label>
+      </fieldset>
+      <label class="cb-sound-setting"><input id="cbStartSound" type="checkbox" checked>Lecture audio</label>
+      <p id="cbResumeHint" role="status"></p>
+      <button class="cb-btn primary" type="submit"><i class="fa-solid fa-play" aria-hidden="true"></i><span id="cbLaunchLabel">Commencer</span></button>
+    </form>
+  </dialog>
+  <audio id="cbNarration" preload="auto"></audio>
+  <dialog id="cbImageDialog" class="cb-image-dialog"><button type="button" id="cbCloseImage" class="cb-icon" aria-label="Fermer la photo" title="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button><div class="cb-scene" id="cbFullScene"><img id="cbFullImage" alt=""></div></dialog>
+  <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+  <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+  <script src="assets/js/permit-questions-core.js?v=2"></script>
+  <script src="assets/js/code-b-data.js?v=9"></script>
+  <script src="assets/js/code-b-core.js?v=7"></script>
+  <script src="assets/js/code-b-preview.js?v=4"></script>
+  <script src="assets/js/code-b-media.js?v=4"></script>
+  <script src="assets/js/code-b-ready.js?v=20261104-simple-code"></script>
+  <script src="assets/js/code-b.js?v=20261112-signalements"></script>
+  <script src="assets/js/student-driving-navigation.js?v=20261104-app3"></script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+const { consumeRateLimit } = require('./_lib/rate-limit');
 const fs = require('fs');
 const path = require('path');
 const { handleOptions, response } = require('./_lib/http');
@@ -203,6 +204,8 @@ async function fetchPlacesReviews() {
 }
 
 exports.handler = async (event) => {
+    const rate = await consumeRateLimit(event, { scope: 'google-reviews', limit: 30, windowMs: 60000 });
+    if (!rate.allowed) return response(429, { ok: false, error: 'TOO_MANY_REQUESTS' }, { 'Retry-After': String(rate.retryAfter) });
     const options = handleOptions(event);
     if (options) return options;
     if (event.httpMethod !== 'GET') {

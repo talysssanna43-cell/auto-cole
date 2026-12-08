@@ -1,0 +1,104 @@
+/* Mobile hit areas. Typography floors are generated from each page's own styles. */
+/* Layered important minima take precedence over older compact admin controls. */
+@layer mobile-usability-targets {
+@media screen and (max-width: 768px), screen and (pointer: coarse) and (max-width: 1024px) {
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+    body :is(button, [role="button"], summary, input[type="button"], input[type="submit"], input[type="reset"]),
+    body :is(nav, .formation-nav, .nav-actions, .formation-nav-actions, .topbar-tabs, .topbar-nav) a,
+    body a:is([class*="btn"], [class*="button"], [class*="cta"], .sj-back-link, .sp-text-link, .sj-learning-link, .category-tab, .decision-result, .text-link, .eco-text-link),
+    body :is(.ev-top, .legal-nav, .breadcrumbs) > a,
+    body header > a,
+    body :is(.login-card, .eco-section-head) > a,
+    body .login-card a,
+    body .ev-saved > a,
+    body :is(.formation-breadcrumb, figcaption) a,
+    body a[href="confidentialite.html"],
+    body .terms-access-section a,
+    body :is(.footer-links, .footer-social, .social-links, .footer-bottom) > a,
+    body .footer-links li > a,
+    body .footer-col li > a {
+        min-width: 48px !important;
+        min-height: 48px !important;
+        touch-action: manipulation;
+    }
+
+    body :is(.footer-links, .footer-social, .social-links, .footer-bottom) > a,
+    body .footer-links li > a,
+    body .footer-col li > a,
+    body .ev-top > a,
+    body :is(.formation-breadcrumb, figcaption) a,
+    body a:is(.text-link, .eco-text-link, .decision-result),
+    body a[href="confidentialite.html"] {
+        display: inline-flex !important;
+        align-items: center;
+        padding-block: 10px;
+    }
+
+    body nav a,
+    body header > a,
+    body :is(.login-card, .eco-section-head, .login-footer) > a,
+    body .login-card a,
+    body .ev-saved > a {
+        display: inline-flex !important;
+        align-items: center;
+    }
+
+    body .login-footer > a { min-width: 48px !important; min-height: 48px !important; }
+
+    body a.category-tab { padding-inline: 8px !important; }
+
+    body :is(input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea) {
+        min-height: 48px !important;
+        font-size: 16px !important;
+    }
+
+    body label small:not([class]):not([style]) {
+        font-size: max(14px, .875em) !important;
+    }
+
+    /* The choice label supplies the hit area; the native check mark stays compact. */
+    body label:has(> input:is([type="checkbox"], [type="radio"])) {
+        min-height: 48px !important;
+        min-width: 48px !important;
+        cursor: pointer;
+    }
+
+    body input:is([type="checkbox"], [type="radio"]) + label {
+        display: inline-flex;
+        align-items: center;
+        min-width: 48px !important;
+        min-height: 48px !important;
+        cursor: pointer;
+    }
+
+    body :is(.ev-choices, .sp-segmented) label,
+    body :is(.time-slots, .time-slots-popup) label {
+        min-height: 48px !important;
+    }
+
+    body :is(.sj-section-tabs, .sp-session-filters, .filter-buttons, .topbar-tabs) {
+        row-gap: 8px;
+    }
+
+    body :is(.sj-icon-button, .mobile-menu-toggle, .site-formation-menu-toggle, .admin-menu-toggle) {
+        flex-shrink: 0;
+    }
+
+    body :is(.sp-card, .sj-card, .sj-next-action, .sp-contract-decision, .modal, .modal-content) {
+        overflow-wrap: anywhere;
+    }
+
+    /* Text inserted by older widgets can still carry an inline pixel size. */
+    body :is([style*="font-size:8px" i], [style*="font-size: 8px" i],
+        [style*="font-size:9px" i], [style*="font-size: 9px" i],
+        [style*="font-size:10px" i], [style*="font-size: 10px" i],
+        [style*="font-size:11px" i], [style*="font-size: 11px" i],
+        [style*="font-size:12px" i], [style*="font-size: 12px" i],
+        [style*="font-size:13px" i], [style*="font-size: 13px" i],
+        [style*="font-size:0.75rem" i], [style*="font-size: 0.75rem" i],
+        [style*="font-size:.75rem" i], [style*="font-size: .75rem" i]) {
+        font-size: 14px !important;
+    }
+}
+}

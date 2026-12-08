@@ -187,7 +187,7 @@
     
     .topbar-tabs a:hover,
     .topbar-nav a:hover {
-        background: var(--primary-color, #e91e63);
+        background: var(--primary-color, #f00078);
         color: white;
         border-color: transparent;
     }

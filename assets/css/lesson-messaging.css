@@ -1,0 +1,50 @@
+.lm-app{min-width:0;margin:0;padding:0!important;color:#191919;font:15px/1.5 Lato,Arial,sans-serif}
+.lm-app *, .lm-app *::before,.lm-app *::after{box-sizing:border-box}
+.lm-search{display:block;padding:12px 16px;font-size:13px;color:#555;border-bottom:1px solid #eee}.lm-search input{display:block;width:100%;min-height:48px;margin-top:6px;padding:10px;border:1px solid #ddd;border-radius:12px;color:#191919;background:#fff;font:16px/1.5 Lato,Arial,sans-serif}
+.lm-readonly-note{padding:12px 18px;margin:0;border-top:1px solid #eee;color:#666;font-size:13px}
+.lm-layout{display:grid;grid-template-columns:260px minmax(0,1fr);height:clamp(420px,calc(100dvh - 290px),720px);min-height:0;border:1px solid #e5e5e5;border-radius:18px;overflow:hidden;background:#fff}
+.lm-contacts{min-width:0;overflow-y:auto;border-right:1px solid #e5e5e5}
+.lm-contacts-heading,.lm-thread-heading{display:flex;align-items:center;gap:12px;min-height:76px;padding:14px 18px;border-bottom:1px solid #eee}
+.lm-contacts-heading{justify-content:space-between}
+.lm-app h2{margin:0!important;font-size:18px!important;line-height:1.4;font-weight:700;color:#191919}
+.lm-thread-heading>div{flex:1;min-width:0}.lm-thread-heading p{margin:3px 0 0;color:#666;font-size:14px}
+.lm-recipient-title{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lm-recipient-label{display:block;margin-bottom:4px;color:#666;font-size:13px}
+.lm-recipient-select{width:100%;max-width:320px;min-height:48px;border:1px solid #ddd;border-radius:12px;padding:9px 12px;background:#fff;color:#191919;font:16px/1.5 Lato,Arial,sans-serif}
+.lm-icon-button{display:inline-grid;place-items:center;flex-shrink:0;min-width:48px;min-height:48px;padding:8px;border:1px solid #e5e5e5;border-radius:999px;background:#fff;color:#f00078;font:24px/1 Lato,Arial,sans-serif;cursor:pointer}
+.lm-app .lm-contact{display:flex!important;align-items:center;gap:11px;width:100%;min-height:76px;padding:15px 16px;border:0!important;border-bottom:1px solid #eee!important;border-radius:0!important;background:#fff;color:#191919;text-align:left;font:inherit;cursor:pointer;box-shadow:none!important}
+.lm-contact:hover,.lm-contact.active{background:#f3f3f3}
+.lm-contact-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;border-radius:50%;color:#f00078;background:#eee;font-weight:700;font-size:18px}
+.lm-contact-copy{min-width:0;flex:1}.lm-contact-copy strong{display:block;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.lm-contact-copy small{display:block;max-width:100%;margin-top:3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:#666}
+.lm-unread{min-width:24px;min-height:24px;padding:2px 7px;flex-shrink:0;border-radius:99px;background:#f00078;color:#fff;text-align:center;font-size:13px}
+.lm-thread{min-width:0;min-height:0;background:#fff}.lm-thread>[data-lm-thread]{display:flex;flex-direction:column;height:100%;min-height:0}.lm-back{display:none}
+.lm-scroll{flex:1;min-height:120px;padding:20px;overflow:auto;overscroll-behavior:contain;background:#fafafa;scrollbar-width:thin}
+.lm-message{max-width:84%;margin-bottom:15px;text-align:left}.lm-message.own{margin-left:auto;text-align:right}
+.lm-bubble{display:inline-block;max-width:100%;padding:12px 15px;background:#fff;color:#191919;border:1px solid #e5e5e5;border-radius:16px 16px 16px 4px;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;line-height:1.6}
+.lm-message.own .lm-bubble{background:#f00078;color:#fff;border-color:#f00078;border-radius:16px 16px 4px 16px}
+.lm-message-meta{margin:5px 2px 0;color:#666;font-size:12px;line-height:1.5}
+.lm-compose{flex-shrink:0;margin:0;padding:16px 18px;border-top:1px solid #eee;background:#fff}.lm-field-label{display:block;margin-bottom:7px;font-size:14px;font-weight:700}
+.lm-compose textarea{display:block;width:100%;min-height:74px;max-height:180px;resize:vertical;padding:12px;border:1px solid #ccc;border-radius:12px;background:#fff;color:#191919;font:16px/1.5 Lato,Arial,sans-serif}
+.lm-quick{display:flex;align-items:center;gap:12px;margin-bottom:12px;min-width:0}
+.lm-quick label{flex-shrink:0;color:#555;font-size:14px}
+.lm-quick select{width:100%;min-width:0;min-height:48px;padding:10px 12px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#f00078;font:16px/1.5 Lato,Arial,sans-serif}
+.lm-app select:focus-visible{outline:3px solid #191919!important;outline-offset:3px}
+.lm-compose-bottom{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:10px}
+.lm-count,.lm-email-note{font-size:13px;color:#666}.lm-email-note{margin:10px 0 0;line-height:1.5}
+.lm-send{display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:11px 22px;border:0;border-radius:999px;background:#f00078;color:#fff;font:700 15px/1.5 Lato,Arial,sans-serif;cursor:pointer}
+.lm-send:hover{background:#f00078}.lm-send:disabled{background:#eee;color:#666;cursor:wait}
+.lm-empty{padding:24px;margin:0;color:#666;line-height:1.7;font-size:15px}
+.lm-global-feedback{margin:0 0 12px;color:#666;font-size:14px;line-height:1.6;overflow-wrap:anywhere}.lm-global-feedback:empty{display:none}.lm-global-feedback[role=alert]{color:#f00078}
+.lm-older,.lm-new{display:block;min-height:48px;margin:0 auto 14px;padding:8px 16px;border:1px solid #ddd;border-radius:99px;background:#fff;color:#f00078;font:14px/1.5 Lato,Arial,sans-serif;cursor:pointer}
+.lm-new{margin:10px auto}.lm-app [hidden]{display:none!important}
+.lm-app :is(button,textarea):focus-visible{outline:3px solid #191919!important;outline-offset:3px}
+.lm-compact{margin-top:20px}.lm-compact .lm-layout{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}.lm-compact .lm-contacts{display:none}.lm-compact .lm-scroll{flex:none;height:260px;min-height:150px}.lm-compact .lm-message{max-width:90%}
+@media(max-width:700px){
+ .lm-layout{grid-template-columns:minmax(0,1fr);height:clamp(400px,calc(100dvh - 300px),720px);min-height:0;border-radius:16px}
+ .lm-contacts{border-right:0}.lm-thread{display:none}.lm-selected .lm-contacts{display:none}.lm-selected .lm-thread{display:block}.lm-back{display:inline-grid}
+ .lm-contacts-heading,.lm-thread-heading{min-height:70px;padding:12px}.lm-scroll{padding:15px;min-height:0}
+ .lm-quick{gap:8px;margin-bottom:10px}.lm-quick label{font-size:13px}.lm-quick select{font-size:14px;padding:10px 8px}
+ .lm-message{max-width:91%}.lm-compose{padding:14px}.lm-send{padding:10px 20px}.lm-message-meta{font-size:13px}
+ .lm-compact .lm-thread{display:block}.lm-compact .lm-back{display:none}.lm-compact .lm-scroll{height:250px}
+}

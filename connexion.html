@@ -3,8 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Auto-Ecole Breteuil - Connexion</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <title>Se connecter | Auto-École Breteuil</title>
     <meta name="description" content="Connecte-toi à ton espace élève Auto-Ecole Breteuil pour réserver tes heures de conduite et suivre ta progression.">
+    <meta name="robots" content="index,follow">
+    <link rel="canonical" href="https://autoecolebreteuil.com/connexion.html">
     <script>
         if (window.location.protocol === 'file:') {
             const params = new URLSearchParams(window.location.search);
@@ -13,12 +16,12 @@
             window.location.replace(`http://localhost:8892/connexion.html?redirect=${encodeURIComponent(safeRedirect)}`);
         }
     </script>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/assets/performance/min-a62789455246/style.css" data-minify-source="assets/css/style.css">
+    <link data-site-icons="fontawesome" rel="stylesheet" href="/assets/performance/public-icons-d27915a5ca21.css">
     <style>
         body {
             min-height: 100vh;
-            background: linear-gradient(135deg, rgba(255,105,180,0.15), rgba(233,30,99,0.15));
+            background: var(--primary-lighter, #f5f5f7);
             margin: 0;
             padding: 0;
         }
@@ -27,15 +30,15 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2rem;
+            padding: clamp(1rem, 5vw, 2rem);
         }
         .login-card {
             background: white;
             border-radius: 30px;
-            padding: 3rem;
+            padding: clamp(1.25rem, 5vw, 3rem);
             max-width: 480px;
             width: 100%;
-            box-shadow: 0 30px 80px rgba(233,30,99,0.2);
+            box-shadow: 0 30px 80px rgba(28,28,36,0.2);
             position: relative;
             overflow: hidden;
         }
@@ -45,8 +48,7 @@
             width: 220px;
             height: 220px;
             border-radius: 50%;
-            background: var(--primary-gradient);
-            opacity: 0.08;
+            background: var(--primary-lighter, #f5f5f7);
             top: -80px;
             right: -80px;
         }
@@ -86,18 +88,43 @@
         .form-group input:focus {
             outline: none;
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 3px rgba(255,105,180,0.15);
+            box-shadow: 0 0 0 3px rgba(28,28,36,0.15);
         }
         .login-actions {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            flex-wrap: wrap;
+            gap: 0.25rem 1rem;
             margin-bottom: 1.5rem;
+        }
+        .login-remember {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            cursor: pointer;
+        }
+        .login-remember input {
+            flex: none;
+            inline-size: 1rem;
+            block-size: 1rem;
+            accent-color: var(--primary-color);
         }
         .login-actions a {
             color: var(--primary-dark);
             font-size: 0.95rem;
             text-decoration: none;
+        }
+        @media (max-width: 420px) {
+            .login-actions {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .login-remember {
+                min-height: 44px;
+            }
         }
         .login-footer {
             text-align: center;
@@ -109,14 +136,91 @@
             text-decoration: none;
             font-weight: 600;
         }
+        .login-contract-actions {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.3rem 1rem;
+            margin-top: 1.15rem;
+            padding-top: 0.9rem;
+            border-top: 1px solid #e6e5ec;
+        }
+        .login-contract-actions a {
+            color: #242431;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: underline;
+        }
     </style>
+    <link rel="stylesheet" href="/assets/performance/min-efcafc0085d5/button-shapes.css" data-minify-source="assets/css/button-shapes.css?v=1">
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-400-latin-7d93459d8658.woff2" as="font" type="font/woff2" crossorigin>
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-500-latin-cd36de204aca.woff2" as="font" type="font/woff2" crossorigin>
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-600-latin-f4e80d9dfd37.woff2" as="font" type="font/woff2" crossorigin>
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-700-latin-9338e65fc077.woff2" as="font" type="font/woff2" crossorigin>
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-800-latin-60bf0aba6526.woff2" as="font" type="font/woff2" crossorigin>
+    <link data-shared-performance rel="preload" href="/assets/performance/poppins-900-latin-17ea10196a49.woff2" as="font" type="font/woff2" crossorigin>
+    <script data-seasonal-offer-bar src="/assets/performance/min-9d84efb34543/seasonal-offer-bar.js" defer data-minify-source="/assets/js/seasonal-offer-bar.js?v=20261110"></script>
+    <script data-navigation-performance>(function(){function isMobileNavigationDevice() {
+        var userAgentDataMobile = navigator.userAgentData && navigator.userAgentData.mobile;
+        var mobileUserAgent = /Android|iPhone|iPad|iPod|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent);
+        var iPadDesktopMode = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+        var coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        var compactTouchViewport = window.innerWidth <= 1024
+            && navigator.maxTouchPoints > 0
+            && coarsePointer;
+        var compactTouchScreen = window.screen
+            && window.screen.width <= 1024
+            && window.screen.height <= 1366
+            && navigator.maxTouchPoints > 0
+            && coarsePointer;
+        var compactPhoneScreen = window.screen
+            && Math.min(window.screen.width, window.screen.height) <= 560
+            && Math.max(window.screen.width, window.screen.height) <= 1000;
+        return Boolean(
+            userAgentDataMobile
+            || mobileUserAgent
+            || iPadDesktopMode
+            || compactTouchViewport
+            || compactTouchScreen
+            || compactPhoneScreen
+            || window.innerWidth <= 768
+        );
+    }
+document.documentElement.dataset.siteMobileNavigation=String(isMobileNavigationDevice());})();</script>
+    <link data-navigation-performance data-navigation-source="ccc92656bc3e86dd137916521d3ef3e700241c1b99caccdbc06cb2368f4d5d65" rel="stylesheet" href="/assets/performance/navigation-cf56d1c44df2.css">
+    <link data-site-mobile-nav rel="stylesheet" href="/assets/performance/min-120ec58f0318/site-mobile-nav.css" data-minify-source="/assets/css/site-mobile-nav.css?v=20261019b">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-f31bc39d9396.css">
 </head>
 <body>
-    <nav class="navbar" id="navbar">
+    <nav data-navigation-prepared="true" class="navbar site-unified-navigation" id="navbar">
         <div class="container"><div class="nav-wrapper">
-            <a href="index.html" class="logo"><img src="assets/logo.png" alt="Auto-Ecole Breteuil"><span>Auto-Ecole <strong>Breteuil</strong></span></a>
-            <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
-            <ul class="nav-menu" id="navMenu"><li><a href="index.html">Accueil</a></li><li><a href="recrutement.html">Recrutement</a></li><li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li><li><a href="tarifs.html">Tarifs</a></li><li><a href="contact.html">Contact</a></li></ul>
+            <a href="index.html" class="logo"><img src="assets/logo.png" alt="Auto-Ecole Breteuil" width="332" height="259" srcset="/assets/performance/logo-160-c77293e61b43.webp 160w, /assets/performance/logo-332-d4c31104e6e3.webp 332w" sizes="103px" decoding="async"><span>Auto-Ecole <strong>Breteuil</strong></span></a>
+            <button aria-expanded="false" type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
+            <ul data-unified-navigation="true" class="nav-menu" id="navMenu">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="recrutement.html">Recrutement</a></li>
+            <li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li>
+            <li class="site-training-menu">
+            <button class="site-training-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+                <span>Permis de conduire</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="site-training-panel">
+                <a class="site-training-heading" href="permis-b.html">
+                    <i class="fas fa-car-side" aria-hidden="true"></i>
+                    <span>Permis B</span>
+                </a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=manual#permis-b">Boîte manuelle</a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=auto#permis-b">Boîte automatique</a>
+                <a class="site-training-link" href="permis-accelere.html">Permis accéléré</a>
+                <a class="site-training-link" href="permis-intensif.html">Permis Express</a>
+                <div class="site-training-separator" aria-hidden="true"></div>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html?formation=aac&packs=1#conduite-accompagnee"><i class="fas fa-people-roof" aria-hidden="true"></i>Conduite accompagnée / conduite supervisée</a>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html"><i class="fas fa-tags" aria-hidden="true"></i>Nos tarifs</a>
+            </div>
+        </li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
             <div class="nav-actions"><a href="connexion.html" class="btn-secondary">Se connecter</a><a href="inscription.html" class="btn-primary">S'inscrire</a></div>
         </div></div>
     </nav>
@@ -126,34 +230,39 @@
             <i class="fas fa-arrow-left"></i> Retour à l'accueil
         </a>
         <div class="login-header">
-            <h1>Connexion</h1>
+            <h1>Se connecter</h1>
             <p>Accède à ton espace pour réserver tes heures et suivre ta progression.</p>
         </div>
         <form class="login-form" id="loginForm">
             <div class="form-group">
                 <label for="email">Adresse e-mail</label>
-                <input type="email" id="email" placeholder="nail30@hotmail.fr" required>
+                <input type="email" id="email" placeholder="prenom.nom@example.com" required>
             </div>
             <div class="form-group">
                 <label for="password">Mot de passe</label>
                 <input type="password" id="password" placeholder="••••••••" required>
             </div>
             <div class="login-actions">
-                <label style="display: flex; gap: 0.35rem; align-items: center; font-size: 0.95rem;">
-                    <input type="checkbox" id="remember" style="accent-color: #FF69B4;"> Rester connecté(e)
+                <label class="login-remember">
+                    <input type="checkbox" id="remember">
+                    <span>Rester connecté(e)</span>
                 </label>
                 <a href="reset-password.html">Mot de passe oublié ?</a>
             </div>
             <button type="submit" class="btn-primary btn-block" style="font-size: 1.05rem;">Se connecter</button>
-            <p id="loginMessage" role="alert" aria-live="polite" style="display: none; margin: 0.85rem 0 0; color: #c82362; font-weight: 600;"></p>
+            <p id="loginMessage" role="alert" aria-live="polite" style="display: none; margin: 0.85rem 0 0; color: #f00078; font-weight: 600;"></p>
             <div class="login-footer">
                 Pas encore de compte ? <a href="inscription.html">Créer un espace élève</a>
             </div>
         </form>
+        <nav class="login-contract-actions" aria-label="Démarches contractuelles sans connexion">
+            <a href="resiliation.html">Résilier mon contrat</a>
+            <a href="retractation.html">Renoncer au contrat ici</a>
+        </nav>
     </div>
     </main>
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="/assets/performance/min-6bd2dc350cb0/supabaseClient.js" data-minify-source="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const loginForm = document.getElementById('loginForm');
@@ -165,8 +274,8 @@
 
             const messages = {
                 INVALID_CREDENTIALS: 'Adresse e-mail ou mot de passe incorrect.',
-                INSCRIPTION_PENDING: 'Ton inscription est en cours de traitement. Tu pourras te connecter après sa validation.',
-                INSCRIPTION_REJECTED: 'Ton inscription a été refusée. Consulte ton e-mail ou contacte l\'Auto-Ecole Breteuil.',
+                INSCRIPTION_PENDING: 'Aucun paiement confirmé ni création par l’agence n’est associé à ce compte. Vérifie le paiement ou contacte l’Auto-École Breteuil.',
+                INSCRIPTION_REJECTED: 'Aucun accès actif n’est associé à ce compte. Contacte l’Auto-École Breteuil.',
                 SUPABASE_SERVER_NOT_CONFIGURED: 'La connexion au serveur est temporairement indisponible.',
                 SESSION_SECRET_NOT_CONFIGURED: 'La connexion sécurisée doit encore être configurée sur le serveur.'
             };
@@ -187,10 +296,17 @@
                     if (destination.origin !== window.location.origin) return fallback;
 
                     const path = destination.pathname.toLowerCase();
+                    if (path === '/signaler-un-probleme.html' && ['admin', 'instructor', 'student'].includes(role)) {
+                        return `${destination.pathname}${destination.search}${destination.hash}`;
+                    }
+                    if (path === '/assurance-auto.html' && role === 'student') return destination.pathname;
                     const roleTargets = {
                         admin: ['admin-'],
+                        secretary: ['admin-planning.html','admin-contact.html','admin-support.html'],
+                        marketing: ['admin-marketing.html'],
+                        partner: ['espace-partenaire.html'],
                         instructor: ['espace-moniteur.html'],
-                        student: ['espace-eleve.html', 'parrainage.html']
+                        student: ['espace-eleve.html', 'parrainage.html', 'satisfaction.html', 'evaluation-depart.html']
                     };
                     const allowed = roleTargets[role] || [];
                     const target = `${destination.pathname}${destination.search}${destination.hash}`;
@@ -218,6 +334,9 @@
 
                     const defaults = {
                         admin: 'admin-planning.html',
+                        secretary: 'admin-planning.html',
+                        marketing: 'admin-marketing.html',
+                        partner: 'espace-partenaire.html',
                         instructor: 'espace-moniteur.html',
                         student: 'espace-eleve.html'
                     };
@@ -226,9 +345,9 @@
                     window.location.replace(safeRedirect(requested, fallback, user.role));
                 } catch (error) {
                     const isStaticLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname)
-                        && error.status === 404;
+                        && [404, 503].includes(error.status);
                     showLoginMessage(isStaticLocalhost
-                        ? 'Ce serveur local ne lance pas les fonctions sécurisées. Ouvre le site avec Netlify Dev.'
+                        ? 'La connexion est désactivée dans cet aperçu local isolé. Utilise le site en ligne pour accéder à ton compte.'
                         : (messages[error.message] || 'Connexion impossible pour le moment. Réessaie dans un instant.'));
                 } finally {
                     loginInProgress = false;
@@ -238,8 +357,8 @@
             });
         });
     </script>
-    <script src="assets/js/site-footer.js?v=22"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script defer src="/assets/performance/min-96503ff9e954/site-footer.js" data-minify-source="assets/js/site-footer.js?v=20261204-menu-aac"></script>
+    <script defer src="/assets/performance/min-845b83f2bb91/text-encoding-fix.js" data-minify-source="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
 </body>
 </html>
 

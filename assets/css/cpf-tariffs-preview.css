@@ -1,0 +1,29 @@
+.financed-comparison .price-right:not([hidden]) {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: .15rem .4rem;
+}
+
+.financed-comparison .price-note {
+    order: -1;
+    margin: 0;
+}
+
+.financed-comparison .old-price {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.mobile-pack-card .financed-comparison .price-top-row {
+    grid-template-columns: minmax(min-content, 1fr) minmax(min-content, max-content) !important;
+}
+
+.mobile-pack-card .financed-comparison .price-label {
+    white-space: normal;
+}
+
+.mobile-pack-card .financed-comparison .price-right {
+    min-width: 0;
+}

@@ -1,0 +1,632 @@
+/* The six sales cards follow the current Tarifs styles. Keep both views aligned. */
+/* Isolate the sales card content from formation-page text defaults. */
+:where(.eco-page) :where(#packs .pricing-card, .mobile-pack-modal) :where(*) { margin: 0; padding: 0; box-sizing: border-box; }
+:where(.eco-page) .mobile-pack-modal { line-height: normal; }
+:where(.eco-page) .mobile-pack-modal :is(.price-note, .features-title) { line-height: normal; }
+:where(.eco-page) #packs .pricing-card { min-width: 0; color: #1a1a1a; line-height: normal; }
+:where(.eco-page) .pricing-card p { line-height: normal; }
+:where(.eco-page) .pricing-card .btn, :where(.eco-page .mobile-pack-modal) .btn {
+            padding: 0.75rem 1.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+:where(.eco-page) .pricing-card .btn-primary, :where(.eco-page .mobile-pack-modal) .btn-primary {
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            color: white;
+        }
+:where(.eco-page) .pricing-card .btn-primary:hover, :where(.eco-page .mobile-pack-modal) .btn-primary:hover {
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(240,0,120,0.4);
+        }
+:where(.eco-page) .eco-packs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 2rem;
+            max-width: 1080px;
+            margin-left: auto;
+            margin-right: auto;
+            align-items: stretch;
+        }
+:where(.eco-page) .pricing-card {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            background: #ffffff;
+            border-radius: 22px;
+            padding: 1.45rem;
+            box-shadow: 0 18px 42px rgba(28,28,36,0.08), 0 2px 10px rgba(15, 23, 42, 0.04);
+            transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+            border: 2px solid #f5f5f7;
+            position: relative;
+            overflow: visible;
+        }
+:where(.eco-page) .pricing-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #f00078, #f00078, #f00078);
+            opacity: 0;
+            transition: opacity 0.25s ease;
+        }
+:where(.eco-page) .pricing-card:hover::before {
+            opacity: 1;
+        }
+:where(.eco-page) .pricing-card:hover {
+            z-index: 20;
+            transform: translateY(-5px);
+            box-shadow: 0 22px 52px rgba(28,28,36,0.14), 0 10px 20px rgba(15, 23, 42, 0.06);
+            border: 2px solid #f00078;
+        }
+:where(.eco-page) .pricing-card:focus-within {
+            z-index: 20;
+        }
+:where(.eco-page) .pricing-card.popular {
+            background: linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
+            border: 2px solid #f00078;
+            box-shadow: 0 18px 42px rgba(28,28,36,0.1), 0 2px 10px rgba(15, 23, 42, 0.04);
+            transform: none;
+        }
+:where(.eco-page) .pricing-card.popular:hover {
+            transform: translateY(-5px);
+            border: 2px solid #f00078;
+        }
+:where(.eco-page) .popular-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            box-shadow: 0 4px 20px rgba(240,0,120,0.5);
+        }
+:where(.eco-page) .card-header h3 {
+            font-size: 1.42rem;
+            margin-bottom: 0.5rem;
+            color: #0f172a;
+            font-weight: 800;
+            letter-spacing: 0;
+            line-height: 1.08;
+        }
+:where(.eco-page) .card-subtitle {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 0.25rem;
+            font-weight: 500;
+        }
+:where(.eco-page) .card-highlight {
+            display: inline-block;
+            background: linear-gradient(135deg, #f5f5f7 0%, #f5f5f7 100%);
+            color: #f00078;
+            font-weight: 700;
+            font-size: 0.75rem;
+            padding: 0.35rem 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            border: 1px solid #f00078;
+        }
+:where(.eco-page) .pricing-vehicle {
+            height: 120px;
+            margin: 0.25rem 0 1rem;
+            border-radius: 16px;
+            background: #f8f8f9;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #ececef;
+        }
+:where(.eco-page) .pricing-vehicle img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            padding: 0.45rem;
+            display: block;
+        }
+:where(.eco-page) .hours-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(58px, 1fr));
+            gap: 0.46rem;
+            margin: 1rem 0;
+            padding: 0.54rem;
+            border-radius: 16px;
+            background: #f2f3f5;
+            border: 1px solid #ececef;
+        }
+:where(.eco-page) .hour-option {
+            font: inherit;
+            min-height: 54px;
+            padding: 0.5rem 0.4rem;
+            border: 1px solid #f5f5f7;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+            background: white;
+            color: #f00078;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.08rem;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+        }
+:where(.eco-page) .hour-option:hover {
+            border-color: #f00078;
+            background: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 9px 18px rgba(28,28,36,0.16);
+        }
+:where(.eco-page) .hour-option.selected {
+            border-color: #f00078;
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            color: white;
+            box-shadow: 0 10px 20px rgba(28,28,36,0.24);
+        }
+:where(.eco-page) .hour-number {
+            font-size: 1.4rem;
+            line-height: 1;
+            font-weight: 700;
+            display: block;
+        }
+:where(.eco-page) .hour-label {
+            font-size: 0.72rem;
+            line-height: 1;
+            font-weight: 600;
+            display: block;
+            margin-top: 0.08rem;
+            color: #f00078;
+        }
+:where(.eco-page) .hour-option.selected .hour-label {
+            color: white;
+        }
+:where(.eco-page) .price-display {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0.9rem;
+            align-items: start;
+            margin: 1.15rem 0 1.05rem;
+            text-align: left;
+            background: #f7f7f8;
+            padding: 1rem 1.15rem;
+            border-radius: 16px;
+            border: 1px solid #ececef;
+        }
+:where(.eco-page) .pricing-card.fixed-pack .price-display {
+            margin-top: 0.45rem;
+        }
+:where(.eco-page) .price-display:not(:has(.price-top-row)) {
+            grid-template-columns: 1fr;
+            text-align: left;
+        }
+:where(.eco-page) .price-display:not(:has(.price-top-row)) .price {
+            grid-column: 1;
+            grid-row: auto;
+        }
+:where(.eco-page) .price-display:not(:has(.price-top-row)) .price-note {
+            margin-top: 0.25rem;
+        }
+:where(.eco-page) .price-top-row {
+            grid-column: 1 / -1;
+            grid-row: 1;
+            min-width: 0;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+:where(.eco-page) .price-promo-copy {
+            min-width: 0;
+        }
+:where(.eco-page) .price-right {
+            text-align: right;
+        }
+:where(.eco-page) .price-label {
+            display: inline-flex;
+            align-items: center;
+            color: #1d1d1f;
+            font-size: 0.98rem;
+            line-height: 1.1;
+            font-weight: 700;
+            letter-spacing: 0;
+        }
+:where(.eco-page) .price-label:empty {
+            display: none;
+        }
+:where(.eco-page) .price-prefix {
+            display: block;
+            margin-top: 0.3rem;
+            color: #6f7178;
+            font-size: 0.94rem;
+            font-weight: 500;
+        }
+:where(.eco-page) .price-display:has(.price-top-row) .price {
+            grid-column: 1 / -1;
+            grid-row: 2;
+            align-self: auto;
+            margin-top: 0.05rem;
+        }
+:where(.eco-page) .old-price {
+            display: inline-block;
+            font-size: 0.98rem;
+            color: #1a1a1a;
+            text-decoration: line-through;
+            text-decoration-color: #f00078;
+            text-decoration-thickness: 1px;
+            margin-bottom: 0.25rem;
+            font-weight: 600;
+        }
+:where(.eco-page) .price {
+            grid-column: 1;
+            grid-row: 1;
+            align-self: end;
+            font-size: 3.45rem;
+            font-weight: 700;
+            font-family: 'Poppins', sans-serif;
+            color: #f00078;
+            background: none;
+            -webkit-background-clip: initial;
+            -webkit-text-fill-color: currentColor;
+            background-clip: initial;
+            line-height: 1;
+            letter-spacing: 0;
+            text-align: left;
+        }
+:where(.eco-page) .price-asterisk {
+            font-size: 1.5rem;
+            vertical-align: super;
+        }
+:where(.eco-page) .price-note {
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 0.5rem;
+            font-weight: 500;
+        }
+:where(.eco-page) .price-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+            padding: 0.35rem 0.7rem;
+            border-radius: 8px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-top: 0.4rem;
+            text-transform: uppercase;
+        }
+:where(.eco-page) .features-title {
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: #0f172a;
+            margin-bottom: 1rem;
+        }
+:where(.eco-page) .features-list {
+            list-style: none;
+            margin: 0 0 1.5rem 0;
+            overflow: visible;
+            flex: 1;
+        }
+:where(.eco-page) .features-list li,
+:where(.eco-page) .premium-exam-preview {
+    font-size: 0.96rem;
+    line-height: 1.28;
+}
+:where(.eco-page) .features-list li {
+            padding: 0.3rem 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            color: #1e293b;
+            font-weight: 500;
+            overflow: visible;
+        }
+:where(.eco-page) .features-list i {
+            color: #10b981;
+            font-size: 0.9rem;
+            margin-top: 3px;
+        }
+:where(.eco-page) :is(.premium-exam-label, .accelerated-benefit-label) {
+    color: #f00078;
+    font-size: inherit;
+    font-weight: 900;
+    line-height: inherit;
+    min-width: 0;
+}
+:where(.eco-page) .premium-exam-preview {
+            display: none;
+        }
+@media (max-width: 760px) {
+    :where(.eco-page) .mobile-pack-card .premium-exam-preview {
+        display: block;
+        margin: 0;
+    }
+
+    :where(.eco-page) .mobile-pack-card .accelerated-features.mobile-pack-detail-source {
+        display: block !important;
+        margin: 0.5rem 0 0;
+    }
+
+    :where(.eco-page) .mobile-pack-card .accelerated-features.mobile-pack-detail-source > li:not(:has(.accelerated-benefit-label)) {
+        display: none;
+    }
+}
+:where(.eco-page) .feature-disabled {
+            color: #cbd5e1 !important;
+            font-weight: 400 !important;
+        }
+:where(.eco-page) .feature-x {
+            color: #cbd5e1;
+            font-size: 1.2rem;
+            font-weight: 400;
+            margin-top: 2px;
+        }
+:where(.eco-page) .pricing-card .card-cta {
+            display: block;
+            width: 100%;
+            margin-top: auto;
+            padding: 1rem 1.5rem;
+            font-size: 1.05rem;
+            font-weight: 800;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            color: #ffffff;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+            box-shadow: 0 14px 28px rgba(28,28,36,0.24);
+            text-transform: none;
+            letter-spacing: 0;
+            text-align: center;
+            text-decoration: none;
+        }
+:where(.eco-page) .pricing-card .card-cta:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            box-shadow: 0 18px 34px rgba(28,28,36,0.32);
+        }
+:where(.eco-page) .pricing-card .card-cta:active {
+            transform: translateY(0);
+        }
+:where(.eco-page) .info-tooltip {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            color: #64748b;
+            font-size: 0.7rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-left: 4px;
+            font-style: normal;
+        }
+:where(.eco-page) .info-tooltip:hover,
+        :where(.eco-page) .info-tooltip:focus-visible {
+            background: #e5e7eb;
+            color: #334155;
+            outline: none;
+        }
+:where(.eco-page) .info-tooltip .tooltip-text {
+            visibility: hidden;
+            opacity: 0;
+            position: absolute;
+            top: calc(100% + 8px);
+            left: auto;
+            right: 0;
+            transform: translateY(4px);
+            background: #f8fafc;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+            padding: 0.7rem 0.85rem;
+            border-radius: 10px;
+            font-size: 0.76rem;
+            font-weight: 500;
+            line-height: 1.4;
+            width: min(230px, calc(100vw - 70px));
+            text-align: center;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+            transition: all 0.2s;
+            z-index: 100;
+            pointer-events: none;
+            white-space: normal;
+            overflow-wrap: break-word;
+        }
+:where(.eco-page) .info-tooltip .tooltip-text::after {
+            content: '';
+            position: absolute;
+            bottom: 100%;
+            right: 5px;
+            border: 6px solid transparent;
+            border-bottom-color: #f8fafc;
+        }
+:where(.eco-page) .info-tooltip:hover .tooltip-text,
+        :where(.eco-page) .info-tooltip:focus-visible .tooltip-text {
+            visibility: visible;
+            opacity: 1;
+            transform: translateY(0);
+        }
+:where(.eco-page) .info-tooltip.exam-condition-tooltip {
+            flex: 0 0 auto;
+        }
+:where(.eco-page) .info-tooltip.exam-condition-tooltip .tooltip-text {
+            right: 0;
+            transform: translateY(4px);
+        }
+:where(.eco-page) .info-tooltip.exam-condition-tooltip .tooltip-text::after {
+            right: 5px;
+        }
+:where(.eco-page) .info-tooltip.exam-condition-tooltip:hover .tooltip-text,
+        :where(.eco-page) .info-tooltip.exam-condition-tooltip:focus-visible .tooltip-text {
+            transform: translateY(0);
+        }
+@media (max-width: 768px) {
+
+            :where(.eco-page) .eco-packs {
+                grid-template-columns: 1fr;
+            }
+
+            :where(.eco-page) #code-section .eco-packs {
+                grid-template-columns: 1fr !important;
+                max-width: min(360px, 100%) !important;
+            }
+
+            :where(.eco-page) .info-tooltip .tooltip-text {
+                width: min(210px, calc(100vw - 84px));
+                padding: 0.62rem 0.72rem;
+                font-size: 0.7rem;
+                line-height: 1.35;
+            }
+
+            :where(.eco-page) .info-tooltip.exam-condition-tooltip .tooltip-text {
+                top: calc(100% + 8px);
+                left: auto;
+                right: 0;
+                transform: translateY(4px);
+            }
+
+            :where(.eco-page) .info-tooltip.exam-condition-tooltip .tooltip-text::after {
+                left: auto;
+                right: 5px;
+                transform: none;
+            }
+
+            :where(.eco-page) .info-tooltip.exam-condition-tooltip:hover .tooltip-text,
+            :where(.eco-page) .info-tooltip.exam-condition-tooltip:focus-visible .tooltip-text {
+                transform: translateY(0);
+            }
+        }
+:where(.eco-page .pricing-card, .eco-page .mobile-pack-modal) .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--spacing-xs);
+            padding: 0.75rem 1.5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all var(--transition-base);
+            border: none;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+:where(.eco-page .pricing-card, .eco-page .mobile-pack-modal) .btn-primary {
+            background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(28,28,36,0.24);
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto) {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            max-width: 1140px;
+            gap: 1.65rem;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto) .pricing-card {
+            display: grid;
+            grid-template-rows: subgrid;
+            grid-row: span 6;
+            row-gap: 0;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .card-header {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 104px;
+            column-gap: 1rem;
+            align-items: start;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .card-header > :not(.pricing-vehicle) {
+            grid-column: 1;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .pricing-vehicle {
+            grid-column: 2;
+            grid-row: 1 / span 3;
+            height: 82px;
+            margin: 0;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .card-highlight {
+            width: fit-content;
+            margin-bottom: 0;
+            border-radius: 999px;
+            background: #f5f5f7;
+            color: #f00078;
+            border-color: #f5f5f7;
+        }
+:where(.eco-page) .hours-selector {
+            --course-gap: 0.46rem;
+            --course-padding: 0.54rem;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: var(--course-gap);
+            padding: var(--course-padding);
+            margin-bottom: 0;
+        }
+:where(.eco-page) #packs-auto .hours-selector {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            width: 100%;
+        }
+:where(.eco-page) .hours-selector.hours-summary {
+            grid-template-columns: minmax(0, 1fr);
+            width: calc(25% + var(--course-padding) * 1.5 + 1.5px - var(--course-gap) * 0.75);
+        }
+:where(.eco-page) .hour-option {
+            min-width: 0;
+            border-radius: 999px;
+            font-family: inherit;
+        }
+:where(.eco-page) .hours-summary .hour-option {
+            cursor: default;
+            transform: none;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .price {
+            font-size: 4.15rem;
+        }
+:where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .price-display {
+            gap: 0;
+        }
+:where(.eco-page) #vsp-section .pricing-vehicle img {
+            object-fit: cover;
+            padding: 0;
+        }
+:where(.eco-page) #vsp-section .price-display {
+            margin-top: 1.15rem;
+        }
+@media (max-width: 1120px) {
+            :where(.eco-page) :is(#packs-manual, #packs-auto) {
+                grid-template-columns: 1fr;
+                max-width: 580px;
+            }
+        }
+@media (max-width: 760px) {
+            :where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .pricing-card {
+                padding: 1.2rem;
+            }
+
+            :where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .card-header {
+                grid-template-columns: minmax(0, 1fr) 86px;
+                column-gap: 0.8rem;
+            }
+
+            :where(.eco-page) :is(#packs-manual, #packs-auto, #vsp-section) .pricing-vehicle {
+                height: 70px;
+            }
+
+            :where(.eco-page) .hours-selector {
+                --course-gap: 0.4rem;
+                --course-padding: 0.46rem;
+            }
+
+            :where(.eco-page) .hour-option {
+                min-height: 50px;
+            }
+        }

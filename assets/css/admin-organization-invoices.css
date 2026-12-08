@@ -1,0 +1,114 @@
+.org-invoices-panel,
+.org-invoice-dialog {
+    --org-invoice-pink: #f00078;
+    --org-invoice-ink: #1d1d1f;
+    --org-invoice-muted: #6b6b72;
+    --org-invoice-line: #e4e4e8;
+    color: var(--org-invoice-ink);
+    font: inherit;
+}
+.org-invoices-panel {
+    margin: 24px 0;
+    padding: 24px;
+    background: #fff;
+    border: 1px solid var(--org-invoice-line);
+    border-radius: 18px;
+}
+.org-invoice-heading,
+.org-invoice-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.org-invoice-heading { margin-bottom: 16px; }
+.org-invoice-heading h2 { margin: 0 0 5px; font-size: 1.25rem; }
+.org-invoice-heading p,
+.org-invoice-help { margin: 0; color: var(--org-invoice-muted); font-size: .9rem; line-height: 1.5; }
+.org-invoice-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 10px 15px;
+    border: 1px solid var(--org-invoice-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--org-invoice-ink);
+    cursor: pointer;
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+}
+.org-invoice-button:hover { background: #f6f6f8; border-color: #bcbcc2; }
+.org-invoice-button:focus-visible,
+.org-invoice-dialog :is(input,textarea):focus-visible {
+    outline: 3px solid #f5f5f7;
+    outline-offset: 3px;
+}
+.org-invoice-button-primary { border-color: var(--org-invoice-pink); background: var(--org-invoice-pink); color: #fff; }
+.org-invoice-button-primary:hover { border-color: #f00078; background: #f00078; }
+.org-invoice-button:disabled { opacity: .55; cursor: wait; }
+.org-invoice-list { display: grid; gap: 10px; }
+.org-invoice-entry {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) auto;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--org-invoice-line);
+    border-radius: 12px;
+    align-items: center;
+}
+.org-invoice-entry-content { display: grid; gap: 5px; min-width: 0; overflow-wrap: anywhere; }
+.org-invoice-entry small { color: var(--org-invoice-muted); font-size: .84rem; line-height: 1.4; }
+.org-invoice-entry-total { font-size: 1.1rem; font-weight: 700; }
+.org-invoice-badge { display: inline-block; width: fit-content; padding: 4px 8px; border-radius: 6px; background: #f2f2f5; font-size: .78rem; font-weight: 600; }
+.org-invoice-badge-unpaid { background: #fff1da; color: #8a4b00; }
+.org-invoice-badge-paid { background: #e7f7ec; color: #196b38; }
+.org-invoice-feedback { margin: 12px 0 0; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.org-invoice-feedback-error { color: #a3203b; }
+.org-invoice-dialog {
+    box-sizing: border-box;
+    width: min(940px,calc(100% - 24px));
+    max-height: calc(100dvh - 24px);
+    padding: 26px;
+    border: 1px solid var(--org-invoice-line);
+    border-radius: 18px;
+    background: #fff;
+    overflow-y: auto;
+}
+.org-invoice-dialog::backdrop { background: rgb(20 20 25 / 55%); }
+.org-invoice-dialog h2 { margin: 0; font-size: 1.35rem; }
+.org-invoice-dialog h3 { margin: 22px 0 12px; font-size: 1rem; }
+.org-invoice-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin: 16px 0; }
+.org-invoice-fields label { display: grid; gap: 6px; min-width: 0; font-size: .88rem; font-weight: 600; }
+.org-invoice-fields :is(input,textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 11px;
+    border: 1px solid #d5d5db;
+    border-radius: 8px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    font-weight: 400;
+}
+.org-invoice-fields textarea { min-height: 76px; resize: vertical; }
+.org-invoice-wide { grid-column: 1 / -1; }
+.org-invoice-summary { padding: 16px; margin: 16px 0; border-radius: 12px; background: #f6f6f8; line-height: 1.5; overflow-wrap: anywhere; }
+.org-invoice-summary p { margin: 0 0 7px; }
+.org-invoice-summary p:last-child { margin-bottom: 0; }
+.org-invoice-summary-total { font-size: 1.2rem; font-weight: 750; color: var(--org-invoice-pink); }
+.org-invoice-dialog [hidden],
+.org-invoices-panel [hidden] { display: none !important; }
+@media (max-width: 600px) {
+    .org-invoices-panel { padding: 16px; margin: 18px 0; }
+    .org-invoice-dialog { padding: 18px; }
+    .org-invoice-fields { grid-template-columns: minmax(0,1fr); }
+    .org-invoice-wide { grid-column: auto; }
+    .org-invoice-entry { grid-template-columns: minmax(0,1fr); gap: 12px; padding: 14px; }
+    .org-invoice-entry .org-invoice-button { width: 100%; }
+}

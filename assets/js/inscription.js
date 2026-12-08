@@ -1,38 +1,43 @@
 // ===== INSCRIPTION FORM MANAGEMENT =====
 
 let currentStep = 1;
-const totalSteps = 3;
+const registrationPaymentStep = 3;
+let preselectedRegistrationPack = false;
 
 // Pack prices
 const packPrices = {
-    code: 20,
-    'code-etudiant': 15,
-    'code-classique': 20,
+    code: 0,
+    'code-etudiant': 0,
+    'code-classique': 0,
     am: 350,
-    'tarif-chill-5': 239,
-    'tarif-chill-10': 489,
-    'tarif-chill-20': 699,
-    'tarif-chill-25': 965,
-    'tarif-zen-5': 239,
-    'tarif-zen-10': 489,
-    'tarif-zen-20': 699,
-    'tarif-zen-25': 965,
+    'tarif-chill-5': 245,
+    'tarif-chill-10': 495,
+    'tarif-chill-20': 799,
+    'tarif-chill-25': 999,
+    'tarif-zen-5': 245,
+    'tarif-zen-10': 495,
+    'tarif-zen-20': 799,
+    'tarif-zen-25': 999,
     'tarif-premium-5': 389,
-    'tarif-premium-10': 599,
-    'tarif-premium-20': 799,
+    'tarif-premium-10': 595,
+    'tarif-premium-20': 829,
     'tarif-premium-25': 1095,
-    'tarif-accelere-5': 489,
-    'tarif-accelere-10': 749,
-    'tarif-accelere-20': 899,
+    'tarif-accelere-5': 495,
+    'tarif-accelere-10': 745,
+    'tarif-accelere-20': 965,
     'tarif-accelere-25': 1199,
     'tarif-chill-auto-5': 269,
-    'tarif-chill-auto-13': 499,
+    'tarif-chill-auto-10': 535,
+    'tarif-chill-auto-13': 565,
     'tarif-zen-auto-5': 269,
-    'tarif-zen-auto-13': 499,
+    'tarif-zen-auto-10': 535,
+    'tarif-zen-auto-13': 565,
     'tarif-premium-auto-5': 379,
+    'tarif-premium-auto-10': 595,
     'tarif-premium-auto-13': 599,
     'tarif-accelere-auto-5': 499,
-    'tarif-accelere-auto-13': 749,
+    'tarif-accelere-auto-10': 645,
+    'tarif-accelere-auto-13': 775,
     'tarif-aac-20': 889,
     'tarif-supervisee-20': 889,
     'tarif-aac-accelere-20': 999,
@@ -41,15 +46,17 @@ const packPrices = {
     'tarif-supervisee-auto-13': 639,
     'tarif-aac-auto-accelere-13': 739,
     'tarif-supervisee-auto-accelere-13': 739,
-    'heures-conduite': 0, // Will be calculated based on hours and transmission type
-    'second-chance': 569,
+    'heures-conduite': 50, // Recalculated from quantity and transmission before payment.
+    'carte-rdv': 80,
+    'carte-accompagnement-manual': 65,
+    'carte-accompagnement-auto': 80,
     // Legacy aliases kept only for old bookmarked links.
-    'boite-auto': 499,
-    '20h': 699,
-    chill: 699,
-    zen: 699,
-    'zen-auto': 499,
-    accelere: 899,
+    'boite-auto': 565,
+    '20h': 799,
+    chill: 799,
+    zen: 799,
+    'zen-auto': 565,
+    accelere: 965,
     aac: 889,
     supervisee: 889
 };
@@ -77,19 +84,29 @@ const packHours = {
     'tarif-accelere-20': 20,
     'tarif-accelere-25': 25,
     'tarif-chill-auto-5': 5,
+    'tarif-chill-auto-10': 10,
     'tarif-chill-auto-13': 13,
     'tarif-zen-auto-5': 5,
+    'tarif-zen-auto-10': 10,
     'tarif-zen-auto-13': 13,
     'tarif-premium-auto-5': 5,
+    'tarif-premium-auto-10': 10,
     'tarif-premium-auto-13': 13,
     'tarif-accelere-auto-5': 5,
+    'tarif-accelere-auto-10': 10,
     'tarif-accelere-auto-13': 13,
     'tarif-aac-20': 20,
     'tarif-supervisee-20': 20,
+    'tarif-aac-accelere-20': 20,
+    'tarif-supervisee-accelere-20': 20,
     'tarif-aac-auto-13': 13,
     'tarif-supervisee-auto-13': 13,
-    'heures-conduite': 0, // Will be calculated based on nombreHeures input
-    'second-chance': 6,
+    'tarif-aac-auto-accelere-13': 13,
+    'tarif-supervisee-auto-accelere-13': 13,
+    'heures-conduite': 1, // Recalculated from nombreHeures before payment.
+    'carte-rdv': 0,
+    'carte-accompagnement-manual': 0,
+    'carte-accompagnement-auto': 0,
     // Legacy aliases kept only for old bookmarked links.
     'boite-auto': 13,
     '20h': 20,
@@ -108,8 +125,10 @@ let cardNumberElement = null;
 let cardExpiryElement = null;
 let cardCvcElement = null;
 let stripePublishableKey = null;
+let stripeInitialization = null;
 
 function normalizePackId(packId) {
+    if (packId === 'second-chance') return null;
     return ({
         'boite-auto': 'tarif-chill-auto-13',
         '20h': 'tarif-chill-20',
@@ -125,41 +144,152 @@ function normalizePackId(packId) {
         'tarif-premium-30': 'tarif-premium-25',
         'tarif-accelere-30': 'tarif-accelere-25',
         'tarif-zen-auto-5': 'tarif-chill-auto-5',
+        'tarif-zen-auto-10': 'tarif-chill-auto-10',
         'tarif-zen-auto-13': 'tarif-chill-auto-13',
+        'code-etudiant': 'code',
+        'code-classique': 'code',
         accelere: 'tarif-accelere-20',
         aac: 'tarif-aac-20',
         supervisee: 'tarif-supervisee-20'
     })[packId] || packId;
 }
-
 const inscriptionPackCatalog = [
-    { id: 'tarif-chill-5', title: 'Chill boîte manuelle', price: 239, hours: 5, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '5 cours', items: ['5 cours de conduite', 'Boîte manuelle', 'Suivi numérique'] },
-    { id: 'tarif-chill-10', title: 'Chill boîte manuelle', price: 489, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Boîte manuelle', 'Suivi numérique'] },
-    { id: 'tarif-chill-20', title: 'Chill boîte manuelle', price: 699, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: 'Populaire', featured: true, items: ['20 cours de conduite', 'Boîte manuelle', 'Permis blanc inclus'] },
-    { id: 'tarif-chill-25', title: 'Chill boîte manuelle', price: 965, hours: 25, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '25 cours', items: ['25 cours de conduite', 'Boîte manuelle', 'Accompagnement renforcé'] },
+    { id: 'tarif-chill-5', title: 'Chill boîte manuelle', price: 245, hours: 5, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '5 cours', items: ['5 cours de conduite', 'Boîte manuelle', 'Suivi numérique'] },
+    { id: 'tarif-chill-10', title: 'Chill boîte manuelle', price: 495, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Boîte manuelle', 'Suivi numérique'] },
+    { id: 'tarif-chill-20', title: 'Chill boîte manuelle', price: 799, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: 'Populaire', featured: true, items: ['20 cours de conduite', 'Boîte manuelle'] },
+    { id: 'tarif-chill-25', title: 'Chill boîte manuelle', price: 999, hours: 25, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '25 cours', items: ['25 cours de conduite', 'Boîte manuelle', 'Accompagnement renforcé'] },
     { id: 'tarif-premium-5', title: 'Premium boîte manuelle', price: 389, hours: 5, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '5 cours', items: ['5 cours de conduite', 'Priorité planning', 'Suivi premium'] },
-    { id: 'tarif-premium-10', title: 'Premium boîte manuelle', price: 599, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Priorité planning', 'Suivi premium'] },
-    { id: 'tarif-premium-20', title: 'Premium boîte manuelle', price: 799, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '20 cours', items: ['20 cours de conduite', 'Priorité planning', 'Suivi premium'] },
+    { id: 'tarif-premium-10', title: 'Premium boîte manuelle', price: 595, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Priorité planning', 'Suivi premium'] },
+    { id: 'tarif-premium-20', title: 'Premium boîte manuelle', price: 829, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '20 cours', items: ['20 cours de conduite', 'Priorité planning', 'Suivi premium'] },
     { id: 'tarif-premium-25', title: 'Premium boîte manuelle', price: 1095, hours: 25, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '25 cours', items: ['25 cours de conduite', 'Priorité planning', 'Suivi premium'] },
-    { id: 'tarif-accelere-5', title: 'Accéléré boîte manuelle', price: 489, hours: 5, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '5 cours', items: ['5 cours de conduite', 'Planning intensif', 'Boîte manuelle'] },
-    { id: 'tarif-accelere-10', title: 'Accéléré boîte manuelle', price: 749, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Planning intensif', 'Boîte manuelle'] },
-    { id: 'tarif-accelere-20', title: 'Accéléré boîte manuelle', price: 899, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '20 cours', items: ['20 cours de conduite', 'Planning intensif', 'Accompagnement rapide'] },
+    { id: 'tarif-accelere-5', title: 'Accéléré boîte manuelle', price: 495, hours: 5, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '5 cours', items: ['5 cours de conduite', 'Planning intensif', 'Boîte manuelle'] },
+    { id: 'tarif-accelere-10', title: 'Accéléré boîte manuelle', price: 745, hours: 10, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '10 cours', items: ['10 cours de conduite', 'Planning intensif', 'Boîte manuelle'] },
+    { id: 'tarif-accelere-20', title: 'Accéléré boîte manuelle', price: 965, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '20 cours', items: ['20 cours de conduite', 'Planning intensif', 'Accompagnement rapide'] },
     { id: 'tarif-accelere-25', title: 'Accéléré boîte manuelle', price: 1199, hours: 25, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: '25 cours', items: ['25 cours de conduite', 'Planning intensif', 'Accompagnement rapide'] },
     { id: 'tarif-chill-auto-5', title: 'Chill boîte automatique', price: 269, hours: 5, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '5 cours', items: ['5 cours de conduite', 'Boîte automatique', 'Suivi numérique'] },
-    { id: 'tarif-chill-auto-13', title: 'Chill boîte automatique', price: 499, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '13 cours', items: ['13 cours de conduite', 'Boîte automatique', 'Permis blanc inclus'] },
+    { id: 'tarif-chill-auto-10', title: 'Chill boîte automatique', price: 535, hours: 10, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '10 cours', items: ['10 cours de conduite', 'Boîte automatique'] },
+    { id: 'tarif-chill-auto-13', title: 'Chill boîte automatique', price: 565, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '13 cours', items: ['13 cours de conduite', 'Boîte automatique'] },
     { id: 'tarif-premium-auto-5', title: 'Premium boîte automatique', price: 379, hours: 5, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '5 cours', items: ['5 cours de conduite', 'Boîte automatique', 'Suivi premium'] },
+    { id: 'tarif-premium-auto-10', title: 'Premium boîte automatique', price: 595, hours: 10, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '10 cours', items: ['10 cours de conduite', 'Boîte automatique', 'Suivi premium'] },
     { id: 'tarif-premium-auto-13', title: 'Premium boîte automatique', price: 599, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '13 cours', items: ['13 cours de conduite', 'Boîte automatique', 'Suivi premium'] },
     { id: 'tarif-accelere-auto-5', title: 'Accéléré boîte automatique', price: 499, hours: 5, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '5 cours', items: ['5 cours de conduite', 'Planning intensif', 'Boîte automatique'] },
-    { id: 'tarif-accelere-auto-13', title: 'Accéléré boîte automatique', price: 749, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '13 cours', items: ['13 cours de conduite', 'Planning intensif', 'Boîte automatique'] },
+    { id: 'tarif-accelere-auto-10', title: 'Accéléré boîte automatique', price: 645, hours: 10, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '10 cours', items: ['10 cours de conduite', 'Planning intensif', 'Boîte automatique'] },
+    { id: 'tarif-accelere-auto-13', title: 'Accéléré boîte automatique', price: 775, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: '13 cours', items: ['13 cours de conduite', 'Planning intensif', 'Boîte automatique'] },
     { id: 'tarif-aac-20', title: 'Conduite accompagnée Chill', price: 889, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: 'AAC', items: ['Code + 20 cours', 'RDV préalable inclus', 'Dès 15 ans'] },
     { id: 'tarif-supervisee-20', title: 'Conduite supervisée Chill', price: 889, hours: 20, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: 'Supervisée', items: ['Code + 20 cours', 'RDV préalable inclus', 'À partir de 18 ans'] },
     { id: 'tarif-aac-auto-13', title: 'AAC boîte automatique Chill', price: 639, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: 'AAC auto', items: ['Code + 13 cours', 'Boîte automatique', 'RDV préalable inclus'] },
     { id: 'tarif-supervisee-auto-13', title: 'Supervisée boîte automatique Chill', price: 639, hours: 13, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: 'Supervisée auto', items: ['Code + 13 cours', 'Boîte automatique', 'RDV préalable inclus'] },
     { id: 'am', title: 'Voiture sans permis (AM)', price: 350, hours: 8, transmission: 'auto', vehicle: 'assets/vehicule-boite-auto.png', badge: 'AM', items: ['Dossier administratif', '8h de pratique', 'Module code et manoeuvres'] },
-    { id: 'code-etudiant', title: 'Code étudiant', price: 15, hours: 0, transmission: 'manual', badge: 'Code', items: ['Accès code en ligne', 'Tarif étudiant', '1 mois inclus'] },
-    { id: 'code-classique', title: 'Code classique', price: 20, hours: 0, transmission: 'manual', badge: 'Code', items: ['Accès code en ligne', 'Tests d’entraînement', '1 mois inclus'] },
-    { id: 'second-chance', title: 'Forfait Second Chance', price: 569, hours: 6, transmission: 'manual', vehicle: 'assets/acceuil.png', badge: 'Second chance', items: ['Récupération du dossier', '3 séances ciblées', 'Nouvelle date d’examen'] }
+    { id: 'heures-conduite', title: 'Cours de conduite à la carte', price: 50, hours: 1, transmission: 'manual', badge: 'À la carte', items: ['Choix du nombre de cours', 'Boîte manuelle ou automatique'] },
+    { id: 'carte-rdv', title: 'Rendez-vous préalable ou pédagogique', price: 80, hours: 0, transmission: 'manual', badge: 'À la carte', items: ['Rendez-vous préalable ou pédagogique'] },
+    { id: 'carte-accompagnement-manual', title: 'Accompagnement à l’épreuve pratique boîte manuelle', price: 65, hours: 0, transmission: 'manual', badge: 'À la carte', items: ['Accompagnement à l’épreuve pratique'] },
+    { id: 'carte-accompagnement-auto', title: 'Accompagnement à l’épreuve pratique boîte automatique', price: 80, hours: 0, transmission: 'auto', badge: 'À la carte', items: ['Accompagnement à l’épreuve pratique'] },
+    { id: 'code', title: 'Code en ligne', price: 0, displayPrice: 'Offert', free: true, hours: 0, transmission: 'none', badge: 'Code', items: ['Accès au code en ligne', 'Séries et examens blancs', 'Aucun paiement demandé'] },
+
 ];
+
+// Express uses the same registration and Stripe flow, without travel or code tuition.
+for (const [transmission, offers] of [
+    ['manual', [[5, 699, 1], [8, 999, 2], [10, 1199, 2], [13, 1299, 3], [20, 1799, 7]]],
+    ['auto', [[5, 799, 1], [8, 1099, 2], [10, 1299, 2], [13, 1399, 3]]]
+]) {
+    for (const [hours, price, days] of offers) {
+        const id = `tarif-express${transmission === 'auto' ? '-auto' : ''}-${hours}`;
+        packPrices[id] = price;
+        packHours[id] = hours;
+        inscriptionPackCatalog.push({
+            id, title: `Permis Express boîte ${transmission === 'auto' ? 'automatique' : 'manuelle'}`,
+            price, hours, transmission,
+            vehicle: transmission === 'auto' ? 'assets/vehicule-boite-auto.png' : 'assets/acceuil.png',
+            items: [`${hours} cours de conduite`, days === 1 ? 'Examen le jour même' : days === 7 ? 'Formation et examen sur une semaine' : `Formation et examen sur ${days} jours`,
+                'Présentation et accompagnement à l’examen compris', 'Contrôles théoriques et accès e-learning compris', '18 ans et plus · Code déjà obtenu'],
+            badge: 'Express'
+        });
+    }
+}
+
+const inscriptionPublicPrices = {
+    'tarif-chill-5': 274,
+    'tarif-chill-10': 549,
+    'tarif-chill-20': 849,
+    'tarif-chill-25': 1440,
+    'tarif-premium-5': 495,
+    'tarif-premium-10': 769,
+    'tarif-premium-20': 1049,
+    'tarif-premium-25': 1450,
+    'tarif-accelere-5': 649,
+    'tarif-accelere-10': 899,
+    'tarif-accelere-20': 1249,
+    'tarif-accelere-25': 1440,
+    'tarif-chill-auto-5': 299,
+    'tarif-chill-auto-13': 699,
+    'tarif-premium-auto-5': 529,
+    'tarif-premium-auto-13': 899,
+    'tarif-accelere-auto-5': 649,
+    'tarif-accelere-auto-13': 1049,
+    'tarif-aac-20': 1050,
+    'tarif-supervisee-20': 1050,
+    'tarif-aac-auto-13': 1050,
+    'tarif-supervisee-auto-13': 1050,
+    am: 400
+};
+
+const regularPricesOfDiscountedPacks = new Map();
+let reviewedRegistrationPrice = null;
+
+function applySeasonalRegistrationPrices(now = new Date()) {
+    const changed = new Set();
+    const offerApplies = !window.adminInscriptionMode || selfFundedProfessionalRegistration();
+    for (const pack of inscriptionPackCatalog) {
+        const cents = offerApplies ? window.BreteuilSeasonalOffer?.getPriceCents(pack.id, now) : null;
+        const regularPrice = regularPricesOfDiscountedPacks.get(pack.id) ?? pack.price;
+        const price = cents == null ? regularPrice : cents / 100;
+        if (price === pack.price) continue;
+        regularPricesOfDiscountedPacks.set(pack.id, regularPrice);
+        pack.price = price;
+        packPrices[pack.id] = price;
+        changed.add(pack.id);
+    }
+    return changed;
+}
+
+function refreshSeasonalRegistrationPrices() {
+    const changed = applySeasonalRegistrationPrices();
+    if (!changed.size) return changed;
+    if (changed.has(reviewedRegistrationPrice?.packId)) reviewedRegistrationPrice = null;
+    for (const button of document.querySelectorAll('.inscription-hours-option.selected')) {
+        const id = button.dataset.packId;
+        if (!changed.has(id)) continue;
+        const family = button.closest('.inscription-pack-family');
+        for (const price of family.querySelectorAll('[data-price], [data-mobile-price]')) {
+            price.textContent = `${packPrices[id]}€`;
+        }
+    }
+    updateSummary();
+    updateInstallmentsPreview();
+    window.registrationPackPicker?.refresh();
+    return changed;
+}
+
+window.refreshSeasonalRegistrationPrices = refreshSeasonalRegistrationPrices;
+
+function renderInscriptionPrice(pack) {
+    if (pack.free) {
+        return `<div class="inscription-price-display free"><span>Tarif</span><strong data-mobile-price>Offert</strong></div>`;
+    }
+    const publicPrice = inscriptionPublicPrices[pack.id];
+    if (!publicPrice) {
+        return `<div class="inscription-price-display regular"><span>Tarif du forfait</span><strong data-mobile-price>${pack.price}€</strong></div>`;
+    }
+    return `
+        <div class="inscription-price-display">
+            <div class="inscription-price-top-row">
+                <div><strong>Super Promo</strong><span>à partir de</span></div>
+                <div class="inscription-public-price"><del data-public-price>${publicPrice}€</del><span>prix public</span></div>
+            </div>
+            <div class="inscription-promo-price" data-mobile-price>${pack.price}€</div>
+        </div>`;
+}
 
 function renderInscriptionTariffPacks() {
     const packSelection = document.querySelector('.pack-selection');
@@ -169,9 +299,13 @@ function renderInscriptionTariffPacks() {
         { key: 'chill', title: 'Permis Chill', transmission: 'manual', ids: ['tarif-chill-5', 'tarif-chill-10', 'tarif-chill-20', 'tarif-chill-25'], featured: false },
         { key: 'premium', title: 'Permis Premium', transmission: 'manual', ids: ['tarif-premium-5', 'tarif-premium-10', 'tarif-premium-20', 'tarif-premium-25'], featured: true },
         { key: 'accelere', title: 'Permis Accéléré', transmission: 'manual', ids: ['tarif-accelere-5', 'tarif-accelere-10', 'tarif-accelere-20', 'tarif-accelere-25'], featured: false },
-        { key: 'chill-auto', title: 'Permis Chill boîte automatique', transmission: 'auto', ids: ['tarif-chill-auto-5', 'tarif-chill-auto-13'], featured: false },
-        { key: 'premium-auto', title: 'Permis Premium boîte automatique', transmission: 'auto', ids: ['tarif-premium-auto-5', 'tarif-premium-auto-13'], featured: true },
-        { key: 'accelere-auto', title: 'Permis Accéléré boîte automatique', transmission: 'auto', ids: ['tarif-accelere-auto-5', 'tarif-accelere-auto-13'], featured: false }
+        { key: 'chill-auto', title: 'Permis Chill boîte automatique', transmission: 'auto', ids: ['tarif-chill-auto-5', 'tarif-chill-auto-10', 'tarif-chill-auto-13'], featured: false },
+        { key: 'premium-auto', title: 'Permis Premium boîte automatique', transmission: 'auto', ids: ['tarif-premium-auto-5', 'tarif-premium-auto-10', 'tarif-premium-auto-13'], featured: true },
+        { key: 'accelere-auto', title: 'Permis Accéléré boîte automatique', transmission: 'auto', ids: ['tarif-accelere-auto-5', 'tarif-accelere-auto-10', 'tarif-accelere-auto-13'], featured: false },
+        { key: 'aac', title: 'Conduite accompagnée', transmission: 'manual', ids: ['tarif-aac-20'], featured: false },
+        { key: 'supervisee', title: 'Conduite supervisée', transmission: 'manual', ids: ['tarif-supervisee-20'], featured: false },
+        { key: 'aac-auto', title: 'Conduite accompagnée boîte automatique', transmission: 'auto', ids: ['tarif-aac-auto-13'], featured: false },
+        { key: 'supervisee-auto', title: 'Conduite supervisée boîte automatique', transmission: 'auto', ids: ['tarif-supervisee-auto-13'], featured: false }
     ];
     const renderFamily = (family) => {
         const packs = family.ids.map(id => inscriptionPackCatalog.find(pack => pack.id === id)).filter(Boolean);
@@ -185,29 +319,35 @@ function renderInscriptionTariffPacks() {
         return `
             <article class="pack-option inscription-pack-family ${family.featured ? 'featured' : ''}" data-family="${family.key}" data-transmission="${family.transmission}">
                 <div class="pack-option-badge">${family.transmission === 'auto' ? 'Boîte automatique' : 'Boîte manuelle'}</div>
-                ${packs.map(pack => `<input type="radio" name="pack" id="pack-${pack.id}" value="${pack.id}" ${pack.id === selected.id ? 'checked' : ''}>`).join('')}
+                ${packs.map(pack => `<input type="radio" name="pack" id="pack-${pack.id}" value="${pack.id}">`).join('')}
                 <label for="pack-${selected.id}">
                     <div class="pack-option-vehicle"><img src="${selected.vehicle}" alt="Véhicule ${family.transmission === 'auto' ? 'boîte automatique' : 'boîte manuelle'} Auto-Ecole Breteuil"></div>
                     <div class="pack-option-header"><h3>${family.title}</h3><div class="pack-option-price" data-price>${selected.price}€</div></div>
-                    <p><span data-hours>${selected.hours}</span> cours de conduite</p>
+                    <p>${family.key.startsWith('express') ? '' : 'Code + '}<span data-hours>${selected.hours}</span> cours de conduite${family.key.startsWith('express') ? ' <span class="info-tooltip" tabindex="0" aria-label="Chaque cours comprend 45 minutes de conduite effective et 15 minutes en ligne pour l’enseignement théorique et le bilan.">i<span class="tooltip-text">Chaque cours comprend 45 minutes de conduite effective et 15 minutes en ligne pour l’enseignement théorique et le bilan.</span></span>' : ''}</p>
                     <div class="inscription-hours-selector" aria-label="Nombre de cours pour ${family.title}">${options}</div>
-                    <ul>${selected.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('')}</ul>
+                    <div data-mobile-price-container>${renderInscriptionPrice(selected)}</div>
+                    <ul class="pack-features">${selected.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('')}</ul>
                 </label>
             </article>
         `;
     };
-    const fixed = inscriptionPackCatalog.filter(pack => ['am', 'code-etudiant', 'code-classique', 'second-chance'].includes(pack.id));
+    const fixed = inscriptionPackCatalog.filter(pack => ['am', 'code', 'heures-conduite', 'carte-rdv', 'carte-accompagnement-manual', 'carte-accompagnement-auto'].includes(pack.id));
+    const expressFamilies = [
+        { key: 'express', title: 'Permis Express', transmission: 'manual', ids: [5, 8, 10, 13, 20].map(n => `tarif-express-${n}`), featured: false },
+        { key: 'express-auto', title: 'Permis Express boîte automatique', transmission: 'auto', ids: [5, 8, 10, 13].map(n => `tarif-express-auto-${n}`), featured: false }
+    ];
     packSelection.innerHTML = grouped.map(renderFamily).join('') + fixed.map(pack => `
         <article class="pack-option" data-pack="${pack.id}" data-transmission="${pack.transmission}">
             <input type="radio" name="pack" id="pack-${pack.id}" value="${pack.id}">
             <label for="pack-${pack.id}">
                 ${pack.vehicle ? `<div class="pack-option-vehicle"><img src="${pack.vehicle}" alt="Véhicule Auto-Ecole Breteuil"></div>` : ''}
-                <div class="pack-option-header"><h3>${pack.title}</h3><div class="pack-option-price">${pack.price}€</div></div>
-                <p>${pack.hours > 0 ? `${pack.hours} cours de conduite` : 'Formation code'}</p>
-                <ul>${pack.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('')}</ul>
+                <div class="pack-option-header"><h3>${pack.title}</h3><div class="pack-option-price ${pack.free ? 'free' : ''}"${pack.id === 'heures-conduite' ? ' id="heures-conduite-price"' : ''}>${pack.displayPrice || `${pack.price}€`}</div></div>
+                <p>${pack.id.startsWith('carte-') ? 'Prestation à la carte' : pack.hours > 0 ? `${pack.hours} cours de conduite` : 'Code seulement'}</p>
+                <div data-mobile-price-container>${renderInscriptionPrice(pack)}</div>
+                <ul class="pack-features">${pack.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('')}</ul>
             </label>
         </article>
-    `).join('');
+    `).join('') + expressFamilies.map(renderFamily).join('');
 }
 
 function selectInscriptionPack(packId, button) {
@@ -219,10 +359,11 @@ function selectInscriptionPack(packId, button) {
     family.querySelectorAll('.inscription-hours-option').forEach(option => option.classList.remove('selected'));
     button.classList.add('selected');
     family.querySelector('[data-price]').textContent = `${pack.price}€`;
+    family.querySelector('[data-mobile-price-container]').innerHTML = renderInscriptionPrice(pack);
     family.querySelector('[data-hours]').textContent = pack.hours;
     family.querySelector('label').setAttribute('for', input.id);
     family.querySelector('.pack-option-vehicle img').src = pack.vehicle;
-    family.querySelector('ul').innerHTML = pack.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('');
+    family.querySelector('.pack-features').innerHTML = pack.items.map(item => `<li><i class="fas fa-check"></i> ${item}</li>`).join('');
     input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
@@ -247,13 +388,26 @@ function selectInscriptionPack(packId, button) {
 
 function addDynamicTariffPack(urlParams) {
     const packParam = normalizePackId(urlParams.get('pack'));
+    if (packParam === 'carte-evaluation') {
+        const selection = document.querySelector('.pack-selection');
+        if (selection && !document.getElementById('unavailableOfferNotice')) {
+            const notice = document.createElement('p');
+            notice.id = 'unavailableOfferNotice';
+            notice.setAttribute('role', 'status');
+            notice.textContent = 'Cette prestation n’est plus proposée à l’inscription. Choisis une formation parmi les offres disponibles ci-dessous.';
+            selection.before(notice);
+        }
+        return;
+    }
     const requestedPrice = parseInt(urlParams.get('price') || '', 10);
     const requestedHours = parseInt(urlParams.get('hours') || '0', 10);
+    const transmissionParam = urlParams.get('transmission') === 'auto' ? 'auto' : 'manual';
+    const hourlyPack = packParam === 'heures-conduite';
     const knownPack = Boolean(packParam && Object.prototype.hasOwnProperty.call(packPrices, packParam));
-    const priceParam = knownPack ? Number(packPrices[packParam]) : requestedPrice;
-    const hoursParam = knownPack ? Number(packHours[packParam] || 0) : requestedHours;
+    const hoursParam = hourlyPack ? (Number.isInteger(requestedHours) && requestedHours >= 1 && requestedHours <= 40 ? requestedHours : 1) : knownPack ? Number(packHours[packParam] || 0) : requestedHours;
+    const priceParam = hourlyPack ? hoursParam * (transmissionParam === 'auto' ? 60 : 50) : knownPack ? Number(packPrices[packParam]) : requestedPrice;
+    const freeCode = packParam === 'code';
     const labelParam = urlParams.get('label') || packParam;
-    const transmissionParam = urlParams.get('transmission') || 'manual';
     const safeLabel = String(labelParam).replace(/[&<>"']/g, char => ({
         '&': '&amp;',
         '<': '&lt;',
@@ -262,7 +416,7 @@ function addDynamicTariffPack(urlParams) {
         "'": '&#39;'
     }[char]));
 
-    if (!packParam || !Number.isFinite(priceParam) || priceParam <= 0) {
+    if (!packParam || !knownPack || !Number.isFinite(priceParam) || (priceParam <= 0 && packParam !== 'code')) {
         return;
     }
 
@@ -285,10 +439,11 @@ function addDynamicTariffPack(urlParams) {
             <label for="pack-${packParam}">
                 <div class="pack-option-header">
                     <h3>${safeLabel}</h3>
-                    <div class="pack-option-price">${priceParam}€</div>
+                    <div class="pack-option-price ${freeCode ? 'free' : ''}">${freeCode ? 'Offert' : `${priceParam}€`}</div>
                 </div>
                 <p>${hoursParam > 0 ? `${hoursParam} cours de conduite` : 'Formation code'}</p>
-                <ul>
+                <div data-mobile-price-container>${renderInscriptionPrice({ id: packParam, price: priceParam, free: freeCode })}</div>
+                <ul class="pack-features">
                     <li><i class="fas fa-check"></i> Tarif sélectionné depuis la page tarifs</li>
                     <li><i class="fas fa-check"></i> Montant conservé pour le paiement</li>
                 </ul>
@@ -304,7 +459,14 @@ function addDynamicTariffPack(urlParams) {
         const subtitleEl = option?.querySelector('p');
         const hoursEl = option?.querySelector('[data-hours]');
 
-        if (priceEl) priceEl.textContent = `${priceParam}€`;
+        if (priceEl) {
+            priceEl.textContent = freeCode ? 'Offert' : `${priceParam}€`;
+            priceEl.classList.toggle('free', freeCode);
+        }
+        const mobilePrice = option?.querySelector('[data-mobile-price-container]');
+        if (mobilePrice) {
+            mobilePrice.innerHTML = renderInscriptionPrice({ id: packParam, price: priceParam, free: freeCode });
+        }
         if (!knownPack && titleEl) titleEl.textContent = labelParam;
         if (hoursEl && hoursParam > 0) {
             hoursEl.textContent = String(hoursParam);
@@ -314,6 +476,13 @@ function addDynamicTariffPack(urlParams) {
     }
 
     radio.checked = true;
+    if (hourlyPack) {
+        const quantity = document.getElementById('nombreHeures');
+        const transmission = document.querySelector(`input[name="transmissionType"][value="${transmissionParam}"]`);
+        if (quantity) quantity.value = String(hoursParam);
+        if (transmission) transmission.checked = true;
+        updateHeuresPrice();
+    }
     const matchingHourButton = radio.closest('.inscription-pack-family')?.querySelector(`[data-pack-id="${packParam}"]`);
     if (matchingHourButton) {
         selectInscriptionPack(packParam, matchingHourButton);
@@ -323,6 +492,33 @@ function addDynamicTariffPack(urlParams) {
     if (packTransmission) {
         packTransmission.checked = true;
     }
+}
+
+function configureRegistrationSteps(packParam) {
+    document.body.classList.toggle('registration-admin', window.adminInscriptionMode === true);
+    if (window.adminInscriptionMode) {
+        document.getElementById('adminPackProgress').style.display = '';
+        document.getElementById('registrationPaymentProgress').style.display = 'none';
+        document.getElementById('registrationTerms').hidden = true;
+        document.getElementById('cgv').required = false;
+        document.getElementById('cgv').disabled = true;
+        return;
+    }
+
+    const packStep = document.querySelector('.form-step[data-step="2"]');
+    const nameRow = document.getElementById('prenom').closest('.form-row');
+    if (nameRow) nameRow.replaceWith(
+        document.getElementById('email').closest('.form-group'),
+        document.getElementById('motdepasse').closest('.form-group'),
+        document.getElementById('nom').closest('.form-group'),
+        document.getElementById('prenom').closest('.form-group')
+    );
+    packStep.querySelector('.form-actions').before(document.getElementById('registrationOfferFields'), document.getElementById('registrationContractFramework'));
+    document.getElementById('adminPackProgress').style.display = '';
+    document.getElementById('adminPackProgressLine').style.display = '';
+    document.getElementById('documentsSection')?.remove();
+    preselectedRegistrationPack = Boolean(packParam && document.querySelector('input[name="pack"]:checked')?.value === packParam);
+    document.body.classList.toggle('registration-admin', window.adminInscriptionMode === true);
 }
 
 // Initialize form
@@ -337,10 +533,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     console.log('URL params:', { packParam, isAdminMode, referralCode });
 
+    if (!isAdminMode) applySeasonalRegistrationPrices(new Date());
     renderInscriptionTariffPacks();
     addDynamicTariffPack(urlParams);
     
-    if (packParam && packPrices[packParam]) {
+    if (packParam && Object.prototype.hasOwnProperty.call(packPrices, packParam)) {
         const packInput = document.getElementById(`pack-${packParam}`);
         if (packInput) packInput.checked = true;
     }
@@ -364,19 +561,50 @@ document.addEventListener('DOMContentLoaded', async () => {
             window.location.replace(`connexion.html?redirect=${encodeURIComponent(redirectTarget)}`);
             return;
         }
-        console.log('✅ Mode admin activé - paiement désactivé');
         window.adminInscriptionMode = true;
+        const payerField = document.getElementById('registrationContractPayer');
+        payerField.add(new Option('Un employeur', 'employer'));
+        payerField.add(new Option('Un organisme', 'organization'));
+        payerField.add(new Option('Plusieurs financeurs', 'mixed'));
+        document.getElementById('registrationPayerField').hidden = false;
+        import('/assets/js/issue-launcher.js?v=20261112')
+            .then(({ mountIssueLauncher }) => mountIssueLauncher(admin.role)).catch(() => {});
+        initAdminCashRegistration();
         // Afficher la section séances effectuées
         const adminSeancesSection = document.getElementById('adminSeancesSection');
         if (adminSeancesSection) adminSeancesSection.style.display = 'block';
+        document.getElementById('adminPackCourseCount')?.addEventListener('input', () => {
+            document.getElementById('adminKeepPackPrice').checked = false;
+            syncAdminPackCourseOverride();
+            updateHeuresRestantes();
+            updateSummary();
+        });
+        document.getElementById('adminKeepPackPrice')?.addEventListener('change', updateSummary);
     } else {
         console.log('Mode inscription normale');
     }
     
+    configureRegistrationSteps(packParam);
+    if (window.adminInscriptionMode) {
+        document.querySelector('.form-step[data-step="2"] .form-actions')
+            ?.before(document.getElementById('registrationContractFramework'));
+        syncAdminPackCourseOverride();
+    }
+    document.getElementById('registrationContractFramework')?.addEventListener('change', () => {
+        reviewedRegistrationPrice = null;
+        syncAdminPackCourseOverride();
+        if (window.adminInscriptionMode) refreshSeasonalRegistrationPrices();
+        syncFreeCodeRegistration();
+    });
+
     // Update summary when pack or hours change
     document.querySelectorAll('input[name="pack"]').forEach(radio => {
         radio.addEventListener('change', () => {
-            updateSummary();
+            skipPack = false;
+            reviewedRegistrationPrice = null;
+            syncAdminPackCourseOverride();
+            if (!refreshSeasonalRegistrationPrices().size) updateSummary();
+            syncFreeCodeRegistration();
             toggleDocumentsSection();
             toggleHeuresConduiteConfig();
             toggleTransmissionTypeSection();
@@ -384,6 +612,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     });
     
+    document.querySelectorAll('input[name="codeObtained"]').forEach(radio => {
+        radio.addEventListener('change', () => {
+            syncCodeObtainedRequirements();
+            toggleDocumentsSection();
+        });
+    });
+
     // Update documents when license invalidation status changes
     document.querySelectorAll('input[name="permisInvalide"]').forEach(radio => {
         radio.addEventListener('change', () => {
@@ -398,6 +633,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             checkAge();
         });
     }
+    document.getElementById('parentAdresseIdentique')?.addEventListener('change', syncContractRegistrationFields);
     
     const hoursField = document.getElementById('heures');
     if (hoursField) {
@@ -418,12 +654,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (seancesField) {
         seancesField.addEventListener('input', updateHeuresRestantes);
     }
+
+    const discoverySource = document.getElementById('discoverySource');
+    if (discoverySource) discoverySource.addEventListener('change', () => {
+        hideError(discoverySource);
+        syncRegistrationDiscovery();
+    });
+    const discoveryDetail = document.getElementById('discoverySourceDetail');
+    if (discoveryDetail) discoveryDetail.addEventListener('input', () => hideError(discoveryDetail));
     
     // Initial summary update
     updateSummary();
-    
-    // Initialize Stripe
-    await initializeStripe();
+    toggleHeuresConduiteConfig();
+    toggleTransmissionTypeSection();
+    toggleDocumentsSection();
+    syncFreeCodeRegistration();
     
     // Payment method selection
     initializePaymentMethodSelection();
@@ -438,97 +683,505 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
-// Navigate to next step
+function showRegistrationStep(step) {
+    currentStep = step;
+    document.querySelectorAll('.form-step').forEach(panel => {
+        panel.classList.toggle('active', Number(panel.dataset.step) === step);
+    });
+    document.querySelectorAll('.progress-step').forEach((item, index) => {
+        item.classList.toggle('active', index + 1 === step);
+        item.classList.toggle('completed', index + 1 < step);
+    });
+    window.scrollTo({ top: 0, behavior: window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    window.registrationDraft?.onStepChange(step);
+    window.registrationPackPicker?.onStepChange(step);
+}
+
+let skipPack = false;
+
 function nextStep() {
-    if (validateStep(currentStep)) {
-        // Mark current step as completed
-        const currentProgressStep = document.querySelector(`.progress-step:nth-child(${currentStep * 2 - 1})`);
-        currentProgressStep.classList.add('completed');
-        
-        // Hide current step
-        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.remove('active');
-        
-        // Move to next step
-        currentStep++;
-        
-        // Si mode admin et on arrive à l'étape 3 (paiement), on soumet directement
-        if (window.adminInscriptionMode && currentStep === 3) {
-            console.log('🎯 Mode admin - soumission automatique du formulaire');
-            // Soumettre le formulaire directement sans afficher l'étape de paiement
-            skipPack = false; // On garde le pack sélectionné
-            const form = document.getElementById('inscriptionForm');
-            if (form) {
-                // Utiliser setTimeout pour éviter les problèmes de timing
-                setTimeout(async () => {
-                    console.log('📤 Déclenchement de la soumission...');
-                    await handleSubmitAdmin(form);
-                }, 100);
-            }
+    if (currentStep === registrationPaymentStep) return;
+    if (!window.adminInscriptionMode && currentStep === 2 && window.registrationPackPicker && !window.registrationPackPicker.validate()) return;
+    if (registrationHasOrganizationFunding()) {
+        const name = document.getElementById('registrationOrganizationName');
+        const error = registrationFieldError(name);
+        if (error) {
+            showError(name, error);
+            name.focus();
             return;
         }
-        
-        // Show next step
-        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.add('active');
-        
-        // Update progress indicator
-        const nextProgressStep = document.querySelector(`.progress-step:nth-child(${currentStep * 2 - 1})`);
-        nextProgressStep.classList.add('active');
-        
-        // Si on arrive à l'étape 2 (documents), vérifier l'âge pour afficher/masquer le document parent
-        if (currentStep === 2) {
-            checkAge();
+        hideError(name);
+        const draft = { organization: name.value.trim() };
+        for (const field of ['prenom', 'nom', 'email', 'telephone']) {
+            draft[field] = document.getElementById(field).value.trim();
         }
-        
-        // Scroll to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        try {
+            window.sessionStorage.setItem('breteuil-funding-draft', JSON.stringify(draft));
+        } catch { /* Le formulaire Contact reste accessible si le stockage est indisponible. */ }
+        window.location.href = 'contact.html?sujet=financement#contactForm';
+        return;
+    }
+    if (!validateStep(currentStep)) return;
+
+    if (window.adminInscriptionMode) {
+        if (currentStep === 2) {
+            handleSubmitAdmin(document.getElementById('inscriptionForm'));
+            return;
+        }
+        showRegistrationStep(2);
+        checkAge();
+        return;
+    }
+
+    if (currentStep === 1) {
+        window.registrationDraft?.completeInformation();
+        showRegistrationStep(2);
+        return;
+    }
+    window.registrationDraft?.save();
+
+    skipPack = !document.querySelector('input[name="pack"]:checked');
+    const heading = document.getElementById('registrationPaymentHeading');
+    if (heading) heading.textContent = registrationNeedsAgencyReview() ? 'Demande à l’agence' : skipPack || isFreeCodeSelected() ? 'Confirmation' : 'Paiement';
+    const progressLabel = document.querySelector('#registrationPaymentProgress .step-label');
+    if (progressLabel && heading) progressLabel.textContent = heading.textContent;
+    refreshSeasonalRegistrationPrices();
+    updateSummary();
+    showRegistrationStep(registrationPaymentStep);
+    restoreRegistrationSubmitButton();
+    syncFreeCodeRegistration();
+    prepareRegistrationPayment();
+}
+
+function isFreeCodeSelected() {
+    return document.querySelector('input[name="pack"]:checked')?.value === 'code';
+}
+
+const registrationDiscoverySources = ['google', 'word_of_mouth', 'social_media', 'artificial_intelligence', 'other'];
+
+function syncRegistrationDiscovery() {
+    const section = document.getElementById('discoverySourceSection');
+    const source = document.getElementById('discoverySource');
+    const detailGroup = document.getElementById('discoverySourceDetailGroup');
+    const detail = document.getElementById('discoverySourceDetail');
+    if (!section || !source || !detailGroup || !detail) return;
+    const selected = Boolean(document.querySelector('input[name="pack"]:checked')) && !skipPack;
+    const sourceRequired = selected && !window.adminInscriptionMode;
+    section.hidden = !selected;
+    section.style.display = selected ? '' : 'none';
+    source.disabled = !selected;
+    source.required = sourceRequired;
+    source.toggleAttribute('disabled', !selected);
+    source.toggleAttribute('required', sourceRequired);
+    const requiredMark = document.getElementById('discoverySourceRequired');
+    if (requiredMark) requiredMark.hidden = !sourceRequired;
+    const other = selected && source.value === 'other';
+    detailGroup.hidden = !other;
+    detailGroup.style.display = other ? '' : 'none';
+    detail.disabled = !other;
+    detail.required = other;
+    detail.toggleAttribute('disabled', !other);
+    detail.toggleAttribute('required', other);
+    if (!other) {
+        detail.value = '';
+        hideError(detail);
+    }
+    if (!selected) hideError(source);
+}
+
+function getRegistrationDiscoveryData(data = {}) {
+    const source = String(data.discovery_source || '').trim();
+    if (!registrationDiscoverySources.includes(source)) return {};
+    return source === 'other'
+        ? { discovery_source: source, discovery_source_detail: String(data.discovery_source_detail || '').trim() }
+        : { discovery_source: source };
+}
+window.getRegistrationDiscoveryData = getRegistrationDiscoveryData;
+
+function collectRegistrationFormData(form) {
+    syncRegistrationDiscovery();
+    syncContractRegistrationFields();
+    const { discovery_source, discovery_source_detail, ...data } = Object.fromEntries(new FormData(form).entries());
+    const codeOfferConsent = document.getElementById('codeCustomerOfferConsent');
+    return { ...data, ...getRegistrationDiscoveryData({ discovery_source, discovery_source_detail }),
+        commercial_consent: codeOfferConsent?.checked === true,
+        commercial_notice_version: 'breteuil-commercial-offers-v1-20261117',
+        ...(isFreeCodeSelected() && !window.adminInscriptionMode && codeOfferConsent && !codeOfferConsent.disabled ? {
+            code_customer_offer_consent: codeOfferConsent.checked === true,
+            code_customer_offer_notice_version: 'code-customer-offers-v1-20261116'
+        } : {}),
+        contract_student_details: getContractRegistrationDetails(data) };
+}
+
+function registrationIsMinor() {
+    const value = document.getElementById('dateNaissance')?.value || '';
+    const date = new Date(`${value}T12:00:00`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime())) return false;
+    const today = new Date();
+    let age = today.getFullYear() - date.getFullYear();
+    if (today.getMonth() < date.getMonth() || (today.getMonth() === date.getMonth() && today.getDate() < date.getDate())) age--;
+    return age < 18;
+}
+
+function isDrivingRegistration() {
+    const pack = document.querySelector('input[name="pack"]:checked')?.value || '';
+    return /^(?:tarif-|heure-conduite)/.test(pack)
+        || ['boite-auto', '20h', 'chill', 'zen', 'premium', 'aac', 'supervisee', 'accelere', 'heures-conduite'].includes(pack);
+}
+
+function registrationContractFramework(data = null) {
+    if (!isDrivingRegistration()) return null;
+    const value = (name, id) => String(data ? data[name] || '' : document.getElementById(id)?.value || '').trim();
+    const purpose = value('contractPurpose', 'registrationContractPurpose');
+    const payer = window.adminInscriptionMode ? value('contractPayer', 'registrationContractPayer') : 'student';
+    const conclusion = window.adminInscriptionMode ? value('contractConclusion', 'registrationConclusion') : 'distance';
+    return {
+        purpose, payer, conclusion_mode: conclusion,
+        ...(['relative', 'employer', 'organization', 'mixed'].includes(payer)
+            ? { funder_name: value('contractFunderName', 'registrationFunderName') } : {})
+    };
+}
+
+function registrationNeedsAgencyReview(framework = registrationContractFramework()) {
+    return Boolean(framework?.purpose && framework.payer && framework.conclusion_mode && (
+        framework.purpose === 'professional' || !['student', 'relative'].includes(framework.payer)));
+}
+
+const adjustableAdminRegistrationPack = /^tarif-(?:chill|premium|accelere|aac|supervisee)(?:-auto)?(?:-accelere)?-\d+$/;
+
+function canAdjustAdminPackCourseCount(packId) {
+    const framework = registrationContractFramework();
+    return window.adminInscriptionMode && adjustableAdminRegistrationPack.test(packId)
+        && Number(packHours[packId]) > 0 && Number(packPrices[packId]) > 0
+        && framework?.purpose === 'personal' && ['student', 'relative'].includes(framework.payer);
+}
+
+function syncAdminPackCourseOverride() {
+    const field = document.getElementById('adminPackCourseOverride');
+    if (!field) return;
+    const pack = document.querySelector('input[name="pack"]:checked')?.value || '';
+    const input = document.getElementById('adminPackCourseCount');
+    const confirmation = document.getElementById('adminKeepPackPrice');
+    const visible = canAdjustAdminPackCourseCount(pack);
+    if (field.dataset.pack !== pack || !visible) {
+        input.value = '';
+        confirmation.checked = false;
+    }
+    field.dataset.pack = pack;
+    field.hidden = !visible;
+    field.disabled = !visible;
+    input.placeholder = visible ? String(packHours[pack]) : '';
+    document.getElementById('adminOriginalPackPrice').textContent = visible ? adminCashEuro.format(packPrices[pack]) : '';
+    document.getElementById('adminKeepPackPriceField').hidden = !visible || !input.value || Number(input.value) === Number(packHours[pack]);
+}
+
+function adminCustomCourseCount(packId, requireConfirmation = false) {
+    if (!window.adminInscriptionMode) return null;
+    const field = document.getElementById('adminPackCourseOverride');
+    const value = document.getElementById('adminPackCourseCount')?.value;
+    if (field?.dataset.pack !== packId || !value || !canAdjustAdminPackCourseCount(packId)) return null;
+    const count = Number(value);
+    if (!Number.isInteger(count) || count < 1 || count > 40) throw Error('Indique entre 1 et 40 cours de 45 minutes.');
+    if (count === Number(packHours[packId])) return null;
+    if (requireConfirmation && !document.getElementById('adminKeepPackPrice').checked) {
+        throw Error('Confirme le nombre de cours et le maintien du prix du forfait.');
+    }
+    return count;
+}
+
+function selfFundedProfessionalRegistration(framework = registrationContractFramework()) {
+    return framework?.purpose === 'professional' && framework.payer === 'student';
+}
+
+function professionalPackError(purchase, framework = registrationContractFramework()) {
+    if (framework?.purpose === 'professional' && isExpressSelected()) {
+        return 'Pour un projet professionnel avec le Permis Express, l’agence doit vérifier les dates de formation et d’examen avant l’inscription.';
+    }
+    if (selfFundedProfessionalRegistration(framework) && purchase.hours < 4) {
+        return 'Pour cet échéancier de formation professionnelle, choisis au moins 4 cours de conduite.';
+    }
+    return '';
+}
+
+function registrationHasOrganizationFunding() {
+    return !window.adminInscriptionMode && isDrivingRegistration()
+        && document.getElementById('registrationOrganizationFunding')?.value === 'yes';
+}
+
+function syncRegistrationContractFramework() {
+    const section = document.getElementById('registrationContractFramework');
+    if (!section) return;
+    const framework = registrationContractFramework();
+    section.hidden = !framework;
+    section.disabled = !framework;
+    const showFundingQuestion = Boolean(framework && !window.adminInscriptionMode);
+    const funded = registrationHasOrganizationFunding();
+    const professional = !funded && framework?.purpose === 'professional';
+    const thirdParty = ['relative', 'employer', 'organization', 'mixed'].includes(framework?.payer);
+    const fields = {
+        registrationOrganizationFunding: showFundingQuestion,
+        registrationOrganizationName: funded,
+        registrationContractPurpose: Boolean(framework && !funded),
+        registrationContractPayer: Boolean(framework && window.adminInscriptionMode),
+        registrationConclusion: Boolean(framework && window.adminInscriptionMode),
+        registrationFunderName: thirdParty,
+        registrationProfessionalProject: professional,
+        registrationPermitRole: professional
+    };
+    for (const [id, active] of Object.entries(fields)) {
+        const input = document.getElementById(id);
+        input.disabled = !active;
+        input.required = active;
+        input.toggleAttribute('disabled', !active);
+        input.toggleAttribute('required', active);
+        if (!active) hideError(input);
+    }
+    document.getElementById('registrationFundingQuestion').hidden = !showFundingQuestion;
+    document.getElementById('registrationOrganizationNameField').hidden = !funded;
+    document.getElementById('registrationPurposeField').hidden = funded;
+    document.getElementById('registrationNextLabel').textContent = funded ? 'Continuer vers la demande de financement' : 'Suivant';
+    document.getElementById('registrationConclusionField').hidden = !fields.registrationConclusion;
+    document.getElementById('registrationFunderField').hidden = !thirdParty;
+    document.getElementById('registrationProfessionalFields').hidden = !professional;
+    const summary = document.getElementById('registrationFrameworkSummary');
+    if (funded || !framework?.purpose || !framework.payer || !framework.conclusion_mode) {
+        summary.textContent = '';
+    } else if (registrationNeedsAgencyReview(framework)) {
+        const mode = { agency: 'à l’agence', distance: 'en ligne', off_premises: 'hors établissement' }[framework.conclusion_mode];
+        const regime = professional
+            ? framework.payer === 'student' ? 'Formation professionnelle que tu finances toi-même' : 'Formation professionnelle avec financement à vérifier'
+            : 'Permis pour un usage personnel';
+        const price = window.adminInscriptionMode && selfFundedProfessionalRegistration(framework)
+            ? selectedProfessionalPriceText() : '';
+        summary.textContent = `${regime} · contrat ${mode}. L’agence vérifie ton dossier avant de te transmettre les documents. Tu peux envoyer ta demande sans règlement.${price}`;
+    } else {
+        summary.textContent = framework.conclusion_mode === 'distance'
+            ? 'Tu signeras ton contrat en ligne après l’évaluation de départ.'
+            : 'La signature du contrat se fera à l’agence.';
     }
 }
 
-// Skip pack selection and go directly to finalization without payment
-let skipPack = false;
+function selectedProfessionalPriceText() {
+    try { return ` Prix TTC du forfait : ${formatRegistrationPrice(getSelectedPurchaseDetails().amountCents)}.`; }
+    catch { return ''; }
+}
 
-// Toggle documents section based on pack selection and license status
+function formatRegistrationPrice(cents) {
+    return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' }).format(cents / 100);
+}
+
+function syncContractRegistrationFields() {
+    syncRegistrationContractFramework();
+    const pack = document.querySelector('input[name="pack"]:checked')?.value || '';
+    const excluded = pack === 'am' || pack === 'code' || pack.startsWith('code-') || pack.startsWith('carte-');
+    const required = Boolean(pack) && !excluded && !skipPack;
+    const place = document.getElementById('lieuNaissance');
+    const placeGroup = document.getElementById('lieuNaissanceGroup');
+    if (placeGroup) placeGroup.hidden = excluded;
+    if (place) {
+        place.required = required; place.disabled = excluded;
+        place.toggleAttribute('required', required); place.toggleAttribute('disabled', excluded);
+    }
+    const mark = document.getElementById('lieuNaissanceRequired');
+    if (mark) mark.hidden = !required;
+    const minor = registrationIsMinor();
+    const contacts = document.getElementById('parentContractDetailsSection');
+    if (contacts) contacts.hidden = !minor || excluded;
+    const same = document.getElementById('parentAdresseIdentique');
+    if (same) { same.disabled = !minor || excluded; if (!minor) same.checked = false; }
+    const addressFields = document.getElementById('parentAdresseFields');
+    if (addressFields) addressFields.hidden = same?.checked === true;
+    for (const id of ['parentTelephone', 'parentEmail', 'parentAdresse', 'parentCodePostal', 'parentVille']) {
+        const field = document.getElementById(id);
+        if (!field) continue;
+        const address = ['parentAdresse', 'parentCodePostal', 'parentVille'].includes(id);
+        field.disabled = !minor || excluded || (address && same?.checked === true);
+        field.required = minor && required && !field.disabled;
+        field.toggleAttribute('disabled', field.disabled);
+        field.toggleAttribute('required', field.required);
+        if (!minor) field.value = '';
+        if (field.disabled) hideError(field);
+    }
+}
+
+function getContractRegistrationDetails(data = {}) {
+    const value = key => String(data[key] || '').trim();
+    const details = value('lieuNaissance') ? { birth_place: value('lieuNaissance') } : {};
+    const framework = registrationContractFramework(data);
+    if (framework) details.contract_framework = framework;
+    if (framework?.purpose === 'professional') {
+        details.professional_purpose = { professional_need: true, self_funded: framework.payer === 'student',
+            project: value('contractProfessionalProject'), permit_role: value('contractPermitRole') };
+    }
+    if (registrationIsMinor()) {
+        const same = data.parentAdresseIdentique === 'on' || data.parentAdresseIdentique === true || data.parentAdresseIdentique === 'true';
+        const parent = {
+            first_name: value('parentPrenom'), last_name: value('parentNom'),
+            address: value(same ? 'adresse' : 'parentAdresse'), postal_code: value(same ? 'codePostal' : 'parentCodePostal'),
+            city: value(same ? 'ville' : 'parentVille'), telephone: value('parentTelephone'), email: value('parentEmail').toLowerCase()
+        };
+        details.legal_representative = { ...Object.fromEntries(Object.entries(parent).filter(([, content]) => content)),
+            ...(same ? { address_same_as_student: true } : {}) };
+    }
+    return details;
+}
+window.getContractRegistrationDetails = getContractRegistrationDetails;
+
+function validateContractRegistrationFields() {
+    checkAge();
+    let valid = true;
+    for (const id of ['lieuNaissance', 'parentPrenom', 'parentNom', 'parentTelephone', 'parentEmail', 'parentAdresse', 'parentCodePostal', 'parentVille',
+        'registrationContractPurpose', 'registrationContractPayer', 'registrationConclusion', 'registrationFunderName', 'registrationProfessionalProject', 'registrationPermitRole']) {
+        const input = document.getElementById(id);
+        if (!input || input.disabled || !input.required) continue;
+        const message = registrationFieldError(input);
+        if (message) { showError(input, message); valid = false; } else hideError(input);
+    }
+    return valid;
+}
+
+function validateRegistrationDiscovery() {
+    syncRegistrationDiscovery();
+    let valid = true;
+    for (const id of ['discoverySource', 'discoverySourceDetail']) {
+        const input = document.getElementById(id);
+        if (!input || input.disabled) continue;
+        const message = registrationFieldError(input);
+        if (message) { showError(input, message); valid = false; }
+        else hideError(input);
+    }
+    return valid;
+}
+
+function syncFreeCodeRegistration() {
+    syncRegistrationDiscovery();
+    syncContractRegistrationFields();
+    const freeCode = isFreeCodeSelected() && !window.adminInscriptionMode;
+    const codeOfferChoice = document.getElementById('codeCustomerOfferChoice');
+    const codeOfferConsent = document.getElementById('codeCustomerOfferConsent');
+    if (codeOfferChoice) {
+        codeOfferChoice.hidden = window.adminInscriptionMode === true;
+        codeOfferChoice.style.display = window.adminInscriptionMode ? 'none' : '';
+    }
+    if (codeOfferConsent) {
+        codeOfferConsent.disabled = window.adminInscriptionMode === true;
+        if (window.adminInscriptionMode) codeOfferConsent.checked = false;
+    }
+    const paymentMethods = document.getElementById('paymentMethods');
+    const freeNotice = document.getElementById('freeCodeNotice');
+    const cardBlock = document.getElementById('cardPaymentBlock');
+    const installmentsBlock = document.getElementById('installmentsPaymentBlock');
+    const codeObtainedField = document.getElementById('codeObtainedField');
+    const codeNotObtained = document.querySelector('input[name="codeObtained"][value="non"]');
+    const submitButton = document.querySelector('button[type="submit"]');
+
+    const review = registrationNeedsAgencyReview() && !window.adminInscriptionMode;
+    const reviewNotice = document.getElementById('registrationContractReviewNotice');
+    if (reviewNotice) reviewNotice.hidden = !review;
+    const professionalReview = review && registrationContractFramework()?.purpose === 'professional';
+    const reviewDetail = document.getElementById('registrationContractReviewDetail');
+    if (reviewDetail) reviewDetail.hidden = professionalReview;
+    const professionalPayment = document.getElementById('registrationProfessionalPayment');
+    if (professionalPayment) professionalPayment.hidden = !professionalReview;
+    const terms = document.getElementById('registrationTerms');
+    const consent = document.getElementById('cgv');
+    if (terms) {
+        terms.hidden = false;
+        terms.style.display = '';
+    }
+    if (consent && !window.adminInscriptionMode) {
+        consent.disabled = false;
+        consent.required = true;
+        consent.removeAttribute('disabled');
+        consent.setAttribute('required', '');
+    }
+    const totalLabel = document.getElementById('registrationTotalLabel');
+    if (totalLabel) totalLabel.textContent = review ? 'Prix TTC du forfait' : 'Total';
+    if (paymentMethods) paymentMethods.style.display = freeCode || skipPack || review ? 'none' : '';
+    if (freeNotice) freeNotice.style.display = freeCode ? 'block' : 'none';
+    if (codeObtainedField) codeObtainedField.style.display = freeCode ? 'none' : '';
+    if (freeCode) {
+        if (codeNotObtained) codeNotObtained.checked = true;
+        if (cardBlock) cardBlock.style.display = 'none';
+        if (installmentsBlock) installmentsBlock.style.display = 'none';
+        if (submitButton) submitButton.innerHTML = '<i class="fas fa-check"></i> Finaliser mon inscription gratuite';
+    } else {
+        updatePaymentMethod();
+    }
+    syncCodeObtainedRequirements();
+}
+
+function registrationHasCode() {
+    return document.querySelector('input[name="codeObtained"]:checked')?.value === 'oui';
+}
+
+function syncCodeObtainedRequirements() {
+    const obtained = registrationHasCode();
+    const yes = document.querySelector('input[name="hasNeph"][value="oui"]');
+    const no = document.querySelector('input[name="hasNeph"][value="non"]');
+    if (obtained) { if (yes) yes.checked = true; if (no) no.checked = false; }
+    if (no) no.disabled = obtained;
+    const choice = document.getElementById('nephChoiceSection');
+    if (choice) { choice.hidden = obtained; choice.style.display = obtained ? 'none' : 'flex'; }
+    const notice = document.getElementById('nephAlreadyCodeNotice');
+    if (notice) { notice.hidden = !obtained; notice.style.display = obtained ? 'block' : 'none'; }
+    const neph = document.getElementById('numeroNeph');
+    const section = document.getElementById('nephInputSection');
+    const needed = obtained || yes?.checked === true;
+    if (neph) neph.required = needed;
+    if (section) section.style.display = needed ? 'block' : 'none';
+}
+
+function toggleNephInput(show) {
+    const needed = registrationHasCode() || show;
+    const section = document.getElementById('nephInputSection');
+    const input = document.getElementById('numeroNeph');
+    if (section) section.style.display = needed ? 'block' : 'none';
+    if (input) { input.required = needed; if (!needed) input.value = ''; }
+}
+
+function registrationExpectedDocumentFields() {
+    if (registrationHasCode()) return ['ephoto'];
+    const invalidated = document.querySelector('input[name="permisInvalide"]:checked')?.value === 'oui';
+    const keys = invalidated ? ['pieceIdentite', 'ephoto'] : ['pieceIdentite', 'assr', 'jdc', 'justifDomicile', 'ephoto'];
+    if (document.querySelector('input[name="heberge"]:checked')?.value === 'oui') keys.push('certifHebergement', 'pieceHebergeur');
+    const value = document.getElementById('dateNaissance')?.value;
+    if (value) {
+        const birth = new Date(value), today = new Date();
+        let age = today.getFullYear() - birth.getFullYear();
+        if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
+        if (age < 18) keys.push('pieceIdentiteParent');
+    }
+    return keys;
+}
+
+// An already registered code holder only needs the NEPH and e-photo dossier.
 function toggleDocumentsSection() {
     const selectedPack = document.querySelector('input[name="pack"]:checked');
     const documentsSection = document.getElementById('documentsSection');
     const commentaireSection = document.getElementById('commentaireSection');
-    const permisInvalide = document.querySelector('input[name="permisInvalide"]:checked')?.value === 'oui';
-    
-    if (selectedPack && documentsSection) {
+    syncCodeObtainedRequirements();
+    if (commentaireSection) commentaireSection.style.display = selectedPack && selectedPack.value !== 'code' ? 'block' : 'none';
+    if (window.adminInscriptionMode && selectedPack && selectedPack.value !== 'code' && documentsSection) {
         documentsSection.style.display = 'block';
-        if (commentaireSection) commentaireSection.style.display = 'block';
-        
-        // Show/hide documents based on license invalidation status
-        const allDocs = documentsSection.querySelectorAll('.file-upload-wrapper');
-        
-        if (permisInvalide) {
-            // Only show photo and ID for invalidated license
-            allDocs.forEach(doc => {
-                const input = doc.querySelector('input[type="file"]');
-                if (input && (input.id === 'pieceIdentite' || input.id === 'ephoto')) {
-                    doc.style.display = 'block';
-                } else {
-                    doc.style.display = 'none';
-                }
-            });
-        } else {
-            // Show all documents for normal case, except parent ID which is handled by checkAge()
-            allDocs.forEach(doc => {
-                const input = doc.querySelector('input[type="file"]');
-                // Ne pas afficher le document parent ici, c'est géré par checkAge()
-                if (input && input.id === 'pieceIdentiteParent') {
-                    // Skip - sera géré par checkAge()
-                    return;
-                }
-                doc.style.display = 'block';
-            });
-        }
-        
-        // Re-check age to ensure parent document visibility is correct
+        const expected = registrationExpectedDocumentFields();
+        documentsSection.querySelectorAll('.file-upload-wrapper').forEach(wrapper => {
+            const input = wrapper.querySelector('input[type="file"]');
+            wrapper.style.display = input && expected.includes(input.id) ? 'block' : 'none';
+            if (input && !expected.includes(input.id)) hideError(input);
+        });
+        const title = document.getElementById('registrationDocumentsTitle');
+        if (title) title.textContent = registrationHasCode() ? 'Ton e-photo' : 'Documents requis pour l’inscription';
+        const explanation = document.getElementById('registrationDocumentsIntro');
+        if (explanation) explanation.textContent = registrationHasCode()
+            ? 'Tu as déjà le code : ton numéro NEPH et ton e-photo suffisent. Ajoute ton e-photo maintenant ou plus tard depuis ton espace élève. JPG, PNG ou WebP : 720 Ko maximum.'
+            : 'Tu peux ajouter ces documents maintenant ou plus tard depuis ton espace élève. PDF, JPG, PNG ou WebP : 720 Ko par fichier et 2,5 Mo au total.';
+        const housing = document.getElementById('hebergementQuestion');
+        if (housing) housing.style.display = registrationHasCode() ? 'none' : '';
+        toggleHebergementDocs();
         checkAge();
     } else {
         if (documentsSection) documentsSection.style.display = 'none';
-        if (commentaireSection) commentaireSection.style.display = 'none';
     }
 }
 
@@ -541,6 +1194,7 @@ function checkAge() {
     const parentNomInput = document.getElementById('parentNom');
     
     if (!dateNaissanceInput || !dateNaissanceInput.value) {
+        syncContractRegistrationFields();
         return;
     }
     
@@ -566,7 +1220,7 @@ function checkAge() {
             if (parentNomInput) parentNomInput.required = true;
         }
         if (parentIdDoc) {
-            parentIdDoc.style.display = 'block';
+            parentIdDoc.style.display = registrationHasCode() ? 'none' : 'block';
         }
     } else {
         console.log('Utilisateur majeur - masquage des champs représentant légal');
@@ -589,6 +1243,7 @@ function checkAge() {
             if (parentIdInput) parentIdInput.value = '';
         }
     }
+    syncContractRegistrationFields();
 }
 
 // Toggle hebergement documents
@@ -596,92 +1251,124 @@ function toggleHebergementDocs() {
     const heberge = document.querySelector('input[name="heberge"]:checked');
     const hebergementDocs = document.getElementById('hebergementDocs');
     
-    if (heberge && heberge.value === 'oui' && hebergementDocs) {
+    if (!registrationHasCode() && heberge && heberge.value === 'oui' && hebergementDocs) {
         hebergementDocs.style.display = 'block';
     } else if (hebergementDocs) {
         hebergementDocs.style.display = 'none';
     }
 }
 
-function skipPackSelection() {
-    skipPack = true;
-    // Deselect all packs
-    document.querySelectorAll('input[name="pack"]').forEach(radio => radio.checked = false);
-    
-    // Hide documents section
-    const documentsSection = document.getElementById('documentsSection');
-    if (documentsSection) {
-        documentsSection.style.display = 'none';
-    }
-    
-    // Mark current step as completed
-    const currentProgressStep = document.querySelector(`.progress-step:nth-child(${currentStep * 2 - 1})`);
-    currentProgressStep.classList.add('completed');
-    
-    // Hide current step
-    document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.remove('active');
-    
-    // Move to next step
-    currentStep++;
-    
-    // Show next step
-    document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.add('active');
-    
-    // Update progress indicator
-    const nextProgressStep = document.querySelector(`.progress-step:nth-child(${currentStep * 2 - 1})`);
-    nextProgressStep.classList.add('active');
-    
-    // Update summary to show "Aucun pack"
-    document.getElementById('selectedPack').textContent = 'Aucun pack sélectionné';
-    document.getElementById('selectedHours').textContent = '-';
-    document.getElementById('totalPrice').textContent = '0€';
-    
-    // Hide payment block since no payment needed
-    const cardBlock = document.getElementById('cardPaymentBlock');
-    if (cardBlock) cardBlock.classList.remove('active');
-    
-    // Scroll to top
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+function prevStep() {
+    if (currentStep > 1) showRegistrationStep(currentStep - 1);
 }
 
-// Navigate to previous step
-function prevStep() {
-    if (currentStep > 1) {
-        // Remove active from current progress step
-        const currentProgressStep = document.querySelector(`.progress-step:nth-child(${currentStep * 2 - 1})`);
-        currentProgressStep.classList.remove('active');
-        
-        // Hide current step
-        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.remove('active');
-        
-        // Move to previous step
-        currentStep--;
-        
-        // Show previous step
-        document.querySelector(`.form-step[data-step="${currentStep}"]`).classList.add('active');
-        
-        // Scroll to top
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+function registrationFieldError(input) {
+    const value = String(input.value ?? '').trim();
+    if (!value) return input.required ? 'Ce champ est obligatoire.' : '';
+    if (input.id === 'registrationOrganizationFunding' && !['yes', 'no'].includes(value)) return 'Choisis Oui ou Non.';
+    if (input.id === 'registrationOrganizationName' && (!value.replace(/[<>]/g, '').trim() || value.length > 180)) return 'Indique un nom valide de 180 caractères maximum.';
+    if (input.id === 'discoverySource' && !registrationDiscoverySources.includes(value)) return 'Choisis comment tu as connu l’auto-école.';
+    if (input.id === 'discoverySourceDetail' && value.length > 200) return 'Cette précision doit contenir au maximum 200 caractères.';
+    if (['email', 'parentEmail'].includes(input.id) && !validateEmail(value)) return 'Indique une adresse e-mail valide.';
+    if (input.id === 'parentEmail' && value.toLowerCase() === document.getElementById('email')?.value.trim().toLowerCase()) {
+        return 'Indique une adresse différente de celle de l’élève pour recevoir le lien de signature.';
     }
+    if (['telephone', 'parentTelephone'].includes(input.id) && !validatePhone(value)) return 'Indique un numéro de téléphone valide.';
+    if (input.id === 'motdepasse' && (input.value.length < 8 || input.value.length > 128)) return 'Le mot de passe doit contenir entre 8 et 128 caractères.';
+    if (input.id === 'numeroNeph' && !/^\d{12}$/.test(value)) return 'Le numéro NEPH doit contenir exactement 12 chiffres.';
+    if (input.id === 'dateNaissance') {
+        const date = new Date(`${value}T00:00:00`);
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(date.getTime()) || date.getFullYear() !== Number(value.slice(0, 4)) || date.getMonth() + 1 !== Number(value.slice(5, 7)) || date.getDate() !== Number(value.slice(8, 10)) || date > today) return 'Indique une date de naissance valide, antérieure ou égale à aujourd’hui.';
+    }
+    return '';
+}
+
+const registrationMaxFileBytes = 720 * 1024;
+const registrationMaxTotalFileBytes = 2.5 * 1024 * 1024;
+function registrationDocumentError(input) {
+    if (registrationHasCode() && input.id !== 'ephoto') return '';
+    const file = input.files?.[0];
+    if (!file) return '';
+    const types = input.id === 'ephoto' ? ['image/jpeg', 'image/png', 'image/webp'] : ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+    if (!types.includes(file.type)) return input.id === 'ephoto' ? 'Choisis une photo JPG, PNG ou WebP.' : 'Choisis un fichier PDF, JPG, PNG ou WebP.';
+    if (file.size > registrationMaxFileBytes) return 'Ce fichier dépasse 720 Ko. Réduis sa taille avant de l’ajouter.';
+    const total = Array.from(document.querySelectorAll('.file-input-hidden')).filter(field => !registrationHasCode() || field.id === 'ephoto').reduce((sum, field) => sum + ((field === input ? file : field.files?.[0])?.size || 0), 0);
+    if (total > registrationMaxTotalFileBytes) return 'Les documents dépassent 2,5 Mo au total. Réduis leur taille ou ajoute-les plus tard depuis ton espace élève.';
+    return '';
 }
 
 // Validate current step
 function validateStep(step) {
+    const validatesPack = step === 2;
+    if (validatesPack) {
+        syncRegistrationDiscovery();
+        syncRegistrationContractFramework();
+    }
+    if (step === 1) { syncCodeObtainedRequirements(); checkAge(); }
+    if (validatesPack && isExpressSelected() && !validateExpressEligibility()) return false;
     const currentStepElement = document.querySelector(`.form-step[data-step="${step}"]`);
     const inputs = currentStepElement.querySelectorAll('input[required]:not([type="file"]):not([type="radio"]):not([type="checkbox"]), select[required]');
     let isValid = true;
     
     inputs.forEach(input => {
-        if (!input.value.trim()) {
+        const message = registrationFieldError(input);
+        if (message) {
             isValid = false;
             input.style.borderColor = 'red';
+            showError(input, message);
             
             // Remove red border after user starts typing
             input.addEventListener('input', function() {
                 this.style.borderColor = '';
+                hideError(this);
             }, { once: true });
+        } else {
+            input.style.borderColor = '';
+            hideError(input);
         }
     });
+
+    if (validatesPack && document.querySelector('input[name="pack"]:checked')) {
+        if (document.querySelector('input[name="pack"]:checked').value === 'heures-conduite') {
+            const quantity = document.getElementById('nombreHeures');
+            try {
+                const message = professionalPackError(getSelectedPurchaseDetails());
+                if (message) throw new Error(message);
+                hideError(quantity);
+            }
+            catch (error) { isValid = false; showError(quantity, error.message); }
+        }
+        if (registrationContractFramework()?.purpose === 'professional' && isExpressSelected()) {
+            isValid = false;
+            showError(document.getElementById('registrationContractPurpose'), professionalPackError({}));
+        }
+        if (window.adminInscriptionMode) {
+            const completed = document.getElementById('seancesEffectuees');
+            const count = Number(completed.value || 0);
+            const pack = document.querySelector('input[name="pack"]:checked').value;
+            const customInput = document.getElementById('adminPackCourseCount');
+            try {
+                const custom = adminCustomCourseCount(pack, true);
+                if (customInput) hideError(customInput);
+                const total = pack === 'heures-conduite'
+                    ? Number(document.getElementById('nombreHeures').value) : custom ?? Number(packHours[pack] || 0);
+                if (!Number.isInteger(count) || count < 0 || count > total) {
+                    isValid = false;
+                    showError(completed, `Indique un nombre entier de cours déjà effectués, entre 0 et ${total}.`);
+                } else hideError(completed);
+            } catch (error) {
+                isValid = false;
+                if (customInput) showError(customInput, error.message);
+            }
+        }
+        if (window.adminInscriptionMode && !isFreeCodeSelected()) currentStepElement.querySelectorAll('.file-input-hidden').forEach(input => {
+            const message = registrationDocumentError(input);
+            if (message) { isValid = false; showError(input, message); }
+            else hideError(input);
+        });
+    }
     
     // Check radio buttons separately
     const radioGroups = currentStepElement.querySelectorAll('input[type="radio"][required]');
@@ -690,6 +1377,9 @@ function validateStep(step) {
         if (radio.checked) {
             checkedGroups.add(radio.name);
         }
+    });
+    new Set([...radioGroups].map((radio) => radio.name)).forEach((name) => {
+        if (!checkedGroups.has(name)) isValid = false;
     });
     
     // Check checkboxes separately
@@ -700,73 +1390,8 @@ function validateStep(step) {
         }
     });
     
-    // Les documents peuvent être ajoutés plus tard depuis l'espace élève.
-    // Cette étape les signale mais ne bloque donc pas l'inscription.
-    const shouldValidateDocumentsAtSignup = false;
-    if (shouldValidateDocumentsAtSignup && step === 2) {
-        const selectedPack = document.querySelector('input[name="pack"]:checked');
-        
-        if (selectedPack) {
-            // Vérifier si le permis est invalidé
-            const permisInvalide = document.querySelector('input[name="permisInvalide"]:checked')?.value === 'oui';
-            
-            // Définir les documents obligatoires selon le cas
-            let requiredFields = [];
-            if (permisInvalide) {
-                requiredFields = ['pieceIdentite', 'ephoto'];
-            } else {
-                requiredFields = ['pieceIdentite', 'assr', 'jdc', 'justifDomicile', 'ephoto'];
-            }
-            
-            const heberge = document.querySelector('input[name="heberge"]:checked')?.value;
-            if (heberge === 'oui') {
-                requiredFields.push('certifHebergement', 'pieceHebergeur');
-            }
-            
-            // Ajouter la pièce d'identité du parent si mineur
-            const dateNaissance = document.getElementById('dateNaissance')?.value;
-            if (dateNaissance) {
-                const birthDate = new Date(dateNaissance);
-                const today = new Date();
-                let age = today.getFullYear() - birthDate.getFullYear();
-                const monthDiff = today.getMonth() - birthDate.getMonth();
-                if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-                    age--;
-                }
-                if (age < 18) {
-                    requiredFields.push('pieceIdentiteParent');
-                }
-            }
-            
-            // Vérifier que tous les documents sont présents
-            const missingDocs = [];
-            for (const field of requiredFields) {
-                const fileInput = document.getElementById(field);
-                if (!fileInput || !fileInput.files || !fileInput.files[0]) {
-                    missingDocs.push(field);
-                }
-            }
-            
-            if (missingDocs.length > 0) {
-                const docNames = {
-                    'pieceIdentite': 'Pièce d\'identité',
-                    'assr': 'ASSR',
-                    'jdc': 'JDC ou Attestation de recensement',
-                    'justifDomicile': 'Justificatif de domicile',
-                    'ephoto': 'E-photo',
-                    'certifHebergement': 'Certificat d\'hébergement',
-                    'pieceHebergeur': 'Pièce d\'identité de l\'hébergeur',
-                    'pieceIdentiteParent': 'Pièce d\'identité du représentant légal'
-                };
-                
-                const missingNames = missingDocs.map(doc => docNames[doc] || doc).join('\n• ');
-                alert(`Documents a completer\n\nSi vous les avez deja, vous pouvez les ajouter maintenant :\n\n- ${missingNames}\n\nVous pouvez aussi continuer votre inscription et les deposer plus tard depuis votre espace eleve.`);
-            }
-        }
-    }
-    
     if (!isValid) {
-        alert('Veuillez remplir tous les champs obligatoires');
+        alert('Vérifie les champs signalés et complète les informations obligatoires.');
     }
     
     return isValid;
@@ -774,9 +1399,19 @@ function validateStep(step) {
 
 // Update payment method display
 function updatePaymentMethod() {
+    syncExpressPayment();
     const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value;
     const cardBlock = document.getElementById('cardPaymentBlock');
     const installmentsBlock = document.getElementById('installmentsPaymentBlock');
+    const paypalBlock = document.getElementById('paypalPaymentBlock');
+
+    if ((skipPack || isFreeCodeSelected() || registrationNeedsAgencyReview()) && !window.adminInscriptionMode) {
+        if (cardBlock) cardBlock.style.display = 'none';
+        if (installmentsBlock) installmentsBlock.style.display = 'none';
+        if (paypalBlock) paypalBlock.style.display = 'none';
+        updateSummary();
+        return;
+    }
     
     if (paymentMethod === 'installments') {
         // Paiement en plusieurs fois → Stripe avec frais
@@ -785,13 +1420,21 @@ function updatePaymentMethod() {
             installmentsBlock.style.display = 'block';
             updateInstallmentsPreview();
         }
+        if (paypalBlock) paypalBlock.style.display = 'none';
+    } else if (paymentMethod === 'paypal') {
+        if (cardBlock) cardBlock.style.display = 'none';
+        if (installmentsBlock) installmentsBlock.style.display = 'none';
+        if (paypalBlock) paypalBlock.style.display = 'block';
     } else {
         // Paiement comptant → Stripe
         if (cardBlock) cardBlock.style.display = 'block';
         if (installmentsBlock) installmentsBlock.style.display = 'none';
+        if (paypalBlock) paypalBlock.style.display = 'none';
     }
     
-    updateSummary(); // Recalculer le prix avec ou sans les frais
+    updateSummary();
+    const submit = document.querySelector('#inscriptionForm button[type="submit"]');
+    if (submit && !submit.disabled) restoreRegistrationSubmitButton();
 }
 
 // Update Installments preview
@@ -803,27 +1446,25 @@ function updateInstallmentsPreview() {
         return;
     }
 
-    const installments = parseInt(document.getElementById('installmentsCount')?.value || '3', 10);
-    if (![2, 3].includes(installments)) return;
+    const installments = parseInt(document.getElementById('installmentsCount')?.value || '2', 10);
+    if (installments !== 2) return;
 
     // Work in cents so the preview matches the exact Stripe total.
     const totalCents = Math.round(purchase.amountCents * 1.03);
     const baseCents = Math.floor(totalCents / installments);
     const remainder = totalCents - (baseCents * installments);
     const formatAmount = (cents) => `${(cents / 100).toFixed(2).replace('.', ',')}€`;
-    const monthlyDisplay = Array.from({ length: installments }, (_, index) => {
-        const cents = baseCents + (index < remainder ? 1 : 0);
-        return `${index + 1}${index === 0 ? 'ère' : 'ème'}: ${formatAmount(cents)}`;
-    }).join(' • ');
+    const today = document.getElementById('installmentsToday');
+    const nextMonth = document.getElementById('installmentsNextMonth');
+    if (today) today.textContent = formatAmount(baseCents + remainder);
+    if (nextMonth) nextMonth.textContent = formatAmount(baseCents);
 
-    const installmentsTotal = document.getElementById('installmentsTotal');
-    const installmentsMonthly = document.getElementById('installmentsMonthly');
-    if (installmentsTotal) installmentsTotal.textContent = formatAmount(totalCents);
-    if (installmentsMonthly) installmentsMonthly.textContent = monthlyDisplay;
 }
 
 // Update order summary
 function updateSummary() {
+    syncExpressPayment();
+    if (window.adminInscriptionMode) syncAdminCashRegistration();
     const selectedPack = document.querySelector('input[name="pack"]:checked');
     
     if (selectedPack) {
@@ -835,13 +1476,10 @@ function updateSummary() {
         
         // For heures-conduite pack, get the calculated price
         let totalPrice = packPrices[packName];
-        
-        // Vérifier si l'utilisateur est étudiant pour le pack Code
-        if (packName === 'code') {
-            const codeStudentCheckbox = document.getElementById('codeStudentCheckbox');
-            const isStudent = codeStudentCheckbox && codeStudentCheckbox.checked;
-            totalPrice = isStudent ? 15 : 20;
-            console.log(`📊 Récapitulatif - Pack Code - Étudiant: ${isStudent}, Prix: ${totalPrice}€`);
+        const contractReview = registrationNeedsAgencyReview();
+        if (contractReview) {
+            try { totalPrice = getSelectedPurchaseDetails().amountEuros; }
+            catch { /* The selected course quantity may still be incomplete. */ }
         }
         
         // For heures-conduite, show the number of courses and transmission type
@@ -858,30 +1496,94 @@ function updateSummary() {
             } else {
                 document.getElementById('selectedHours').textContent = 'Configuration requise';
             }
+        } else if (contractReview) {
+            document.getElementById('selectedHours').textContent = `${packHours[packName]} cours`;
+        } else if (packName.startsWith('carte-')) {
+            document.getElementById('selectedHours').textContent = packLabel;
         } else if (packName === 'code') {
-            // Code de la route : 0 cours de conduite
-            document.getElementById('selectedHours').textContent = '0 cours de conduite';
+            document.getElementById('selectedHours').textContent = 'Code seulement';
         } else {
             // For other packs, show default courses
             const selectedHours = document.getElementById('heures');
-            if (selectedHours) {
+            let custom = null;
+            try { custom = adminCustomCourseCount(packName); } catch { /* The administrator is still editing the count. */ }
+            if (custom != null) {
+                document.getElementById('selectedHours').textContent = `${custom} cours de 45 min · volume personnalisé`;
+            } else if (isExpressSelected()) {
+                document.getElementById('selectedHours').textContent = `${packHours[packName]} cours`;
+            } else if (selectedHours) {
                 document.getElementById('selectedHours').textContent = `${selectedHours.value} cours`;
             } else {
-                document.getElementById('selectedHours').textContent = '20 cours';
+                document.getElementById('selectedHours').textContent = `${packHours[packName] || 20} cours`;
             }
         }
         
         // Vérifier si paiement en plusieurs fois
         const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value;
-        if (paymentMethod === 'installments') {
+        if (packName === 'code') {
+            document.getElementById('totalPrice').textContent = 'Offert';
+        } else if (paymentMethod === 'installments' && !contractReview) {
             // Frais de 3% pour le paiement en plusieurs fois
             const feeRate = 1.03;  // +3%
-            totalPrice = Math.round(totalPrice * feeRate);
-            document.getElementById('totalPrice').textContent = `${totalPrice}€`;
+            totalPrice = Math.round(totalPrice * 100 * feeRate) / 100;
+            document.getElementById('totalPrice').textContent = `${totalPrice.toLocaleString('fr-FR', { maximumFractionDigits: 2 })}€`;
         } else {
-            document.getElementById('totalPrice').textContent = `${totalPrice}€`;
+            document.getElementById('totalPrice').textContent = `${Number(totalPrice).toLocaleString('fr-FR', { maximumFractionDigits: 2 })}€`;
         }
+    } else {
+        document.getElementById('selectedPack').textContent = 'Aucun pack sélectionné';
+        document.getElementById('selectedHours').textContent = '-';
+        document.getElementById('totalPrice').textContent = '0€';
     }
+}
+
+function isExpressSelected() {
+    return /^tarif-express(?:-auto)?-\d+$/.test(document.querySelector('input[name="pack"]:checked')?.value || '');
+}
+
+function syncExpressPayment() {
+    const express = isExpressSelected();
+    if (express && !window.adminInscriptionMode && !new URLSearchParams(window.location.search).get('expressToken')) {
+        window.location.href = 'permis-intensif.html#demande';
+        return;
+    }
+    const installments = document.getElementById('payment-installments');
+    const paypal = document.getElementById('payment-paypal');
+    const paypalOption = document.getElementById('paypalPaymentOption');
+    if (paypal) paypal.disabled = express || paypalOption?.dataset.available !== 'true';
+    if (paypalOption) {
+        paypalOption.hidden = express || paypalOption.dataset.available !== 'true';
+        paypalOption.style.display = paypalOption.hidden ? 'none' : '';
+    }
+    if (!installments) return;
+    installments.disabled = express;
+    const option = installments.closest('.payment-option');
+    if (option) {
+        option.hidden = express;
+        option.style.display = express ? 'none' : '';
+    }
+    if (express) {
+        const card = document.getElementById('payment-card');
+        if (card) card.checked = true;
+        const cardBlock = document.getElementById('cardPaymentBlock');
+        const installmentsBlock = document.getElementById('installmentsPaymentBlock');
+        if (cardBlock) cardBlock.style.display = 'block';
+        if (installmentsBlock) installmentsBlock.style.display = 'none';
+        const paypalBlock = document.getElementById('paypalPaymentBlock');
+        if (paypalBlock) paypalBlock.style.display = 'none';
+    }
+}
+
+function validateExpressEligibility() {
+    const value = document.getElementById('dateNaissance')?.value || '';
+    const birth = new Date(`${value}T00:00:00Z`);
+    const now = new Date();
+    const cutoff = new Date(Date.UTC(now.getUTCFullYear() - 18, now.getUTCMonth(), now.getUTCDate()));
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !Number.isFinite(birth.getTime()) || birth.toISOString().slice(0, 10) !== value || birth > cutoff || document.querySelector('input[name="codeObtained"]:checked')?.value !== 'oui') {
+        alert('Le Permis Express est réservé aux adultes de 18 ans et plus ayant déjà obtenu le code.');
+        return false;
+    }
+    return true;
 }
 
 // Handle admin form submission (called directly with form element)
@@ -889,15 +1591,108 @@ async function legacyHandleSubmitAdmin(form) {
     console.log('📝 Traitement inscription admin...');
     
     // Collect form data
-    const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries());
+    if (!validateRegistrationDiscovery()) return;
+    const data = collectRegistrationFormData(form);
     
-    console.log('Données collectées:', data);
     
     await processInscription(data);
 }
 
+let adminRegistrationPending = false;
+let adminCashRegistrationAttempt = null;
+
+const adminCashEuro = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR' });
+const adminCashDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'Europe/Paris' });
+
+function initAdminCashRegistration() {
+    const fields = document.getElementById('adminCashPayment');
+    fields?.addEventListener('input', event => {
+        if (event.target.id !== 'adminCashFirstConfirmed') document.getElementById('adminCashFirstConfirmed').checked = false;
+        document.getElementById('adminCashFeedback').textContent = '';
+        syncAdminCashRegistration();
+    });
+}
+
+function syncAdminCashRegistration() {
+    const fields = document.getElementById('adminCashPayment');
+    if (!fields) return null;
+    let purchase;
+    try { purchase = getSelectedPurchaseDetails(); } catch { /* Select a priced pack first. */ }
+    fields.hidden = !(purchase?.amountCents > 0) || registrationNeedsAgencyReview();
+    fields.disabled = fields.hidden;
+    const split = !fields.hidden && document.getElementById('adminCashSchedule').value === 'installments';
+    document.getElementById('adminCashScheduleDetails').hidden = !split;
+    if (!split) {
+        delete fields.dataset.purchase;
+        delete fields.dataset.method;
+        return null;
+    }
+    const amount = document.getElementById('adminCashFirstAmount');
+    const date = document.getElementById('adminCashFirstDate');
+    const confirmed = document.getElementById('adminCashFirstConfirmed');
+    const method = document.getElementById('adminInstallmentMethod').value;
+    const reference = document.getElementById('adminInstallmentReference');
+    const manual = ['cheque', 'virement'].includes(method);
+    document.getElementById('adminInstallmentReferenceField').hidden = !manual;
+    const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit'
+    }).format(new Date());
+    const purchaseKey = `${purchase.packId}|${purchase.transmission}|${purchase.hours}|${purchase.amountCents}`;
+    if (fields.dataset.purchase !== purchaseKey) {
+        fields.dataset.purchase = purchaseKey;
+        amount.value = '';
+        date.value ||= today;
+        confirmed.checked = false;
+    }
+    if (fields.dataset.method !== method) {
+        fields.dataset.method = method;
+        reference.value = '';
+        confirmed.checked = false;
+    }
+    amount.max = ((purchase.amountCents - 1) / 100).toFixed(2);
+    date.max = today;
+    const firstCents = Math.round(Number(amount.value) * 100);
+    const validAmount = /^\d+(?:\.\d{1,2})?$/.test(amount.value) && firstCents > 0 && firstCents < purchase.amountCents;
+    const firstPaidOn = date.value;
+    const paidDate = new Date(`${firstPaidOn}T12:00:00Z`);
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(firstPaidOn) && firstPaidOn <= today
+        && Number.isFinite(paidDate.getTime()) && paidDate.toISOString().slice(0, 10) === firstPaidOn;
+    const paymentReference = reference.value.trim();
+    const validReference = !manual || paymentReference.length >= 3 && paymentReference.length <= 200;
+    const summary = document.getElementById('adminCashSecondSummary');
+    summary.textContent = '';
+    if (validAmount) {
+        const balance = adminCashEuro.format((purchase.amountCents - firstCents) / 100);
+        let dueLabel = '';
+        if (validDate) {
+            const [year, month, day] = firstPaidOn.split('-').map(Number);
+            const daysInNextMonth = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+            const due = new Date(Date.UTC(year, month, Math.min(day, daysInNextMonth), 12));
+            dueLabel = ` le ${adminCashDate.format(due)}`;
+        }
+        summary.textContent = `Deuxième règlement${dueLabel} · ${balance}`;
+    }
+    return { validAmount, validDate, validReference, confirmed: confirmed.checked, firstCents, firstPaidOn, method, paymentReference };
+}
 async function handleSubmitAdmin(form) {
+    if (!form || adminRegistrationPending) return;
+    adminRegistrationPending = true;
+    const buttons = Array.from(form.querySelectorAll('button[type="submit"], button[onclick="nextStep()"]'));
+    const disabledStates = buttons.map((button) => button.disabled);
+    buttons.forEach((button) => { button.disabled = true; });
+    try {
+        await submitAdminRegistration(form);
+    } finally {
+        adminRegistrationPending = false;
+        buttons.forEach((button, index) => { button.disabled = disabledStates[index]; });
+    }
+}
+
+async function submitAdminRegistration(form) {
+    if (!validateContractRegistrationFields()) {
+        while (currentStep > 1) prevStep();
+        return;
+    }
     const session = await window.authSession?.requireRole(['admin']);
     const token = window.authSession?.getToken();
     if (!session || !token) {
@@ -906,8 +1701,7 @@ async function handleSubmitAdmin(form) {
         return;
     }
 
-    const formData = new FormData(form);
-    const data = Object.fromEntries(formData.entries());
+    const data = collectRegistrationFormData(form);
     if (!String(data.password || '').trim() || String(data.password || '').length < 8) {
         alert('Le mot de passe de l’élève est obligatoire et doit contenir au moins 8 caractères.');
         const passwordInput = document.getElementById('motdepasse');
@@ -925,17 +1719,52 @@ async function handleSubmitAdmin(form) {
     let transmission = 'manual';
     if (packId === 'heures-conduite') {
         transmission = document.querySelector('input[name="transmissionType"]:checked')?.value || 'manual';
-    } else if (['aac', 'supervisee', 'accelere', 'second-chance'].includes(packId)) {
+    } else if (['aac', 'supervisee', 'accelere'].includes(packId)) {
         transmission = document.querySelector('input[name="packTransmissionType"]:checked')?.value || 'manual';
     } else if (packId === 'am' || packId === 'boite-auto' || packId.includes('-auto')) {
         transmission = 'auto';
     }
 
+    let customCount;
+    try { customCount = adminCustomCourseCount(packId, true); }
+    catch (error) { alert(error.message); document.getElementById('adminPackCourseCount')?.focus(); return; }
     const purchasedHours = packId === 'heures-conduite'
         ? Number(document.getElementById('nombreHeures')?.value || 0)
-        : Number(packHours[packId] || 0);
+        : customCount ?? Number(packHours[packId] || 0);
+    const professional = selfFundedProfessionalRegistration(data.contract_student_details?.contract_framework);
+    const packError = professionalPackError({ hours: purchasedHours }, data.contract_student_details?.contract_framework);
+    if (packError) { alert(packError); return; }
+    if (professional && !reviewRegistrationPriceBeforePayment(true)) return;
+    const professionalPurchase = professional ? getSelectedPurchaseDetails() : null;
+    const installment = syncAdminCashRegistration();
+    let cashInstallment;
+    if (installment) {
+        const errors = [
+            [installment.validAmount, 'adminCashFirstAmount', 'Indique un premier montant positif et inférieur au prix du forfait.'],
+            [installment.validDate, 'adminCashFirstDate', 'Indique la date réelle de l’encaissement.'],
+            [installment.validReference, 'adminInstallmentReference', 'Indique la référence du premier règlement.'],
+            [installment.confirmed, 'adminCashFirstConfirmed', 'Confirme avoir reçu ce premier règlement.']
+        ];
+        const invalid = errors.find(([valid]) => !valid);
+        const feedback = document.getElementById('adminCashFeedback');
+        if (invalid) {
+            const [, field, message] = invalid;
+            feedback.textContent = message;
+            document.getElementById(field)?.focus();
+            return;
+        }
+        feedback.textContent = '';
+        const fingerprint = JSON.stringify([String(data.email || '').trim().toLowerCase(), packId,
+            transmission, purchasedHours, installment.firstCents, installment.firstPaidOn, installment.method, installment.paymentReference]);
+        if (adminCashRegistrationAttempt?.fingerprint !== fingerprint) {
+            adminCashRegistrationAttempt = { fingerprint, requestId: crypto.randomUUID() };
+        }
+        cashInstallment = { request_id: adminCashRegistrationAttempt.requestId,
+            first_amount_cents: installment.firstCents, first_paid_on: installment.firstPaidOn };
+    }
     const documents = {};
     for (const input of form.querySelectorAll('.file-input-hidden')) {
+        if (registrationHasCode() && input.id !== 'ephoto') continue;
         const file = input.files?.[0];
         if (!file) continue;
         documents[input.id] = {
@@ -957,29 +1786,61 @@ async function handleSubmitAdmin(form) {
                 pack: packId,
                 pack_label: selectedLabel,
                 hours_purchased: purchasedHours,
-                hours_completed_initial: Number(data.seancesEffectuees || 0) * 2,
+                hours_completed_initial: Number(data.seancesEffectuees || 0),
                 lesson_unit_minutes: 45,
                 transmission_type: transmission,
+                ...(customCount != null ? { custom_course_count: customCount, keep_catalog_price_confirmed: true,
+                    expected_amount_cents: getSelectedPurchaseDetails().amountCents } : {}),
+                ...(professionalPurchase ? { expected_amount_cents: professionalPurchase.amountCents } : {}),
+                ...(cashInstallment ? {
+                    cash_installment: cashInstallment,
+                    payment_method: installment.method,
+                    ...(installment.method === 'cash' ? {} : { payment_reference: installment.paymentReference })
+                } : {}),
                 documents
             })
         });
         const result = await response.json().catch(() => ({}));
-        if (!response.ok || !result.ok) {
-            throw new Error(result.error || result.message || 'REGISTRATION_FAILED');
+        if (professionalPurchase && result.error === 'REGISTRATION_PRICE_CHANGED') {
+            showUpdatedProfessionalPrice(result.amount_cents, professionalPurchase);
+            return;
         }
-        showSuccessMessage();
+        if (!response.ok || !result.ok) {
+            throw Object.assign(new Error(result.error || 'REGISTRATION_FAILED'), { requestId: result.requestId, publicMessage: result.message });
+        }
+        if (result.contract_review_required) {
+            window.location.href = `admin-contracts.html?student=${encodeURIComponent(data.email)}&tab=prepare#viewPrepare`;
+            return;
+        }
+        showSuccessMessage(result.cash_installment);
     } catch (error) {
         console.error('Inscription administrateur:', error);
         const messages = {
+            EXPRESS_ELIGIBILITY_REQUIRED: 'Le Permis Express est réservé aux adultes de 18 ans et plus ayant déjà obtenu le code.',
             INVALID_STUDENT_DATA: 'Impossible d\'enregistrer cette inscription : prénom, nom, e-mail ou téléphone manquant.',
             INVALID_PASSWORD: 'Impossible d\'enregistrer cette inscription : le mot de passe doit contenir au moins 8 caractères.',
+            INVALID_BIRTH_DATE: 'Vérifie la date de naissance : elle doit être une date valide, non future.',
             INVALID_PACK: 'Impossible d\'enregistrer cette inscription : le forfait choisi n\'est pas valide.',
             INVALID_TRANSMISSION: 'Impossible d\'enregistrer cette inscription : le type de boîte choisi n\'est pas valide.',
             INVALID_HOURS: 'Impossible d\'enregistrer cette inscription : le nombre d\'heures choisi n\'est pas valide.',
-            ACCOUNT_EXISTS: 'Un compte existe déjà avec cette adresse e-mail.',
-            REGISTRATION_ALREADY_PENDING: 'Une demande d\'inscription est déjà en attente pour cette adresse e-mail.'
+            INVALID_COMPLETED_COURSES: 'Le nombre de cours déjà effectués doit être entier, positif ou nul, et ne pas dépasser le forfait.',
+            CODE_STATUS_REQUIRED: 'Indique si l’élève a déjà obtenu le code de la route.',
+            INVALID_NEPH: 'Indique le numéro NEPH de l’élève : il doit contenir exactement 12 chiffres.',
+            CONTRACT_REGISTRATION_DETAILS_REQUIRED: 'Complète le lieu de naissance et les coordonnées du représentant légal pour établir le contrat.',
+            AUTH_REQUIRED: 'Ta session administrateur a expiré. Reconnecte-toi.',
+            ACCOUNT_EXISTS: 'Un compte existe déjà avec cette adresse e-mail. Ouvre sa fiche élève pour le modifier : aucune donnée existante n’a été remplacée.',
+            REGISTRATION_ALREADY_PENDING: 'Une inscription est déjà en attente pour cette adresse e-mail. Consulte les inscriptions à valider, sans recréer le compte.',
+            CONTRACT_RECONCILIATION_REQUIRED: 'Le forfait existant doit être traité depuis la fiche élève. Son historique est conservé.',
+            INVALID_CASH_INSTALLMENT: 'Vérifie le premier montant encaissé et sa date avant d’enregistrer le paiement en deux fois.',
+            INVALID_CASH_PAYMENT_DATE: 'Indique la date réelle de l’encaissement, au plus tard aujourd’hui.',
+            INVALID_AGENCY_PAYMENT_REFERENCE: 'Indique une référence de règlement de 3 à 200 caractères.',
+            CASH_INSTALLMENTS_NOT_INSTALLED: 'Le paiement en deux fois est momentanément indisponible.',
+            CASH_INSTALLMENT_REQUEST_REUSED: 'Cette demande correspond déjà à un autre encaissement. Vérifie la fiche de l’élève.',
+            REGISTRATION_INCOMPLETE: 'Le compte a été créé, mais sa finalisation a échoué. Ne recrée pas l’inscription : vérifie sa fiche et les notifications dans l’espace admin.'
         };
-        alert(messages[error.message] || 'Impossible d\'enregistrer cette inscription. Vérifie les informations puis réessaie.');
+        const message = messages[error.message] || error.publicMessage || 'L’inscription n’a pas pu être confirmée. Vérifie d’abord si la fiche élève existe avant de réessayer.';
+        const reference = /^[0-9a-f-]{36}$/i.test(error.requestId || '') ? ` Référence : ${error.requestId}` : '';
+        alert(message + reference);
     }
 }
 
@@ -987,8 +1848,14 @@ async function handleSubmitAdmin(form) {
 async function handleSubmit(e) {
     e.preventDefault();
 
-    if (window.adminInscriptionMode) {
-        await handleSubmitAdmin(e.target);
+    if (currentStep !== registrationPaymentStep) {
+        nextStep();
+        return;
+    }
+
+    if (!window.adminInscriptionMode && window.registrationDraft && !await window.registrationDraft.ensurePassword()) return;
+    if (!window.adminInscriptionMode && !validateStep(1)) {
+        showRegistrationStep(1);
         return;
     }
     
@@ -1012,7 +1879,7 @@ async function handleSubmit(e) {
             console.log('Validation failed');
             if (submitButton) {
                 submitButton.disabled = false;
-                submitButton.innerHTML = '<i class="fas fa-check"></i> Finaliser l\'inscription';
+                restoreRegistrationSubmitButton();
             }
             return;
         }
@@ -1021,23 +1888,27 @@ async function handleSubmit(e) {
         
         // Check CGV acceptance
         const cgvCheckbox = document.getElementById('cgv');
-        if (!cgvCheckbox || !cgvCheckbox.checked) {
+        if (!registrationNeedsAgencyReview() && (!cgvCheckbox || !cgvCheckbox.checked)) {
             alert('Vous devez accepter les conditions générales de vente');
             if (submitButton) {
                 submitButton.disabled = false;
-                submitButton.innerHTML = '<i class="fas fa-check"></i> Finaliser l\'inscription';
+                restoreRegistrationSubmitButton();
             }
             return;
         }
         
-        console.log('CGV accepted');
+        if (!registrationNeedsAgencyReview()) console.log('CGV accepted');
     } else {
         console.log('Mode admin - validation et CGV ignorés');
     }
     
     // Collect form data
-    const formData = new FormData(e.target);
-    const data = Object.fromEntries(formData.entries());
+    if (!validateContractRegistrationFields()) {
+        while (currentStep > 1) prevStep();
+        restoreRegistrationSubmitButton();
+        return;
+    }
+    const data = collectRegistrationFormData(e.target);
     
     await processInscription(data);
 }
@@ -1046,94 +1917,11 @@ async function handleSubmit(e) {
 async function processInscription(data) {
     console.log('🔄 Traitement de l\'inscription...');
     
-    // Handle document uploads if pack is selected
     const selectedPack = document.querySelector('input[name="pack"]:checked');
-    const selectedPackValue = selectedPack ? selectedPack.value : null;
-    let documents = {};
-    
-    if (selectedPack && !window.adminInscriptionMode) {
-        console.log('Pack selected, processing documents...');
-        
-        // Vérifier si le permis est invalidé pour déterminer les documents requis
-        const permisInvalide = document.querySelector('input[name="permisInvalide"]:checked')?.value === 'oui';
-        
-        // Les documents sont attendus pour le dossier, mais ils ne bloquent pas
-        // l'inscription : l'eleve peut les ajouter plus tard depuis son espace.
-        let expectedFields = [];
-        if (permisInvalide) {
-            // Si permis invalidé : seulement pièce d'identité et e-photo
-            expectedFields = ['pieceIdentite', 'ephoto'];
-        } else {
-            // Sinon : tous les documents de base
-            expectedFields = ['pieceIdentite', 'assr', 'jdc', 'justifDomicile', 'ephoto'];
-        }
-        
-        const heberge = document.querySelector('input[name="heberge"]:checked')?.value;
-        
-        // Ajouter les documents d'hébergement si nécessaire
-        if (heberge === 'oui') {
-            expectedFields.push('certifHebergement', 'pieceHebergeur');
-        }
-        
-        // Ajouter la pièce d'identité du parent si mineur
-        const dateNaissance = document.getElementById('dateNaissance')?.value;
-        if (dateNaissance) {
-            const birthDate = new Date(dateNaissance);
-            const today = new Date();
-            let age = today.getFullYear() - birthDate.getFullYear();
-            const monthDiff = today.getMonth() - birthDate.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-                age--;
-            }
-            if (age < 18) {
-                expectedFields.push('pieceIdentiteParent');
-            }
-        }
-        
-        // Ajouter la carte étudiante si pack Code et case étudiant cochée
-        const codeStudentCheckbox = document.getElementById('codeStudentCheckbox');
-        if (selectedPackValue === 'code' && codeStudentCheckbox && codeStudentCheckbox.checked) {
-            expectedFields.push('codeStudentCardFile');
-        }
-        
-        console.log('Documents attendus:', expectedFields);
-        
-        const uploadedFields = expectedFields.filter(field => {
-            const fileInput = document.getElementById(field);
-            return fileInput && fileInput.files && fileInput.files[0];
-        });
-        
-        // Convertir uniquement les fichiers fournis.
-        for (const field of uploadedFields) {
-            const fileInput = document.getElementById(field);
-            console.log(`Checking ${field}:`, fileInput, fileInput?.files);
-            
-            if (fileInput && fileInput.files && fileInput.files[0]) {
-                try {
-                    console.log(`Converting ${field} to base64...`);
-                    const base64 = await fileToBase64(fileInput.files[0]);
-                    documents[field] = {
-                        name: fileInput.files[0].name,
-                        type: fileInput.files[0].type,
-                        data: base64
-                    };
-                    console.log(`${field} converted successfully`);
-                } catch (err) {
-                    console.error(`Error converting ${field}:`, err);
-                    alert(`Erreur lors du traitement du fichier ${field}. Réessaie.`);
-                    throw err;
-                }
-            }
-        }
-        
-        console.log('Documents fournis a l inscription:', uploadedFields);
-        console.log('Total documents collected:', Object.keys(documents).length);
-        console.log('Documents object:', documents);
-    } else {
-        console.log('No pack selected or admin mode - skipping documents');
-    }
+    const selectedPackValue = selectedPack?.value || null;
+    const documents = {};
 
-    // Public registrations never query the users table from the browser.
+    // Documents are uploaded after registration from the student account.
     // The server validates the email, price and account state before Stripe.
     if (!window.adminInscriptionMode) {
         await processPublicRegistration(data, documents);
@@ -1246,6 +2034,7 @@ async function processInscription(data) {
     // The webhook is the only authority that creates the account, credits hours,
     // generates the invoice and sends the confirmation email after a real payment.
     if (paymentRecord && !window.adminInscriptionMode) {
+        if (!window.adminInscriptionMode) window.registrationDraft?.clear();
         window.location.replace('inscription-success.html');
         return;
     }
@@ -1267,8 +2056,7 @@ async function processInscription(data) {
                 'accelere': 'Pack Accéléré',
                 'aac': 'Conduite Accompagnée (AAC)',
                 'supervisee': 'Conduite Supervisée',
-                'heures-conduite': 'Heures de conduite',
-                'second-chance': 'Forfait Second Chance'
+                'heures-conduite': 'Heures de conduite'
             };
             
             // Déterminer le type de transmission
@@ -1280,7 +2068,7 @@ async function processInscription(data) {
                 transmissionType = 'auto';
             } else if (selectedPackValue.includes('-auto')) {
                 transmissionType = 'auto';
-            } else if (['aac', 'supervisee', 'accelere', 'second-chance'].includes(selectedPackValue)) {
+            } else if (['aac', 'supervisee', 'accelere'].includes(selectedPackValue)) {
                 const packTransmission = document.querySelector('input[name="packTransmissionType"]:checked');
                 transmissionType = packTransmission?.value === 'auto' ? 'auto' : 'manual';
             }
@@ -1345,8 +2133,6 @@ async function processInscription(data) {
                     hoursGoal = 13;
                 } else if (packValue === 'am') {
                     hoursGoal = 8;
-                } else if (packValue === 'second-chance') {
-                    hoursGoal = 6;
                 }
             }
 
@@ -1400,20 +2186,11 @@ async function processInscription(data) {
             console.log('⏳ Pas de paiement - Le compte sera créé lors de la validation admin');
         }
 
-        // Traiter le parrainage si un code a été utilisé
-        // En mode test local, on accepte même sans paymentRecord
-        const isLocalTest = false;
-        if (window.referralCode && !window.adminInscriptionMode && (paymentRecord || isLocalTest)) {
-            console.log('🎁 Traitement du parrainage avec code:', window.referralCode);
-            console.log('PaymentRecord:', paymentRecord, 'LocalTest:', isLocalTest);
-            try {
-                await processReferral(window.referralCode, data.email, `${data.prenom} ${data.nom}`, paymentRecord);
-            } catch (refError) {
-                console.error('Erreur lors du traitement du parrainage:', refError);
-                // Ne pas bloquer l'inscription si le parrainage échoue
-            }
-        } else {
-            console.log('⚠️ Parrainage non traité. Code:', window.referralCode, 'AdminMode:', window.adminInscriptionMode, 'PaymentRecord:', !!paymentRecord, 'LocalTest:', isLocalTest);
+        // Le rattachement du parrainage est finalisé côté serveur après
+        // confirmation Stripe. Le navigateur ne peut donc jamais valider lui-même
+        // un paiement ni consommer un code de parrainage.
+        if (window.referralCode && paymentRecord) {
+            console.log('🎁 Parrainage transmis au serveur avec le paiement:', window.referralCode);
         }
 
         // Create admin notification SEULEMENT si paiement effectué OU mode admin
@@ -1479,15 +2256,8 @@ async function processInscription(data) {
                     
                     // Ajouter des valeurs par défaut pour tous les packs
                     if (selectedPackValue === 'code' || selectedPackValue.startsWith('code-')) {
-                        // Vérifier si l'utilisateur est étudiant pour le pack Code
-                        const codeStudentCheckbox = document.getElementById('codeStudentCheckbox');
-                        const isStudent = codeStudentCheckbox && codeStudentCheckbox.checked;
-                        const codePrice = packPrices[selectedPackValue] || (isStudent ? 15 : 20);
-                        
-                        console.log(`📚 Pack Code - Étudiant: ${isStudent}, Prix: ${codePrice}€`);
-                        
                         notifData.hours_purchased = 0;
-                        notifData.amount_paid = codePrice;
+                        notifData.amount_paid = 0;
                         notifData.transmission_type = null;
                     } else if (selectedPackValue === 'boite-auto' || selectedPackValue.includes('-auto')) {
                         // Pack boîte auto → toujours BA
@@ -1499,7 +2269,7 @@ async function processInscription(data) {
                         notifData.hours_purchased = heuresIncluses;
                         notifData.amount_paid = packPrices[selectedPackValue] || 0;
                         notifData.transmission_type = 'manual';
-                    } else if (['aac', 'supervisee', 'accelere', 'second-chance'].includes(selectedPackValue)) {
+                    } else if (['aac', 'supervisee', 'accelere'].includes(selectedPackValue)) {
                         // Packs avec choix BM/BA
                         const packTransmission = document.querySelector('input[name="packTransmissionType"]:checked');
                         notifData.hours_purchased = heuresIncluses;
@@ -1647,9 +2417,27 @@ function legacyShowSuccessMessage() {
     }
 }
 
-function showSuccessMessage() {
+function showSuccessMessage(cashInstallment) {
     const formWrapper = document.querySelector('.form-wrapper');
     if (!formWrapper) return;
+
+    if (cashInstallment && window.adminInscriptionMode) {
+        formWrapper.innerHTML = '<section class="success-message" style="text-align:center;padding:var(--spacing-2xl)"><h2>Inscription enregistrée</h2><p id="adminCashSuccessSummary"></p><a href="admin-planning.html" class="btn-primary">Retour au planning</a></section>';
+        const due = new Date(`${cashInstallment.second_due_on}T12:00:00Z`);
+        const balance = adminCashEuro.format(cashInstallment.second_amount_cents / 100);
+        const summary = formWrapper.querySelector('#adminCashSuccessSummary');
+        summary.textContent = Number.isFinite(due.getTime())
+            ? `Premier règlement enregistré. Deuxième échéance le ${adminCashDate.format(due)} · ${balance}.`
+            : 'Premier règlement enregistré. Consulte l’échéancier depuis la fiche élève.';
+        if (['cheque', 'virement'].includes(cashInstallment.payment_method)) {
+            const accountingLink = document.createElement('a');
+            accountingLink.href = 'admin-comptabilite.html#encaissements-a-verifier';
+            accountingLink.textContent = 'Suivre le solde dans la comptabilité';
+            summary.after(accountingLink);
+        }
+        window.scrollTo({ top: 0 });
+        return;
+    }
 
     formWrapper.innerHTML = `
         <section class="success-message" style="text-align:center;padding:var(--spacing-2xl);max-width:700px;margin:0 auto;">
@@ -1680,8 +2468,9 @@ function validateEmail(email) {
 
 // Phone validation
 function validatePhone(phone) {
-    const re = /^[\d\s\-\+\(\)]{10,}$/;
-    return re.test(phone);
+    const value = phone.trim();
+    const digits = value.replace(/\D/g, '');
+    return /^\+?[\d\s().-]+$/.test(value) && digits.length >= 10 && digits.length <= 15;
 }
 
 // Real-time validation
@@ -1723,11 +2512,14 @@ function showError(input, message) {
     error.style.fontSize = '0.875rem';
     error.style.marginTop = '0.25rem';
     error.textContent = message;
+    error.setAttribute('role', 'alert');
+    input.setAttribute('aria-invalid', 'true');
     input.parentElement.appendChild(error);
 }
 
 // Hide error message
 function hideError(input) {
+    input.removeAttribute('aria-invalid');
     const error = input.parentElement.querySelector('.error-message');
     if (error) {
         error.remove();
@@ -1753,14 +2545,21 @@ document.addEventListener('DOMContentLoaded', () => {
         
         // Handle file selection
         input.addEventListener('change', (e) => {
-            const file = e.target.files[0];
+            let file = e.target.files[0];
             const fileNameDisplay = uploadArea.querySelector('.file-selected-name');
             const uploadText = uploadArea.querySelector('.file-upload-text');
             const uploadSubtext = uploadArea.querySelector('.file-upload-subtext');
+
+            const message = registrationDocumentError(input);
+            if (message) {
+                input.value = '';
+                file = null;
+                showError(input, message);
+            } else hideError(input);
             
             if (file) {
                 uploadArea.classList.add('has-file');
-                fileNameDisplay.innerHTML = `<i class="fas fa-check-circle"></i> ${file.name}`;
+                fileNameDisplay.textContent = '✓ ' + file.name;
                 fileNameDisplay.style.display = 'block';
                 uploadText.style.display = 'none';
                 uploadSubtext.style.display = 'none';
@@ -1785,6 +2584,10 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadArea.addEventListener('drop', (e) => {
             e.preventDefault();
             uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 1) {
+                showError(input, 'Ajoute un seul fichier par document. Pour un recto-verso, rassemble les deux côtés dans un PDF ou une image.');
+                return;
+            }
             
             const files = e.dataTransfer.files;
             if (files.length > 0) {
@@ -1797,7 +2600,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // ===== STRIPE INTEGRATION =====
 
-async function initializeStripe() {
+function prepareRegistrationPayment() {
+    if (currentStep === registrationPaymentStep && !skipPack && !isFreeCodeSelected() && !registrationNeedsAgencyReview() && !window.adminInscriptionMode) {
+        // Display errors in the payment step; submission also awaits this same request.
+        initializeStripe().catch(() => {});
+    }
+}
+
+function initializeStripe() {
+    if (stripeInitialization) return stripeInitialization;
+    const feedback = [document.getElementById('card-errors'), document.getElementById('installments-card-errors')];
+    feedback.forEach(node => { if (node) node.textContent = 'Chargement du paiement sécurisé…'; });
+    stripeInitialization = initializeStripeElements().then(() => {
+        feedback.forEach(node => { if (node) node.textContent = ''; });
+    }).catch(error => {
+        stripeInitialization = null;
+        feedback.forEach(node => { if (node) node.textContent = 'Le paiement sécurisé est indisponible. Vérifie ta connexion puis réessaie.'; });
+        throw error;
+    });
+    return stripeInitialization;
+}
+
+async function initializeStripeElements() {
     try {
         // Local development must use the same secure Stripe configuration as production.
         // The legacy mock fields remain disabled so a test never looks like a real payment.
@@ -1838,12 +2662,15 @@ async function initializeStripe() {
             return;
         }
 
-        const response = await fetch('/.netlify/functions/stripe-config');
+        const [response] = await Promise.all([
+            fetch('/.netlify/functions/stripe-config'),
+            window.ensureStripeSdk()
+        ]);
+        if (!response.ok) throw new Error('Configuration du paiement indisponible');
         const config = await response.json();
         
         if (!config.publishableKey) {
-            console.error('Clé publique Stripe manquante');
-            return;
+            throw new Error('Clé publique Stripe manquante');
         }
         
         stripePublishableKey = config.publishableKey;
@@ -1894,7 +2721,14 @@ async function initializeStripe() {
         
         console.log('Stripe initialisé avec succès');
     } catch (error) {
+        [cardNumberElement, cardExpiryElement, cardCvcElement, window.installmentsCardNumberElement,
+            window.installmentsCardExpiryElement, window.installmentsCardCvcElement].forEach(field => {
+            try { field?.destroy(); } catch (_) { /* A failed mount may already be destroyed. */ }
+        });
+        stripe = elements = cardNumberElement = cardExpiryElement = cardCvcElement = null;
+        window.installmentsCardNumberElement = window.installmentsCardExpiryElement = window.installmentsCardCvcElement = null;
         console.error('Erreur initialisation Stripe:', error);
+        throw error;
     }
 }
 
@@ -1925,15 +2759,19 @@ function getSelectedPurchaseDetails() {
     }
 
     const packId = selectedPack.value;
-    const packLabel = selectedPack.closest('.pack-option')?.querySelector('h3')?.textContent?.trim() || packId;
-    let hours = Number(packHours[packId] || 0);
+    const title = selectedPack.closest('.pack-option')?.querySelector('h3')?.textContent?.trim() || packId;
+    const customCount = adminCustomCourseCount(packId);
+    const packLabel = customCount != null ? `${title} · ${customCount} cours`
+        : isExpressSelected() ? `${title} - ${packHours[packId]} cours` : title;
+    let hours = customCount ?? Number(packHours[packId] || 0);
     let transmission = 'manual';
     let amountEuros = Number(packPrices[packId] || 0);
 
     if (packId === 'code') {
-        amountEuros = document.getElementById('codeStudentCheckbox')?.checked ? 15 : 20;
+        amountEuros = 0;
+        transmission = 'none';
     } else if (packId === 'heures-conduite') {
-        hours = Number.parseInt(document.getElementById('nombreHeures')?.value || '', 10);
+        hours = Number(document.getElementById('nombreHeures')?.value || 0);
         transmission = document.querySelector('input[name="transmissionType"]:checked')?.value === 'auto'
             ? 'auto'
             : 'manual';
@@ -1942,7 +2780,7 @@ function getSelectedPurchaseDetails() {
             throw new Error('Indique entre 1 et 40 cours de conduite.');
         }
         amountEuros = hours * unitPrice;
-    } else if (['aac', 'supervisee', 'accelere', 'second-chance'].includes(packId)) {
+    } else if (['aac', 'supervisee', 'accelere'].includes(packId)) {
         transmission = document.querySelector('input[name="packTransmissionType"]:checked')?.value === 'auto'
             ? 'auto'
             : 'manual';
@@ -1950,18 +2788,31 @@ function getSelectedPurchaseDetails() {
         transmission = 'auto';
     }
 
-    if (!Number.isFinite(amountEuros) || amountEuros <= 0) {
+    if (!Number.isFinite(amountEuros) || (amountEuros <= 0 && packId !== 'code')) {
         throw new Error('Le tarif de ce forfait est indisponible. Recommence ou contacte l\'auto-ecole.');
     }
+
+    const amountCents = registrationNeedsAgencyReview() && reviewedRegistrationPrice?.packId === packId
+        && reviewedRegistrationPrice.hours === hours && reviewedRegistrationPrice.transmission === transmission
+        ? reviewedRegistrationPrice.amountCents : Math.round(amountEuros * 100);
 
     return {
         packId,
         packLabel,
         hours,
         transmission,
-        amountEuros,
-        amountCents: Math.round(amountEuros * 100)
+        amountEuros: amountCents / 100,
+        amountCents
     };
+}
+
+function showUpdatedProfessionalPrice(amountCents, purchase) {
+    if (!Number.isSafeInteger(amountCents) || amountCents <= 0) throw new Error('Le prix du forfait ne peut pas être vérifié. Réessaie.');
+    reviewedRegistrationPrice = { ...purchase, amountCents };
+    updateSummary();
+    if (window.adminInscriptionMode) syncRegistrationContractFramework();
+    alert(`Le prix TTC du forfait est désormais de ${formatRegistrationPrice(amountCents)}. Vérifie ce montant, puis confirme à nouveau la demande.`);
+    if (!window.adminInscriptionMode) restoreRegistrationSubmitButton();
 }
 
 window.getSelectedPurchaseDetails = getSelectedPurchaseDetails;
@@ -1970,26 +2821,101 @@ function restoreRegistrationSubmitButton() {
     const submitButton = document.querySelector('button[type="submit"]');
     if (!submitButton) return;
     submitButton.disabled = false;
-    submitButton.innerHTML = '<i class="fas fa-check"></i> Finaliser l\'inscription';
+    const freeCode = isFreeCodeSelected() && !window.adminInscriptionMode;
+    submitButton.innerHTML = '<i class="fas fa-check"></i> ' + (freeCode
+        ? 'Finaliser mon inscription gratuite'
+        : registrationNeedsAgencyReview() ? 'Transmettre ma demande sans paiement'
+        : skipPack || window.adminInscriptionMode
+            ? 'Finaliser l\'inscription sans paiement en ligne'
+            : document.getElementById('payment-paypal')?.checked
+                ? 'Continuer avec PayPal'
+                : 'Commander avec obligation de paiement');
+}
+
+function storeAnalyticsPurchase(paymentResult) {
+    if (!paymentResult?.stripe_payment_intent_id) return;
+
+    const value = Number(paymentResult.amount_eur || 0);
+    if (!Number.isFinite(value) || value <= 0) return;
+
+    const payload = {
+        transaction_id: String(paymentResult.stripe_payment_intent_id),
+        value,
+        currency: 'EUR',
+        payment_type: paymentResult.installments_count ? 'installments' : 'card',
+        installments_count: Number(paymentResult.installments_count || 0) || undefined,
+        items: [{
+            item_id: String(paymentResult.pack_id || 'registration'),
+            item_name: String(paymentResult.pack_label || paymentResult.pack_id || 'Inscription'),
+            price: value,
+            quantity: 1
+        }]
+    };
+
+    try {
+        window.sessionStorage.setItem('aeb_pending_purchase', JSON.stringify(payload));
+    } catch (error) {
+        // The registration still succeeds if analytics storage is unavailable.
+    }
 }
 
 async function processPublicRegistration(formData, documents) {
-    if (skipPack) {
+    const freeCode = isFreeCodeSelected();
+    const framework = formData.contract_student_details?.contract_framework || registrationContractFramework();
+    if (isDrivingRegistration() && (!framework?.purpose || !framework.payer || !framework.conclusion_mode)) {
+        showRegistrationStep(1);
+        validateContractRegistrationFields();
+        restoreRegistrationSubmitButton();
+        return false;
+    }
+    const review = registrationNeedsAgencyReview(framework);
+    if (skipPack || freeCode || review) {
         try {
+            if (review && !reviewRegistrationPriceBeforePayment(true)) return false;
+            const purchase = review ? getSelectedPurchaseDetails() : null;
+            if (purchase) {
+                const packError = professionalPackError(purchase, framework);
+                if (packError) throw new Error(packError);
+            }
+            const token = window.authSession?.getToken?.() || '';
             const response = await fetch('/.netlify/functions/create-registration-request', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...formData, documents })
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {})
+                },
+                body: JSON.stringify({
+                    ...formData,
+                    documents,
+                    cgvAccepted: document.getElementById('cgv')?.checked === true,
+                    cgvVersion: '2026-11-21',
+                    pack: purchase?.packId || (freeCode ? 'code' : null),
+                    packLabel: purchase?.packLabel || (freeCode ? 'Code seulement' : null),
+                    ...(purchase ? { contract_review: true, hours: purchase.hours, transmission: purchase.transmission, expected_amount_cents: purchase.amountCents } : {}),
+                    ...(purchase && isExpressSelected() ? {
+                        expressRequest: new URLSearchParams(location.search).get('expressRequest'),
+                        expressToken: new URLSearchParams(location.search).get('expressToken')
+                    } : {})
+                })
             });
             const result = await response.json().catch(() => ({}));
+            if (purchase && result.error === 'REGISTRATION_PRICE_CHANGED') {
+                showUpdatedProfessionalPrice(result.amount_cents, purchase);
+                return false;
+            }
             if (!response.ok || !result.ok) {
                 throw new Error(result.error === 'ACCOUNT_EXISTS'
                     ? 'Un compte existe deja avec cette adresse e-mail.'
+                    : result.error === 'INVALID_NEPH'
+                        ? 'Indique ton numéro NEPH : il doit contenir exactement 12 chiffres.'
                     : result.error === 'REGISTRATION_ALREADY_PENDING'
                         ? 'Une demande est deja en attente pour cette adresse e-mail.'
-                        : 'La demande d\'inscription n\'a pas pu etre enregistree.');
+                        : result.message || 'La demande d\'inscription n\'a pas pu etre enregistree.');
             }
-            window.location.replace('inscription-success.html');
+            window.registrationDraft?.clear();
+            window.location.replace(review ? 'inscription-success.html?contrat=en-attente' : freeCode
+                ? 'inscription-success.html?pack=code'
+                : 'inscription-success.html');
             return true;
         } catch (error) {
             console.error('Registration request:', error);
@@ -1999,7 +2925,31 @@ async function processPublicRegistration(formData, documents) {
         }
     }
 
+    if (!reviewRegistrationPriceBeforePayment()) return false;
+
     const paymentMethod = document.querySelector('input[name="payment"]:checked')?.value;
+    if (paymentMethod === 'paypal') {
+        try {
+            if (!window.preparePayPalRegistration) throw new Error('PayPal est momentanément indisponible.');
+            await window.preparePayPalRegistration(formData, documents, getSelectedPurchaseDetails());
+            restoreRegistrationSubmitButton();
+            return false;
+        } catch (error) {
+            alert(error.message || 'Le Paiement en 4X PayPal est indisponible pour cet achat.');
+            restoreRegistrationSubmitButton();
+            return false;
+        }
+    }
+    if (paymentMethod === 'card' || paymentMethod === 'installments') {
+        try {
+            await initializeStripe();
+        } catch (error) {
+            alert('Le paiement sécurisé est momentanément indisponible. Vérifie ta connexion puis réessaie.');
+            restoreRegistrationSubmitButton();
+            return false;
+        }
+        if (!reviewRegistrationPriceBeforePayment()) return false;
+    }
     if (paymentMethod === 'card') {
         if (!document.getElementById('cardholderName')?.value?.trim()) {
             alert('Merci de renseigner le nom du titulaire de la carte.');
@@ -2013,8 +2963,8 @@ async function processPublicRegistration(formData, documents) {
         }
     } else if (paymentMethod === 'installments') {
         const count = Number.parseInt(document.getElementById('installmentsCount')?.value || '', 10);
-        if (![2, 3].includes(count)) {
-            alert('Le paiement en plusieurs fois est disponible en 2 ou 3 echeances.');
+        if (count !== 2) {
+            alert('Le paiement Stripe en plusieurs fois est disponible en 2 echeances.');
             restoreRegistrationSubmitButton();
             return false;
         }
@@ -2051,9 +3001,24 @@ async function processPublicRegistration(formData, documents) {
         return false;
     }
 
-    if (!paymentResult) return false;
+    if (!paymentResult) {
+        restoreRegistrationSubmitButton();
+        return false;
+    }
+    storeAnalyticsPurchase(paymentResult);
+    if (!window.adminInscriptionMode) window.registrationDraft?.clear();
     window.location.replace('inscription-success.html');
     return true;
+}
+
+function reviewRegistrationPriceBeforePayment(contractReview = false) {
+    const packId = document.querySelector('input[name="pack"]:checked')?.value;
+    if (!refreshSeasonalRegistrationPrices().has(packId)) return true;
+    if (contractReview && window.adminInscriptionMode) syncRegistrationContractFramework();
+    alert(contractReview ? 'Le tarif du forfait a changé. Vérifie le nouveau total affiché, puis confirme à nouveau la demande.'
+        : 'Le tarif du forfait a changé. Vérifie le nouveau total affiché, puis confirme à nouveau le paiement.');
+    if (!window.adminInscriptionMode) restoreRegistrationSubmitButton();
+    return false;
 }
 
 async function processStripePayment(formData, documents = {}) {
@@ -2071,14 +3036,7 @@ async function processStripePayment(formData, documents = {}) {
         const packName = selectedPack.value;
         const purchase = getSelectedPurchaseDetails();
         
-        // Vérifier si l'utilisateur est étudiant pour le pack Code
-        let packPrice = packPrices[packName];
-        if (packName === 'code') {
-            const codeStudentCheckbox = document.getElementById('codeStudentCheckbox');
-            const isStudent = codeStudentCheckbox && codeStudentCheckbox.checked;
-            packPrice = isStudent ? 15 : 20;
-            console.log(`💳 Paiement Pack Code - Étudiant: ${isStudent}, Prix: ${packPrice}€`);
-        }
+        const packPrice = packPrices[packName];
 
         let hoursForPayment = packHours[packName] || 0;
         let transmissionForPayment = packName.includes('-auto') || packName === 'boite-auto' || packName === 'am' ? 'auto' : 'manual';
@@ -2088,7 +3046,7 @@ async function processStripePayment(formData, documents = {}) {
             const transmissionType = document.querySelector('input[name="transmissionType"]:checked');
             hoursForPayment = parseInt(nombreHeures?.value || '0', 10);
             transmissionForPayment = transmissionType?.value === 'auto' ? 'auto' : 'manual';
-        } else if (['aac', 'supervisee', 'accelere', 'second-chance'].includes(packName)) {
+        } else if (['aac', 'supervisee', 'accelere'].includes(packName)) {
             const packTransmission = document.querySelector('input[name="packTransmissionType"]:checked');
             transmissionForPayment = packTransmission?.value === 'auto' ? 'auto' : 'manual';
         }
@@ -2100,6 +3058,10 @@ async function processStripePayment(formData, documents = {}) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 source: 'registration',
+                expressRequest: new URLSearchParams(window.location.search).get('expressRequest'),
+                expressToken: new URLSearchParams(window.location.search).get('expressToken'),
+                cgvAccepted: document.getElementById('cgv')?.checked === true,
+                cgvVersion: '2026-11-21',
                 amount: purchase.amountCents,
                 currency: 'eur',
                 packId: purchase.packId,
@@ -2109,6 +3071,8 @@ async function processStripePayment(formData, documents = {}) {
                 customerEmail: formData.email,
                 description: `Inscription Auto-Ecole - ${purchase.packLabel}`,
                 registration: {
+                    commercial_consent: formData.commercial_consent,
+                    commercial_notice_version: formData.commercial_notice_version,
                     prenom: formData.prenom,
                     nom: formData.nom,
                     email: formData.email,
@@ -2120,6 +3084,9 @@ async function processStripePayment(formData, documents = {}) {
                     codePostal: formData.codePostal,
                     ville: formData.ville,
                     numeroNeph: formData.numeroNeph,
+                    codeObtained: formData.codeObtained,
+                    contract_student_details: getContractRegistrationDetails(formData),
+                    ...getRegistrationDiscoveryData(formData),
                     referralCode: window.referralCode || null,
                     documents
                 }
@@ -2182,7 +3149,7 @@ function toggleHeuresConduiteConfig() {
     const selectedPack = document.querySelector('input[name="pack"]:checked');
     const heuresConfig = document.getElementById('heuresConduiteConfig');
     
-    if (selectedPack && selectedPack.value === 'heures-conduite') {
+    if (!preselectedRegistrationPack && selectedPack && selectedPack.value === 'heures-conduite') {
         heuresConfig.style.display = 'block';
     } else {
         heuresConfig.style.display = 'none';
@@ -2195,9 +3162,9 @@ function toggleTransmissionTypeSection() {
     const transmissionSection = document.getElementById('transmissionTypeSection');
     
     // Packs qui nécessitent un choix BM/BA
-    const packsNeedingChoice = ['aac', 'supervisee', 'accelere', 'second-chance'];
+    const packsNeedingChoice = ['aac', 'supervisee', 'accelere'];
     
-    if (selectedPack && packsNeedingChoice.includes(selectedPack.value)) {
+    if (!preselectedRegistrationPack && selectedPack && packsNeedingChoice.includes(selectedPack.value)) {
         transmissionSection.style.display = 'block';
     } else {
         transmissionSection.style.display = 'none';
@@ -2230,16 +3197,17 @@ function updateHeuresRestantes() {
         heuresIncluses = parseInt(nombreHeuresInput?.value) || 0;
     } else {
         // For other packs, get from packHours
-        heuresIncluses = packHours[selectedPack.value] || 0;
+        try { heuresIncluses = adminCustomCourseCount(selectedPack.value) ?? (packHours[selectedPack.value] || 0); }
+        catch { heuresIncluses = 0; }
     }
     
     const seancesEffectuees = parseInt(seancesInput.value) || 0;
-    const heuresEffectuees = seancesEffectuees * 2;
+    const heuresEffectuees = seancesEffectuees;
     const heuresRestantes = Math.max(0, heuresIncluses - heuresEffectuees);
     
     if (heuresIncluses > 0) {
         heuresRestantesDisplay.style.display = 'block';
-        heuresRestantesValue.textContent = heuresRestantes + 'h';
+        heuresRestantesValue.textContent = heuresRestantes + ' cours';
     } else {
         heuresRestantesDisplay.style.display = 'none';
     }
@@ -2261,7 +3229,8 @@ function updateHeuresPrice() {
         return;
     }
     
-    let hours = parseInt(nombreHeuresInput.value) || 0;
+    const quantity = Number(nombreHeuresInput.value || 0);
+    const hours = Number.isInteger(quantity) && quantity >= 1 && quantity <= 40 ? quantity : 0;
     
     const pricePerHour = parseInt(transmissionInput.dataset.price) || 0;
     const totalPrice = hours * pricePerHour;
@@ -2281,6 +3250,7 @@ function updateHeuresPrice() {
     const selectedPack = document.querySelector('input[name="pack"]:checked');
     if (selectedPack && selectedPack.value === 'heures-conduite') {
         updateSummary();
+        if (window.adminInscriptionMode && selfFundedProfessionalRegistration()) syncRegistrationContractFramework();
     }
 }
 
@@ -2291,8 +3261,8 @@ function showReferralWelcome(code) {
     
     const welcomeMessage = document.createElement('div');
     welcomeMessage.style.cssText = `
-        background: linear-gradient(135deg, #fff9fb 0%, #fff 100%);
-        border: 2px solid rgba(233,30,99,0.2);
+        background: linear-gradient(135deg, #f5f5f7 0%, #fff 100%);
+        border: 2px solid rgba(28,28,36,0.2);
         border-radius: 12px;
         padding: 1.5rem;
         margin-bottom: 2rem;
@@ -2311,211 +3281,4 @@ function showReferralWelcome(code) {
 }
 
 // Traiter le parrainage après paiement validé
-async function processReferral(referralCode, refereeEmail, refereeName, paymentRecord) {
-    console.log('========================================');
-    console.log('🎁 DÉBUT DU TRAITEMENT DU PARRAINAGE');
-    console.log('Code:', referralCode);
-    console.log('Filleul email:', refereeEmail);
-    console.log('Filleul nom:', refereeName);
-    console.log('PaymentRecord:', paymentRecord);
-    console.log('========================================');
-    
-    try {
-        // Vérifier que le code de parrainage existe
-        console.log('🔍 Recherche du code de parrainage dans la base...');
-        const { data: referralData, error: fetchError } = await window.supabaseClient
-            .from('referrals')
-            .select('*')
-            .eq('referral_code', referralCode)
-            .is('referee_email', null)
-            .maybeSingle();
-        
-        console.log('Résultat recherche:', { referralData, fetchError });
-        
-        if (fetchError) {
-            console.error('❌ Erreur lors de la recherche du code:', fetchError);
-            return;
-        }
-        
-        if (!referralData) {
-            console.error('❌ Code de parrainage invalide ou déjà utilisé');
-            return;
-        }
-        
-        console.log('✅ Code de parrainage valide trouvé:', referralData);
-        console.log('Parrain:', referralData.referrer_email);
-        
-        // Mettre à jour le parrainage avec les infos du filleul
-        console.log('📝 Mise à jour du parrainage avec les infos du filleul...');
-        const { error: updateError } = await window.supabaseClient
-            .from('referrals')
-            .update({
-                referee_email: refereeEmail,
-                referee_name: refereeName,
-                payment_verified: true,
-                status: 'pending'
-            })
-            .eq('id', referralData.id);
-        
-        if (updateError) {
-            console.error('❌ Erreur lors de la mise à jour du parrainage:', updateError);
-            return;
-        }
-        
-        console.log('✅ Parrainage mis à jour avec succès');
-        console.log('⏳ L\'heure de parrainage sera créditée après validation de l\'inscription par l\'admin');
-        
-        // Envoyer un email au filleul pour l'informer
-        console.log('📧 Envoi d\'un email au filleul...');
-        await sendReferralConfirmationEmail(refereeEmail, refereeName, referralData.referrer_name);
-        
-        console.log('========================================');
-        console.log('🎁 FIN DU TRAITEMENT DU PARRAINAGE');
-        console.log('========================================');
-        
-    } catch (error) {
-        console.error('❌ ERREUR GÉNÉRALE lors du traitement du parrainage:', error);
-        console.error('Stack:', error.stack);
-    }
-}
-
-// Envoyer un email de confirmation au filleul
-async function sendReferralConfirmationEmail(refereeEmail, refereeName, referrerName) {
-    try {
-        const subject = '🎁 Merci pour votre inscription avec parrainage - Auto-École Breteuil';
-        
-        const htmlContent = `
-            <!DOCTYPE html>
-            <html>
-            <head>
-                <meta charset="UTF-8">
-                <style>
-                    body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-                    .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-                    .header { background: linear-gradient(135deg, #e91e63 0%, #f06292 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
-                    .content { background: #f8f9fa; padding: 30px; border-radius: 0 0 10px 10px; }
-                    .info-box { background: white; border-left: 4px solid #e91e63; padding: 20px; margin: 20px 0; border-radius: 5px; }
-                    .footer { text-align: center; margin-top: 30px; color: #666; font-size: 0.9em; }
-                </style>
-            </head>
-            <body>
-                <div class="container">
-                    <div class="header">
-                        <h1>🎁 Merci pour votre inscription !</h1>
-                    </div>
-                    <div class="content">
-                        <p>Bonjour <strong>${refereeName}</strong>,</p>
-                        <p>Merci de vous être inscrit(e) à l'Auto-École Breteuil avec le code de parrainage de <strong>${referrerName}</strong> !</p>
-                        
-                        <div class="info-box">
-                            <h3 style="margin-top: 0; color: #e91e63;">📋 Prochaines étapes</h3>
-                            <p>Votre inscription est actuellement <strong>en attente de validation</strong> par notre équipe administrative.</p>
-                            <p>Une fois votre inscription validée :</p>
-                            <ul>
-                                <li>✅ Vous recevrez un email de confirmation avec vos identifiants</li>
-                                <li>🎁 <strong>${referrerName}</strong> recevra automatiquement <strong>1 cours de conduite gratuit</strong></li>
-                                <li>🚗 Vous pourrez accéder à votre espace élève et réserver vos cours</li>
-                            </ul>
-                        </div>
-                        
-                        <p style="background: #fff3cd; padding: 15px; border-radius: 5px; border-left: 4px solid #ffc107;">
-                            <strong>⏳ Délai de traitement :</strong> Notre équipe traite généralement les inscriptions sous 24-48h. Vous recevrez un email dès que votre inscription sera validée.
-                        </p>
-                        
-                        <p>Merci de votre confiance et à très bientôt sur la route ! 🚗</p>
-                    </div>
-                    <div class="footer">
-                        <p><strong>Auto-École Breteuil</strong></p>
-                        <p>Marseille 13006</p>
-                    </div>
-                </div>
-            </body>
-            </html>
-        `;
-        
-        const { error } = await window.supabaseClient.functions.invoke('send-email', {
-            body: {
-                to: refereeEmail,
-                subject: subject,
-                html: htmlContent
-            }
-        });
-        
-        if (error) {
-            console.error('❌ Erreur envoi email filleul:', error);
-        } else {
-            console.log('✅ Email de confirmation envoyé au filleul');
-        }
-        
-    } catch (error) {
-        console.error('❌ Erreur lors de l\'envoi de l\'email:', error);
-    }
-}
-
-// ===== GESTION PACK CODE ÉTUDIANT =====
-document.addEventListener('DOMContentLoaded', () => {
-    const packCodeRadio = document.getElementById('pack-code');
-    const codeStudentSection = document.getElementById('codeStudentSection');
-    const codeStudentCheckbox = document.getElementById('codeStudentCheckbox');
-    const codeStudentCardUpload = document.getElementById('codeStudentCardUpload');
-    const codeStudentCardFile = document.getElementById('codeStudentCardFile');
-    const codePriceDisplay = document.getElementById('codePriceDisplay');
-    
-    // Afficher/masquer la section étudiant quand le pack Code est sélectionné
-    const allPackRadios = document.querySelectorAll('input[name="pack"]');
-    allPackRadios.forEach(radio => {
-        radio.addEventListener('change', function() {
-            if (codeStudentSection) {
-                if (this.value === 'code' && this.checked) {
-                    codeStudentSection.style.display = 'block';
-                    console.log('✅ Section étudiant affichée pour pack Code');
-                } else {
-                    codeStudentSection.style.display = 'none';
-                    // Réinitialiser la case étudiant si on change de pack
-                    if (codeStudentCheckbox) {
-                        codeStudentCheckbox.checked = false;
-                        if (codeStudentCardUpload) codeStudentCardUpload.style.display = 'none';
-                        if (codePriceDisplay) codePriceDisplay.textContent = '20€';
-                        packPrices.code = 20;
-                    }
-                }
-            }
-        });
-    });
-    
-    // Gérer la case à cocher étudiant
-    if (codeStudentCheckbox) {
-        codeStudentCheckbox.addEventListener('change', function(e) {
-            e.stopPropagation(); // Empêcher la propagation de l'événement
-            const isStudent = this.checked;
-            
-            console.log('📚 Case étudiant changée:', isStudent);
-            
-            // Afficher/masquer l'upload de carte étudiante
-            if (codeStudentCardUpload) {
-                codeStudentCardUpload.style.display = isStudent ? 'block' : 'none';
-                console.log('Upload carte étudiante:', isStudent ? 'visible' : 'caché');
-            }
-            
-            // Rendre le champ obligatoire ou non
-            if (codeStudentCardFile) {
-                codeStudentCardFile.required = isStudent;
-            }
-            
-            // Mettre à jour le prix affiché
-            if (codePriceDisplay) {
-                codePriceDisplay.textContent = isStudent ? '15€' : '20€';
-            }
-            
-            // Mettre à jour le prix dans packPrices pour le calcul
-            packPrices.code = isStudent ? 15 : 20;
-            
-            console.log(`📚 Pack Code: ${isStudent ? 'Étudiant (15€)' : 'Classique (20€)'}`);
-            
-            // Mettre à jour le récapitulatif de commande
-            if (typeof updateSummary === 'function') {
-                updateSummary();
-            }
-        });
-    }
-});
+// Paid referral credits and confirmations are handled exclusively by the server.

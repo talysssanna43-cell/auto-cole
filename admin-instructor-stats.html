@@ -1,11 +1,13 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <meta name="robots" content="noindex, nofollow">
     <title>Statistiques Moniteurs - Auto-École Breteuil</title>
     <link rel="stylesheet" href="assets/css/admin.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <style>
         .stats-container {
             max-width: 1400px;
@@ -201,8 +203,14 @@
             font-size: 1.1rem;
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-9ed42e00925c.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <div class="stats-container">
         <div class="page-header">
             <h1 class="page-title">
@@ -219,8 +227,8 @@
         </div>
     </div>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js"></script>`r`n    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>`r`n    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
     <script>
         async function loadInstructorStats() {
             try {
@@ -418,6 +426,7 @@
         // Rafraîchir toutes les 30 secondes
         setInterval(loadInstructorStats, 30000);
     </script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>

@@ -1,0 +1,13 @@
+.planning-birthday {
+    display: inline-block;
+    max-width: 100%;
+    margin-top: 4px;
+    padding: 3px 6px;
+    border-radius: 6px;
+    background: #fff3cf;
+    color: #684000;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}

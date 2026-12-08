@@ -1497,7 +1497,7 @@ const quizSessions = [
     "id": 7,
     "title": "Conduite & S?curit? 7",
     "icon": "fas fa-road",
-    "color": "#ec4899",
+    "color": "#f00078",
     "description": "Conduite de nuit, m?canique, pression, premiers secours avanc?s",
     "questions": [
       {

@@ -2,6 +2,7 @@ const { assertSessionActive, getBearerToken, getSupabaseAdmin, hashPassword, ver
 const { getAllowedAmounts, normalizeTransmission } = require('./_lib/catalog');
 const { sanitizeDocuments } = require('./_lib/documents');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { normalizeRegistrationDiscovery, assertRegistrationDiscoveryStorage, registrationDiscoveryResponse } = require('./_lib/registration-discovery');
 
 function clean(value, maxLength = 200) {
     return String(value || '').trim().slice(0, maxLength);
@@ -37,6 +38,7 @@ exports.handler = async (event) => {
         }
 
         const data = {
+            ...normalizeRegistrationDiscovery(body),
             prenom: clean(body.prenom, 100),
             nom: clean(body.nom, 100),
             email,
@@ -62,14 +64,23 @@ exports.handler = async (event) => {
             payment_method: 'admin'
         };
 
+        await assertRegistrationDiscoveryStorage(supabase, data);
         const { data: result, error } = await supabase.rpc('create_registration_account', {
             p_data: data,
             p_password_hash: data.password_hash,
             p_allow_existing: body.allowExisting === true
         });
         if (error) throw error;
+        const notificationId = result?.notification_id || result?.[0]?.notification_id;
+        const discovery = normalizeRegistrationDiscovery(data);
+        if (notificationId && discovery.discovery_source) {
+            const saved = await supabase.from('inscription_notifications').update(discovery).eq('id', notificationId);
+            if (saved.error) throw saved.error;
+        }
         return response(201, { ok: true, result });
     } catch (error) {
+        const discoveryResponse = registrationDiscoveryResponse(error);
+        if (discoveryResponse) return discoveryResponse;
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
         const conflict = /REGISTRATION_ALREADY_PENDING|ACCOUNT_EXISTS/.test(String(error.message || ''));
         const status = authErrors.includes(error.message) ? 401 : conflict ? 409 : 500;

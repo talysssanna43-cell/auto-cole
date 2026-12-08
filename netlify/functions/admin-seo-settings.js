@@ -1,8 +1,8 @@
-const seoConfig = require('../../seo/pages.json');
+const seoPagePaths = require('./_lib/seo-page-paths.json');
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 
-const allowedPaths = new Set(seoConfig.pages.map((page) => page.path));
+const allowedPaths = new Set(seoPagePaths);
 
 function cleanText(value, max) {
     return String(value || '').replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, max);

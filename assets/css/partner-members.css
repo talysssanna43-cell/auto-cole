@@ -1,0 +1,31 @@
+.pm-shortcut { display: inline-flex; align-items: center; justify-content: center; }
+.pm-panel { scroll-margin-top: 20px; }
+.pm-heading { margin-bottom: 6px; }
+.pm-panel > p:first-of-type { margin: 0 0 14px; }
+.pm-list { list-style: none; margin: 0; padding: 0; }
+.pm-member {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content max-content;
+    align-items: center;
+    gap: 12px;
+    border-top: 1px solid var(--pp-line);
+    padding: 12px 0;
+}
+.pm-member strong, .pm-member small { display: block; overflow-wrap: anywhere; }
+.pm-member small { color: var(--pp-muted); }
+.pm-member button { min-height: 40px; padding: 8px 12px; font-size: .875rem; }
+.pm-member .pm-revoked { color: var(--pp-muted); background: #f0f0f3; }
+.pm-share { display: grid; gap: 12px; }
+.pm-share p, .pm-feedback { margin: 0; }
+.pm-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pm-feedback { margin-top: 12px; }
+.pm-activation { max-width: 576px; }
+.pm-activation .pp-panel { margin-top: 0; }
+.pm-activation h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); }
+.pm-activation-form { display: grid; gap: 14px; margin-top: 16px; }
+.pm-activation-form p { margin: 0; }
+.pm-activation #partnerActivationLogin { display: inline-block; }
+@media (max-width: 480px) {
+    .pm-member { grid-template-columns: minmax(0, 1fr) max-content; }
+    .pm-member button { grid-column: 1 / -1; justify-self: start; }
+}

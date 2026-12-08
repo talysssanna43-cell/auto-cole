@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <title>Préférences assurance auto · Auto-École Breteuil</title>
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/css/site-fonts.css">
+    <style>
+        :root { color-scheme: light; font-family: Lato, Arial, sans-serif; background: #f5f5f7; color: #18192d; }
+        * { box-sizing: border-box; }
+        body { min-height: 100vh; margin: 0; padding: 16px; display: grid; place-items: center; }
+        main { width: min(100%, 550px); background: #fff; border: 1px solid #e9e9ed; border-top: 5px solid #f00078;
+            border-radius: 16px; padding: clamp(18px, 5vw, 32px); }
+        h1 { font-size: clamp(1.6rem, 4vw, 2rem); margin: 0 0 14px; }
+        p { line-height: 1.55; }
+        button { min-height: 48px; background: #f00078; color: #fff; border: 0; padding: 10px 18px;
+            border-radius: 26px; font: bold 1.2rem Lato, Arial, sans-serif; cursor: pointer; }
+        button:disabled { opacity: .65; }
+        a { color: #18192d; }
+    </style>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-d4a2f446a204.css">
+</head>
+<body>
+<main>
+    <h1>Préférences assurance auto</h1>
+    <p>Tu peux choisir de ne plus recevoir les e-mails de Breteuil au sujet des devis d’assurance auto.</p>
+    <button id="insuranceOptout" type="button" hidden>Me désinscrire</button>
+    <p id="insuranceOptoutStatus" role="status" aria-live="polite"></p>
+    <a href="/">Revenir sur le site de Breteuil</a>
+</main>
+<script>
+(() => {
+    const token = new URLSearchParams(location.hash.slice(1)).get('token');
+    const button = document.getElementById('insuranceOptout');
+    const status = document.getElementById('insuranceOptoutStatus');
+    if (!/^[a-f0-9]{32}$/.test(token || '')) {
+        status.textContent = 'Le lien est incomplet. Ouvre le lien de désinscription de ton e-mail.';
+        return;
+    }
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+        button.disabled = true;
+        status.textContent = 'Enregistrement…';
+        try {
+            const result = await fetch('/.netlify/functions/auto-insurance-optout', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                cache: 'no-store', body: JSON.stringify({ token })
+            });
+            if (!result.ok) throw new Error('REQUEST_FAILED');
+            history.replaceState(null, '', location.pathname);
+            button.hidden = true;
+            status.textContent = 'Ta désinscription est enregistrée.';
+        } catch (_) {
+            status.textContent = 'La désinscription n’a pas pu être enregistrée. Réessaie dans un instant.';
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>

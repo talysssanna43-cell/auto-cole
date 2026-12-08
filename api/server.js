@@ -279,59 +279,8 @@ app.post('/api/login', async (req, res) => {
     }
 });
 
-app.get('/api/google/oauth/start', (req, res) => {
-    const { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } = process.env;
-    if (!GOOGLE_CLIENT_ID || !GOOGLE_CLIENT_SECRET) {
-        return res.status(400).send(`
-            <h1>Configuration Google manquante</h1>
-            <p>Ajoute GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans api/.env, puis redémarre le serveur.</p>
-            <p>Redirect URI à déclarer dans Google Cloud : <code>${googleOAuthRedirectUri()}</code></p>
-        `);
-    }
-
-    const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-    authUrl.searchParams.set('client_id', GOOGLE_CLIENT_ID);
-    authUrl.searchParams.set('redirect_uri', googleOAuthRedirectUri());
-    authUrl.searchParams.set('response_type', 'code');
-    authUrl.searchParams.set('scope', GOOGLE_BUSINESS_SCOPE);
-    authUrl.searchParams.set('access_type', 'offline');
-    authUrl.searchParams.set('prompt', 'consent');
-    authUrl.searchParams.set('login_hint', process.env.GOOGLE_LOGIN_HINT || GOOGLE_DEFAULT_LOGIN_HINT);
-    res.redirect(authUrl.toString());
-});
-
-app.get('/api/google/oauth/callback', async (req, res) => {
-    if (req.query.error) {
-        return res.status(400).send(`<h1>Connexion Google annulée</h1><p>${req.query.error}</p>`);
-    }
-    if (!req.query.code) {
-        return res.status(400).send('<h1>Code Google manquant</h1>');
-    }
-
-    try {
-        const payload = await exchangeGoogleCode(req.query.code);
-        upsertEnvValue('GOOGLE_REFRESH_TOKEN', payload.refresh_token);
-        res.send(`
-            <h1>Connexion Google réussie</h1>
-            <p>Le refresh token a été enregistré dans <code>api/.env</code>.</p>
-            <p>Prochaine étape : ouvre <a href="/api/google/business/locations">/api/google/business/locations</a> pour identifier l'établissement Auto-Ecole Breteuil.</p>
-        `);
-    } catch (error) {
-        res.status(500).send(`<h1>Erreur OAuth Google</h1><p>${error.message}</p>`);
-    }
-});
-
-app.get('/api/google/business/locations', async (req, res) => {
-    try {
-        const accounts = await fetchBusinessAccountsAndLocations();
-        res.json({
-            instructions: 'Copie accountId dans GOOGLE_BUSINESS_ACCOUNT_ID, locationId dans GOOGLE_BUSINESS_LOCATION_ID, et placeId dans GOOGLE_PLACE_ID dans api/.env.',
-            accounts
-        });
-    } catch (error) {
-        res.status(500).json({ error: error.message });
-    }
-});
+// Legacy OAuth administration is retired. No code exchange or token persistence is exposed.
+app.get(['/api/google/oauth/start', '/api/google/oauth/callback', '/api/google/business/locations'], (_req, res) => res.status(410).json({ error: 'LEGACY_GOOGLE_ADMIN_RETIRED' }));
 
 app.get('/api/google-reviews', async (req, res) => {
     const apiKey = process.env.GOOGLE_PLACES_API_KEY;

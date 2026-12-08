@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <title>Gérer les rappels d’avis · Auto-École Breteuil</title>
+    <style>
+        :root { color-scheme: light; font-family: Arial, sans-serif; color: #19192e; background: #f8f8fb; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+        main { width: min(100%, 560px); padding: 32px; border: 1px solid #ebeaf0; border-radius: 16px; background: #fff; box-shadow: 0 14px 40px #19192e10; }
+        h1 { margin: 0 0 16px; font-size: clamp(1.6rem, 4vw, 2rem); }
+        p { line-height: 1.6; }
+        .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+        .actions[hidden] { display: none; }
+        button { min-height: 46px; padding: 10px 18px; border: 2px solid #f00078; border-radius: 9px; background: #f00078; color: #fff; font: 700 1rem Arial, sans-serif; cursor: pointer; }
+        button.secondary { background: #fff; color: #f00078; }
+        button:disabled { opacity: .55; cursor: wait; }
+        a { color: #f00078; }
+        #insurance-consent { margin: 20px 0 0; padding: 14px; border-radius: 9px; background: #f2f3f5; line-height: 1.45; }
+        #insurance-consent label { display: flex; align-items: flex-start; gap: 10px; }
+        #insurance-consent input { margin: 4px 0 0; flex: none; accent-color: #f00078; }
+        #message { margin-top: 18px; font-weight: 700; }
+        @media (max-width: 480px) { main { padding: 24px; } .actions, button { width: 100%; } }
+    </style>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-e706fe2ca971.css">
+</head>
+<body>
+<main>
+    <h1>Gérer les rappels d’avis</h1>
+    <p>Merci d’avoir partagé ton expérience avec l’Auto-École Breteuil. Si tu as déjà laissé un avis, indique-le-nous pour arrêter les rappels. Tu peux aussi refuser tout nouveau rappel, même sans laisser d’avis.</p>
+    <p>Un avis est facultatif et peut être positif ou négatif. Tu peux le déposer sur <a href="https://g.page/r/CRYBiK80VpptEBM/review" target="_blank" rel="noopener noreferrer">Google</a> ou <a href="https://www.vroomvroom.fr/auto-ecoles/bouches-du-rhone/marseille/auto-ecole-breteuil#avis" target="_blank" rel="noopener noreferrer">VroomVroom</a>.</p>
+    <div id="insurance-consent" hidden>
+        <label><input type="checkbox" id="insurance-opt-in"><span>En confirmant mon avis, je souhaite aussi recevoir un e-mail de Breteuil pour demander des devis d’assurance auto auprès de ses partenaires (facultatif).</span></label>
+    </div>
+    <div class="actions" id="actions" hidden>
+        <button type="button" data-action="completed">J’ai laissé un avis</button>
+        <button type="button" data-action="optout" class="secondary">Ne plus me relancer</button>
+    </div>
+    <p id="message" role="status" aria-live="polite"></p>
+</main>
+<script>
+(() => {
+    const token = new URLSearchParams(location.hash.slice(1)).get('token') || '';
+    history.replaceState(null, '', location.pathname);
+    const actions = document.getElementById('actions');
+    const message = document.getElementById('message');
+    const insurance = document.getElementById('insurance-consent');
+    const insuranceOptIn = document.getElementById('insurance-opt-in');
+    insuranceOptIn.checked = false;
+    if (!/^[a-f0-9]{32}$/.test(token)) {
+        message.textContent = 'Ce lien est incomplet. Réponds au courriel reçu si tu souhaites arrêter les rappels.';
+        return;
+    }
+    actions.hidden = false;
+    fetch('/.netlify/functions/auto-insurance-invitation-status', { cache: 'no-store' })
+        .then(response => response.ok ? response.json() : null)
+        .then(result => { if (!actions.hidden && result?.enabled === true) insurance.hidden = false; })
+        .catch(() => {});
+    actions.addEventListener('click', async event => {
+        const button = event.target.closest('button[data-action]');
+        if (!button) return;
+        actions.querySelectorAll('button').forEach(item => { item.disabled = true; });
+        insuranceOptIn.disabled = true;
+        message.textContent = 'Enregistrement en cours…';
+        try {
+            const body = { token, action: button.dataset.action };
+            if (body.action === 'completed' && !insurance.hidden && insuranceOptIn.checked) body.insurance_email_opt_in = true;
+            const response = await fetch('/.netlify/functions/review-reminder-preferences', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                cache: 'no-store', body: JSON.stringify(body)
+            });
+            if (!response.ok) throw new Error('SAVE_FAILED');
+            actions.hidden = true;
+            insurance.hidden = true;
+            message.textContent = button.dataset.action === 'completed'
+                ? 'Merci ! Nous ne t’enverrons plus de rappel d’avis.'
+                : 'C’est noté. Nous ne t’enverrons plus de rappel d’avis.';
+        } catch (_) {
+            message.textContent = 'L’enregistrement a échoué. Réessaie dans un moment ou réponds au courriel reçu.';
+            actions.querySelectorAll('button').forEach(item => { item.disabled = false; });
+            insuranceOptIn.disabled = false;
+        }
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+/* All seasonal headers share the real hero scene; the standard home is untouched. */
+html.home-campaign-active {
+    --campaign-header-height: 132px;
+    --campaign-header-ink: #252334;
+    --campaign-header-solid: #edf4fc;
+    --campaign-header-tint: rgb(255 255 255 / 76%);
+    --campaign-header-halo: rgb(255 255 255 / 90%);
+    --campaign-header-signin: rgb(255 255 255 / 82%);
+    --campaign-header-panel: #f8fbff;
+    --campaign-header-card: rgb(255 255 255 / 80%);
+    --campaign-header-rule: #cbd2dc;
+    --campaign-header-logo-filter: none;
+    --campaign-header-logo-blend: multiply;
+}
+
+html.home-campaign-active[data-home-campaign="noel"] {
+    --campaign-header-solid: #eaf3fc;
+    --campaign-header-panel: #f4f9ff;
+}
+html.home-campaign-active[data-home-campaign="nouvel-an"] {
+    --campaign-header-solid: #e2dfe6;
+    --campaign-header-panel: #f3f0f5;
+}
+html.home-campaign-active[data-home-campaign="saint-valentin"] {
+    --campaign-header-solid: #f5f5f7;
+    --campaign-header-panel: #f5f5f7;
+}
+html.home-campaign-active[data-home-campaign="paques"] {
+    --campaign-header-solid: #d8edfd;
+    --campaign-header-panel: #f0f8ff;
+}
+html.home-campaign-active:is([data-home-campaign="black-friday"], [data-home-campaign="halloween"]) {
+    --campaign-header-ink: #fff;
+    --campaign-header-solid: #050505;
+    --campaign-header-tint: rgb(0 0 0 / 65%);
+    --campaign-header-halo: rgb(0 0 0 / 90%);
+    --campaign-header-signin: rgb(10 10 10 / 88%);
+    --campaign-header-panel: #101010;
+    --campaign-header-card: #191919;
+    --campaign-header-rule: #444;
+    --campaign-header-logo-filter: invert(1) hue-rotate(180deg);
+    --campaign-header-logo-blend: screen;
+}
+
+/* Fallback matches the shared navigation before its real height is measured. */
+@media (max-width: 1680px) {
+    html.home-campaign-active[data-site-mobile-navigation="false"] { --campaign-header-height: 6.97vw; }
+    html.home-campaign-active[data-site-mobile-navigation="true"] { --campaign-header-height: 86px; }
+}
+@media (max-width: 768px) {
+    html.home-campaign-active[data-site-mobile-navigation="true"] { --campaign-header-height: 78px; }
+}
+
+/* Keep the nav sticky in the body so dropdowns and the phone menu remain free. */
+html.home-campaign-active #navbar {
+    background: linear-gradient(to bottom, var(--campaign-header-tint), transparent);
+    border: 0;
+    box-shadow: none !important;
+    transition: color 160ms ease;
+}
+html.home-campaign-active[data-home-campaign="black-friday"] #navbar,
+html.home-campaign-active[data-home-header="solid"] #navbar,
+html.home-campaign-active[data-home-header-scrolled="true"] #navbar,
+html.home-campaign-active #navbar:has(#navMenu.active) {
+    background: var(--campaign-header-solid);
+}
+
+html.home-campaign-active:not([data-home-campaign="black-friday"]) .hero-split {
+    margin-top: calc(-1 * var(--campaign-header-height));
+    padding-top: calc(55px + var(--campaign-header-height));
+}
+@media (min-width: 1101px) {
+    html.home-campaign-active:not([data-home-campaign="black-friday"]) .hero-layout {
+        min-height: max(0px, calc(clamp(630px, calc(56.25vw - 110px), 990px) - var(--campaign-header-height)));
+    }
+    html.home-campaign-active[data-home-campaign="noel"] .christmas-wish { left: 75%; }
+    html.home-campaign-active[data-home-campaign="saint-valentin"] .valentine-landscape {
+        transform: translateY(calc(var(--campaign-header-height) * .55));
+        -webkit-mask-image: linear-gradient(to bottom, transparent, #000 7%);
+        mask-image: linear-gradient(to bottom, transparent, #000 7%);
+    }
+}
+@media (max-width: 1100px) {
+    html.home-campaign-active:not([data-home-campaign="black-friday"]) .hero-split {
+        padding-top: calc(30px + var(--campaign-header-height));
+    }
+}
+
+html.home-campaign-active #navbar .logo { flex-shrink: 0; }
+html.home-campaign-active #navbar .logo > span {
+    color: var(--campaign-header-ink);
+    white-space: nowrap;
+    text-shadow: 0 1px 3px var(--campaign-header-halo);
+}
+html.home-campaign-active #navbar .logo strong { color: #f00078; }
+html.home-campaign-active #navbar .logo img {
+    filter: var(--campaign-header-logo-filter);
+    mix-blend-mode: var(--campaign-header-logo-blend);
+}
+html.home-campaign-active[data-site-mobile-navigation="false"] #navbar #navMenu > li > a,
+html.home-campaign-active[data-site-mobile-navigation="false"] #navbar #navMenu > li > .site-training-trigger {
+    color: var(--campaign-header-ink);
+    text-shadow: 0 1px 3px var(--campaign-header-halo);
+}
+html.home-campaign-active #navbar .nav-actions { border-color: var(--campaign-header-rule); }
+html.home-campaign-active #navbar .nav-actions .btn-secondary {
+    border-color: var(--campaign-header-ink);
+    background: var(--campaign-header-signin);
+    color: var(--campaign-header-ink);
+}
+html.home-campaign-active #navbar .nav-actions .btn-primary {
+    border-color: #f00078;
+    background: #f00078;
+    color: #fff;
+}
+html.home-campaign-active #navbar #mobileMenuToggle { color: var(--campaign-header-ink); }
+html.home-campaign-active #navbar #mobileMenuToggle span { background: var(--campaign-header-ink); }
+html.home-campaign-active #navbar #navMenu > li > a:hover,
+html.home-campaign-active #navbar #navMenu > li > .site-training-trigger:hover { color: #f00078; }
+html.home-campaign-active #navbar a:focus-visible,
+html.home-campaign-active #navbar button:focus-visible {
+    outline: 3px solid #f00078;
+    outline-offset: 3px;
+}
+
+/* Popups use the same palette, with an opaque surface for readable labels. */
+html.home-campaign-active #navbar #navMenu .site-training-panel {
+    background: var(--campaign-header-panel);
+    border-color: var(--campaign-header-rule);
+    border-top-color: #f00078;
+    color: var(--campaign-header-ink);
+}
+html.home-campaign-active #navbar #navMenu .site-training-panel a { color: var(--campaign-header-ink) !important; }
+html.home-campaign-active #navbar #navMenu .site-training-panel a:hover,
+html.home-campaign-active #navbar #navMenu .site-training-panel a.active {
+    color: #f00078 !important;
+    background: rgb(240 0 120 / 10%) !important;
+}
+html.home-campaign-active #navbar #navMenu .site-training-panel a i { color: var(--campaign-header-ink) !important; }
+html.home-campaign-active #navbar #navMenu .site-training-panel a:hover i { color: #f00078 !important; }
+html.home-campaign-active #navbar #navMenu .site-training-separator { border-color: var(--campaign-header-rule); }
+
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu {
+    background: var(--campaign-header-solid) !important;
+}
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu > li {
+    border-bottom-color: var(--campaign-header-rule);
+}
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu > li > a,
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu > li > .site-training-trigger {
+    color: var(--campaign-header-ink) !important;
+    background: var(--campaign-header-card) !important;
+}
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu.active ~ .nav-actions {
+    background: var(--campaign-header-solid);
+    border-color: var(--campaign-header-rule);
+}
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu.active ~ .nav-actions .btn-secondary {
+    background: var(--campaign-header-signin) !important;
+    border-color: var(--campaign-header-ink) !important;
+    color: var(--campaign-header-ink) !important;
+}
+html.home-campaign-active[data-site-mobile-navigation="true"] #navbar #navMenu.active ~ .nav-actions .btn-primary {
+    background: #f00078 !important;
+    border-color: #f00078 !important;
+    color: #fff !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.home-campaign-active #navbar { transition: none; }
+}

@@ -1,7 +1,7 @@
 :root {
-    --brand-pink: #ec4899;
-    --brand-pink-dark: #be185d;
-    --brand-pink-soft: #fdf2f8;
+    --brand-pink: #f00078;
+    --brand-pink-dark: #f00078;
+    --brand-pink-soft: #f5f5f7;
     --brand-green: #10b981;
     --ink: #17171a;
     --muted: #62656d;
@@ -87,7 +87,7 @@ a {
 
 .formation-brand strong {
     display: block;
-    color: #ff69b4;
+    color: #f00078;
 }
 
 .formation-links {
@@ -132,13 +132,13 @@ a {
 }
 
 .formation-nav .formation-button-primary {
-    background: linear-gradient(135deg, #ff69b4 0%, #e91e63 100%);
+    background: linear-gradient(135deg, #f00078 0%, #f00078 100%);
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
 .formation-nav .formation-button-secondary {
-    color: #ff69b4;
-    border-color: #ff69b4;
+    color: #f00078;
+    border-color: #f00078;
 }
 
 @media (min-width: 981px) and (max-width: 1400px) {
@@ -188,7 +188,7 @@ a {
 .formation-button-primary {
     background: var(--brand-pink);
     color: var(--white);
-    box-shadow: 0 8px 22px rgba(236, 72, 153, 0.22);
+    box-shadow: 0 8px 22px rgba(28,28,36,0.22);
 }
 
 .formation-button-primary:hover {
@@ -251,7 +251,7 @@ a {
     align-items: center;
     gap: 9px;
     margin-bottom: 18px;
-    color: #f9a8d4;
+    color: #f00078;
     font-size: 0.84rem;
     font-weight: 800;
     text-transform: uppercase;
@@ -271,6 +271,18 @@ a {
     margin: 0;
     color: rgba(255, 255, 255, 0.84);
     font-size: 1.08rem;
+}
+
+.formation-hero .formation-deadline {
+    margin: 0 0 18px;
+    color: #fff;
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+.formation-deadline strong {
+    color: #f00078;
 }
 
 .formation-hero-actions {
@@ -470,7 +482,7 @@ a {
 
 .formation-option-featured {
     border-color: var(--brand-pink);
-    box-shadow: 0 12px 32px rgba(236, 72, 153, 0.1);
+    box-shadow: 0 12px 32px rgba(28,28,36,0.1);
 }
 
 .formation-option-tag {

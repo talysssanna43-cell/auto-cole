@@ -1,8 +1,8 @@
-const seoConfig = require('../../seo/pages.json');
+const seoPagePaths = require('./_lib/seo-page-paths.json');
 const { getSupabaseAdmin } = require('./_lib/auth');
 const { handleOptions, response } = require('./_lib/http');
 
-const allowedPaths = new Set(seoConfig.pages.map((page) => page.path));
+const allowedPaths = new Set(seoPagePaths);
 
 function isMissingTable(error) {
     const message = String(error?.message || '').toLowerCase();

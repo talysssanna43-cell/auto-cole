@@ -1,0 +1,63 @@
+body {
+    --breteuil-report-bottom: calc(1rem + env(safe-area-inset-bottom));
+    --breteuil-report-mobile-bottom: max(calc(100px + env(safe-area-inset-bottom)), calc(var(--breteuil-mobile-nav-height, 0px) + 12px));
+    --breteuil-report-clearance: calc(var(--breteuil-report-bottom) + 64px);
+}
+.breteuil-report-launcher {
+    position: fixed;
+    z-index: 135;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: var(--breteuil-report-bottom);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .48rem;
+    min-height: 46px;
+    padding: .45rem .9rem .45rem .7rem;
+    border: 1px solid #f00078;
+    border-radius: 999px;
+    background: #f00078;
+    color: #fff;
+    box-shadow: 0 4px 15px rgba(28,28,36,0.18823529411764706);
+    font: 650 .84rem/1 system-ui, sans-serif;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.breteuil-report-launcher:hover { background: #f00078; color: #fff; }
+.breteuil-report-launcher:focus-visible { outline: 2px solid #f00078; outline-offset: 4px; }
+.breteuil-report-launcher svg { flex: 0 0 auto; }
+
+body:has(.contract-actions) {
+    --breteuil-report-bottom: max(calc(1rem + env(safe-area-inset-bottom)), calc(var(--breteuil-contract-actions-height, 64px) + 24px));
+}
+body:has(> .breteuil-report-launcher) .contract-actions { z-index: 136; }
+body.admin-app:has(> .breteuil-report-launcher):has(.contract-actions) .aa-main {
+    padding-bottom: var(--breteuil-report-clearance) !important;
+}
+body:has(.aa-overlay:not([hidden]), .im-menu-overlay:not([hidden]), .sj-more-overlay[aria-hidden="false"], dialog[open], .modal.show, .modal-overlay.active) .breteuil-report-launcher { visibility: hidden; }
+
+@media (max-width: 1000px) {
+    body:has(.aa-bottom) { --breteuil-report-bottom: var(--breteuil-report-mobile-bottom); }
+    body:has(.aa-bottom):has(.contract-actions) {
+        --breteuil-report-bottom: max(var(--breteuil-report-mobile-bottom), calc(var(--breteuil-contract-actions-height, 134px) + 24px));
+    }
+    body.admin-app:has(> .breteuil-report-launcher) .aa-main {
+        padding-bottom: var(--breteuil-report-clearance) !important;
+    }
+}
+@media (max-width: 900px) {
+    body:has(.sj-mobile-nav, .im-bottom, .student-bottom-links) { --breteuil-report-bottom: var(--breteuil-report-mobile-bottom); }
+    body.student-journey-app:has(> .breteuil-report-launcher) .student-dashboard,
+    body.instructor-app:has(> .breteuil-report-launcher) .main,
+    body[data-student-space]:has(> .breteuil-report-launcher):has(.student-bottom-links) {
+        padding-bottom: var(--breteuil-report-clearance) !important;
+    }
+}
+@media (max-width: 680px) {
+    .breteuil-report-launcher { width: 48px; height: 48px; padding: 0; }
+    .breteuil-report-launcher span { display: none; }
+}
+@media (pointer: coarse) {
+    body:has(textarea:focus, input:not([type]):focus, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="tel"], [type="number"], [type="url"]):focus) .breteuil-report-launcher { visibility: hidden; }
+}

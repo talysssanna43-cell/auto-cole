@@ -1,5 +1,6 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, response } = require('./_lib/http');
+const { instructorStudentAccess } = require('./_lib/instructor-student-access');
 
 function cleanTerm(value) {
     return String(value || '')
@@ -13,24 +14,24 @@ function studentName(student) {
     return `${student.prenom || ''} ${student.nom || ''}`.trim() || student.email;
 }
 
-async function searchUsers(supabase, pattern) {
-    let result = await supabase
-        .from('users')
-        .select('email,prenom,nom,telephone,genre')
-        .or(`nom.ilike.${pattern},prenom.ilike.${pattern},email.ilike.${pattern}`)
-        .order('nom', { ascending: true })
-        .limit(10);
-
-    if (result.error && /genre/i.test(result.error.message || '')) {
-        result = await supabase
-            .from('users')
-            .select('email,prenom,nom,telephone')
-            .or(`nom.ilike.${pattern},prenom.ilike.${pattern},email.ilike.${pattern}`)
-            .order('nom', { ascending: true })
-            .limit(10);
+async function searchUsers(supabase, pattern, includePhone = true, emails = null) {
+    const fields = includePhone ? 'email,prenom,nom,telephone' : 'email,prenom,nom';
+    const batches = emails ? Array.from({ length: Math.ceil(emails.length / 200) }, (_, i) => emails.slice(i * 200, i * 200 + 200)) : [null];
+    const rows = [];
+    for (const batch of batches) {
+        const query = columns => {
+            let request = supabase.from('users').select(columns + ',account_deleted_at');
+            if (batch) request = request.in('email', batch);
+            return request.or(`nom.ilike.${pattern},prenom.ilike.${pattern},email.ilike.${pattern}`)
+                .order('nom', { ascending: true }).limit(10);
+        };
+        let result = await query(fields + ',genre');
+        if (result.error && /genre/i.test(result.error.message || '')) result = await query(fields);
+        if (result.error) return result;
+        rows.push(...(result.data || []));
     }
-
-    return result;
+    rows.sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'));
+    return { data: rows.slice(0, 10), error: null };
 }
 
 exports.handler = async (event) => {
@@ -47,17 +48,22 @@ exports.handler = async (event) => {
         if (term.length < 2) return response(200, { ok: true, students: [] });
 
         const pattern = `%${term}%`;
-        const { data, error } = await searchUsers(supabase, pattern);
+        let emails = null;
+        if (session.app_role === 'instructor') {
+            emails = (await instructorStudentAccess(supabase, session)).emails;
+            if (!emails.length) return response(200, { ok: true, students: [] });
+        }
+        const { data, error } = await searchUsers(supabase, pattern, session.app_role === 'admin', emails);
 
         if (error) throw error;
 
         const students = (data || [])
-            .filter((student) => student.email)
+            .filter((student) => student.email && !student.account_deleted_at)
             .map((student) => ({
                 email: String(student.email).toLowerCase(),
                 prenom: student.prenom || '',
                 nom: student.nom || '',
-                telephone: student.telephone || '',
+                ...(session.app_role === 'admin' ? {telephone:student.telephone || ''} : {}),
                 genre: student.genre || '',
                 name: studentName(student)
             }));

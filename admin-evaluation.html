@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <title>Évaluation initiale de l’élève · Auto-école Breteuil</title>
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/evaluation-profile.css?v=20261119-centree">
+    <style>
+        *,*::before,*::after{box-sizing:border-box}
+        .evaluation-page{width:min(1000px,calc(100% - 32px));margin:28px auto 64px;line-height:1.55}
+        .evaluation-panel,.evaluation-hero{padding:24px;background:#fff;border:1px solid #e2e5ed;border-radius:12px;margin-bottom:20px}
+        .evaluation-hero h1{margin:0 0 10px;font-size:1.7rem}.evaluation-hero p{margin:8px 0;color:#526174}
+        #studentSearchForm,.evaluation-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+        #studentSearchForm input{flex:1;min-width:180px;padding:12px;font:inherit}
+        .evaluation-page button,#studentSearchResults a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 16px;border:1px solid #d7dce6;border-radius:8px;font:inherit;cursor:pointer;background:#fff;color:#172239}
+        #evaluationPdf{background:#f00078;color:white;border-color:#f00078}#studentSearchResults{display:grid;gap:12px;margin-top:14px}
+        .evaluation-actions{margin-top:20px}#feedback{color:#526174;margin:0;flex:1}[hidden]{display:none!important}
+        @media(max-width:700px){.evaluation-page{width:calc(100% - 24px);margin-top:16px}.evaluation-panel,.evaluation-hero{padding:18px}.evaluation-actions{align-items:stretch;flex-direction:column}.evaluation-actions button{width:100%}}
+    </style>
+    <link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+    <link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-49b8a12296fc.css">
+</head>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+    <main class="evaluation-page aa-main">
+        <header class="evaluation-hero"><h1>Évaluation de départ</h1><p id="studentLabel">Choisis un élève.</p><p>Retrouve les réponses de l’élève, leur estimation provisoire et l’évaluation enregistrée dans son dossier.</p></header>
+        <section class="evaluation-panel" id="studentPicker" hidden>
+            <h2>Choisir un élève</h2><form id="studentSearchForm"><label for="studentSearch">Nom ou e-mail</label><input id="studentSearch" type="search" minlength="2" required><button type="submit">Rechercher</button></form>
+            <p id="studentSearchStatus" role="status"></p><div id="studentSearchResults"></div>
+        </section>
+        <section class="evaluation-panel" id="evaluationRecord" hidden><div id="evaluationContent" aria-live="polite"></div><div class="evaluation-actions"><p id="feedback" role="status"></p><button id="prepareInitialPdf" type="button" hidden>Préparer le PDF des réponses déjà transmises</button><button id="evaluationPdf" type="button" hidden>Télécharger la fiche PDF</button><a id="prepareStudentContract" href="admin-contracts.html" hidden>Préparer l’aperçu du contrat</a></div></section>
+    </main>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/evaluation-display.js?v=1"></script>
+    <script src="assets/js/evaluation-rubric.js?v=20261005"></script>
+    <script src="assets/js/evaluation-paper-rubric.js?v=20261005-paper"></script>
+    <script src="assets/js/evaluation-provisional.js?v=20261023-initial"></script>
+        <script src="assets/js/evaluation-initial.js?v=20261023-initial"></script>
+    <script src="assets/js/evaluation-profile.js?v=20261119-evaluation-en-ligne"></script>
+    <script src="assets/js/admin-evaluation.js?v=20261113-etats"></script>
+    <script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
+</body>
+</html>

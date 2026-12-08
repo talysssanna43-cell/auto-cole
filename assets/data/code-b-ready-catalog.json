@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "publicationStatus": "local_only",
+  "ready": true,
+  "sourceCorpusSha256": "4602e337da846f63a04564ff1e95275d2372a2dfeac7357f1fd7f141c812802d",
+  "sourceManifestSha256": "c4bf019a93be15f4e9d6fea017ecb80567b45972c2dd97c6a067778ac057d1ff",
+  "sessions": [
+    {
+      "id": "series-1",
+      "title": "Série 1",
+      "sourceHash": "244dd70d856519ad1d60511f8aedc6e66075aa69fb1ad3d28bcb23861337c38a",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-2",
+      "title": "Série 2",
+      "sourceHash": "603e03e3215499b2e19ffc49e92aea4b344e36bc6688b1ddbb731f352bfb0b32",
+      "questionCount": 40,
+      "videoCount": 1,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-3",
+      "title": "Série 3",
+      "sourceHash": "52a80ebca645dd32ac2565ea4b236a40eaae313b4afb1de51f8488f8d2dcc6ef",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-4",
+      "title": "Série 4",
+      "sourceHash": "b2e4d31fcd0aa0a3aaa419409574d3037c8f8db0a2de630f56cf69a305debf64",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-5",
+      "title": "Série 5",
+      "sourceHash": "7b1015f534a52aa5bbe46bc8b36ed69d8abe98198a995e1b9d9916c9cbd0ad35",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-6",
+      "title": "Série 6",
+      "sourceHash": "c064e9874406af6fd4ebc968198886a41f041511fac66fb178d556cfae9189fb",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-7",
+      "title": "Série 7",
+      "sourceHash": "03bf7f96797d64e58014a191d2266b9caab1f4de8eeafd3b44571da6f7585906",
+      "questionCount": 40,
+      "videoCount": 3,
+      "animationCount": 1,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-8",
+      "title": "Série 8",
+      "sourceHash": "8b051a71c4e519d61dfb9e9f4fb84658f64a6d95bb6237cd3682edb2b91c8a13",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-9",
+      "title": "Série 9",
+      "sourceHash": "3a100a2437327306e4ad35f728a8d86b4fe3444c76c56519af448c6b2f1b41cb",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-10",
+      "title": "Série 10",
+      "sourceHash": "dd311355ffaabeb26c3966d6ff626f91d61b588eddb28b100e9a329c1a8b8634",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-11",
+      "title": "Série 11",
+      "sourceHash": "a992040750f2f419d20727f58a9da2c9d2bdfe7d90904ada7142bca0ae622fa2",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-12",
+      "title": "Série 12",
+      "sourceHash": "b538f45244a53e55466b5783796699d1682d4eae52d6dddfb203c875fec9edf5",
+      "questionCount": 40,
+      "videoCount": 2,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-13",
+      "title": "Série 13",
+      "sourceHash": "c57b2436ad1faadb89f9cb938a8ca001083ef6861b481c3abf148bde91e35b6d",
+      "questionCount": 40,
+      "videoCount": 0,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-14",
+      "title": "Série 14",
+      "sourceHash": "8232fee818b8dc8465ec1d43d74efac521a407e31dc7c6006af42f74dd7fa7b0",
+      "questionCount": 40,
+      "videoCount": 2,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-15",
+      "title": "Série 15",
+      "sourceHash": "0040847f941c068c3382829f0daa1dea4df30a3ac63855d5c3c8cea067fbf498",
+      "questionCount": 40,
+      "videoCount": 4,
+      "animationCount": 0,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-16",
+      "title": "Série 16",
+      "sourceHash": "b7252394c4516cb3832552ca3ab30e6557a80a7cfa534c9b0b5b3c627b2f0bae",
+      "questionCount": 40,
+      "videoCount": 4,
+      "animationCount": 1,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-17",
+      "title": "Série 17",
+      "sourceHash": "152c5a22fae587afb2f3fb998ab44ce956a06f092ffe695a30b2fe2796eaf154",
+      "questionCount": 40,
+      "videoCount": 4,
+      "animationCount": 2,
+      "narration": "source-online"
+    },
+    {
+      "id": "series-18",
+      "title": "Série 18",
+      "sourceHash": "caefcb5eb24e914d83e52b1d284a4d09b4c50102df775cef1c4448029027a86f",
+      "questionCount": 40,
+      "videoCount": 4,
+      "animationCount": 7,
+      "narration": "source-online"
+    }
+  ],
+  "themes": [],
+  "exams": [],
+  "excluded": {
+    "sessions": [],
+    "themes": [
+      {
+        "id": "course-circulation",
+        "title": "LA CIRCULATION ROUTIÈRE",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-conducteur",
+        "title": "LE CONDUCTEUR",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-route",
+        "title": "LA ROUTE",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-usagers",
+        "title": "LES AUTRES USAGERS",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-diverses",
+        "title": "LES NOTIONS DIVERSES",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-quitter",
+        "title": "PRENDRE ET QUITTER SON VÉHICULE",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-mecanique",
+        "title": "LA MÉCANIQUE ET LES ÉQUIPEMENTS",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-securite",
+        "title": "LA SÉCURITÉ DU PASSAGER ET DU VÉHICULE",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-environnement",
+        "title": "L'ENVIRONNEMENT",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      },
+      {
+        "id": "course-secours",
+        "title": "LES PREMIERS SECOURS",
+        "reason": "browser-speech-is-not-finalized-recorded-narration"
+      }
+    ],
+    "exams": [
+      {
+        "reason": "no-distinct-completed-mock-exam-source"
+      }
+    ]
+  },
+  "requirements": {
+    "narration": "source-online",
+    "networkRequired": true,
+    "recordedThemeNarrationRequired": true
+  },
+  "counts": {
+    "sessions": 18,
+    "questions": 720,
+    "videos": 24,
+    "animations": 11,
+    "themes": 0,
+    "exams": 0
+  },
+  "evidence": {
+    "checkedFiles": 1705,
+    "nativePlaybackChecks": [
+      "timerWaitsForPresentation",
+      "earlyValidationStopsMedia",
+      "nextQuestionRemainsStable",
+      "skippedQuestionMarkedWrong"
+    ],
+    "animationPlaybackChecks": [
+      "questionTimelineMatches",
+      "correctionTimelineMatches",
+      "questionFlashesAfterNarration",
+      "questionNeverUsesCorrectionPoses",
+      "narrationBindingsVerified",
+      "timerAfterNarration20Seconds",
+      "earlyValidationStopsMedia",
+      "skipStopsMediaAndMarksWrong",
+      "nextQuestionRemainsStable",
+      "navigationStopsMedia",
+      "imageLoadingVerified",
+      "examCorrectionDeferred"
+    ],
+    "playerFiles": [
+      {
+        "path": "assets/js/code-b-rousseau-local.js",
+        "sha256": "aa0c18b6a37982396e9d4a6c2852080a7d0516d7e5b0201c146f310331e54eb5"
+      },
+      {
+        "path": "assets/css/code-b-rousseau-local.css",
+        "sha256": "49d0b0e06d91b66cccba6ea21e93a71fcdd49741e775c77b42a80b64d6220e4f"
+      },
+      {
+        "path": "assets/js/code-b-rousseau-animation.js",
+        "sha256": "2360e84416771c51adf8d063220047e050dd2d1bba269a9f2ec0ab6a461c5076"
+      }
+    ]
+  }
+}

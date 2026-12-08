@@ -1,0 +1,27 @@
+.aac-page { padding-top: 0 !important; }
+.aac-page .accelerated-hero { background: #f5f5f7; color: #1a1a2e; overflow: hidden; }
+.aac-page .accelerated-hero h1 { font-size: clamp(35px, 3.7vw, 50px); }
+.aac-page .aac-hero-title-second { display: block; }
+.aac-pack-heading { max-width: 100%; font-size: clamp(1.65rem, 6.5vw, 2.5rem); line-height: 1.2; overflow-wrap: anywhere; }
+.aac-page .accelerated-hero-actions .formation-button { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 16px 28px; border: 1px solid transparent; border-radius: 999px; font-size: 16px; font-weight: 700; line-height: 1.4; text-align: center; text-decoration: none; }
+.aac-page .accelerated-hero-actions .formation-button-primary { background: #f00078; border-color: #f00078; box-shadow: 0 8px 24px rgba(28,28,36,0.14901960784313725); color: #fff; }
+.aac-page .accelerated-hero-actions .formation-button-primary:hover { background: #f00078; border-color: #f00078; }
+.aac-page .accelerated-hero-actions .formation-button-secondary { background: #fff; border: 2px solid #f5f5f7; color: #f00078; }
+.aac-page .accelerated-hero-actions .formation-button-secondary:hover { border-color: #f00078; color: #f00078; }
+.aac-page .accelerated-hero-actions a:focus-visible { outline: 3px solid #f00078; outline-offset: 4px; }
+.aac-page .aac-hero-photo { right: -25px; bottom: 0; width: 560px; height: auto; max-width: none; mix-blend-mode: multiply; }
+.aac-hero-paint { position: absolute; z-index: 3; top: 18px; left: -28px; display: flex; align-items: center; justify-content: center; width: 205px; aspect-ratio: 1; margin: 0; border-radius: 50%; background: #fff; color: #f00078; font-family: 'Breteuil Marker', cursive; font-size: 38px; line-height: 1.2; text-align: center; transform: rotate(-9deg); box-shadow: 0 6px 28px rgba(28,28,36,0.023529411764705882); }
+@media (max-width: 950px) and (min-width: 701px) {
+    .aac-page .aac-hero-photo { right: -22px; width: 480px; }
+    .aac-hero-paint { top: 26px; left: -16px; width: 175px; font-size: 32px; }
+    .aac-page .accelerated-hero-actions .formation-button { padding: 14px 18px; font-size: 14px; }
+}
+@media (max-width: 700px) {
+    .aac-page .accelerated-hero h1 { font-size: clamp(31px, 8vw, 43px); }
+    .aac-page .accelerated-hero-actions .formation-button { width: 100%; min-height: 50px; padding: 14px 18px; font-size: 14px; }
+    .aac-page .aac-hero-photo { right: 0; width: 100%; height: auto; max-width: none; }
+    .aac-hero-paint { top: 0; left: 0; width: 145px; font-size: 27px; }
+}
+@media (max-width: 360px) {
+    .aac-hero-paint { width: 130px; font-size: 24px; }
+}

@@ -2,11 +2,15 @@ const {
     getEnv,
     getSupabaseAdmin,
     hashPassword,
+    assertStudentEnrollmentAccess,
+    publicProfile,
     signSession,
     verifyPassword
 } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 const { consumeRateLimit } = require('./_lib/rate-limit');
+const { isRetiredInstructor } = require('./_lib/instructor-visibility');
+const { staffTableMissing } = require('./_lib/staff-access');
 
 function normalizeEmail(value) {
     return String(value || '').trim().toLowerCase();
@@ -15,10 +19,11 @@ function normalizeEmail(value) {
 async function findAccount(supabase, email) {
     const { data: user, error: userError } = await supabase
         .from('users')
-        .select('id, prenom, nom, email, telephone, password_hash, is_admin')
-        .ilike('email', email)
+        .select('id, prenom, nom, email, telephone, password_hash, is_admin, account_deleted_at')
+        .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
         .maybeSingle();
     if (userError) throw userError;
+    if (user?.account_deleted_at) return null;
     if (user?.is_admin === true) {
         return {
             id: user.id,
@@ -33,10 +38,21 @@ async function findAccount(supabase, email) {
         };
     }
 
+    const staffResult = await supabase.from('staff_accounts')
+        .select('id,prenom,nom,email,telephone,role,password_hash,is_active')
+        .ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle();
+    if (staffResult.error && !staffTableMissing(staffResult.error)) throw staffResult.error;
+    if (staffResult.data) {
+        const staff=staffResult.data;
+        return {id:staff.id,prenom:staff.prenom,nom:staff.nom,email:normalizeEmail(staff.email),
+            telephone:staff.telephone,role:staff.role,password_hash:staff.password_hash,
+            account_table:'staff_accounts',disabled:staff.is_active !== true || !['secretary','marketing'].includes(staff.role)};
+    }
+
     const { data: instructor, error: instructorError } = await supabase
         .from('instructors')
         .select('id, prenom, nom, email, telephone, password_hash, is_active')
-        .ilike('email', email)
+        .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
         .maybeSingle();
     if (instructorError) throw instructorError;
     if (instructor) {
@@ -50,11 +66,38 @@ async function findAccount(supabase, email) {
             instructor_name: instructor.prenom,
             password_hash: instructor.password_hash,
             account_table: 'instructors',
-            disabled: instructor.is_active === false
+            disabled: instructor.is_active === false || isRetiredInstructor(instructor.prenom)
         };
     }
 
-    if (!user) return null;
+    if (!user) {
+        const partnerResult=await supabase.from('partner_organizations')
+            .select('id,prenom,nom,email,telephone,password_hash,is_active')
+            .ilike('email',email.replace(/[\\%_]/g,'\\$&')).maybeSingle();
+        if(partnerResult.error&&!['42P01','PGRST205'].includes(partnerResult.error.code))throw partnerResult.error;
+        const partner=partnerResult.data;
+        if (partner) {
+            return { ...partner, email: normalizeEmail(partner.email), role: 'partner',
+                account_table: 'partner_organizations', disabled: partner.is_active !== true };
+        }
+        if (partnerResult.error) return null;
+        const { data: member, error: memberError } = await supabase.from('partner_organization_members')
+            .select('id,organization_id,prenom,nom,email,telephone,status,password_hash,partner_organizations!inner(is_active)')
+            .eq('email', email).in('status', ['pending', 'active']).maybeSingle();
+        if (memberError && !['42P01', 'PGRST205'].includes(memberError.code)) throw memberError;
+        if (!member) return null;
+        return {
+            id: member.organization_id,
+            partner_member_id: member.id,
+            prenom: member.prenom,
+            nom: member.nom,
+            email: member.email,
+            telephone: member.telephone,
+            role: 'partner',
+            password_hash: member.password_hash,
+            disabled: member.status !== 'active' || member.partner_organizations?.is_active !== true
+        };
+    }
 
     return {
         id: user.id,
@@ -72,8 +115,8 @@ async function findAccount(supabase, email) {
 async function getLatestInscriptionStatus(supabase, email) {
     const { data, error } = await supabase
         .from('inscription_notifications')
-        .select('status,payment_method')
-        .ilike('user_email', email)
+        .select('id,status,payment_method,stripe_payment_intent_id,pack,transmission_type,lesson_unit_minutes')
+        .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
         .neq('pack', 'Paiement cash')
         .order('created_at', { ascending: false })
         .limit(1)
@@ -86,7 +129,7 @@ async function getApprovedLegacyPassword(supabase, email) {
     const { data, error } = await supabase
         .from('inscription_notifications')
         .select('user_password,status,payment_method')
-        .ilike('user_email', email)
+        .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
         .not('user_password', 'is', null)
         .order('created_at', { ascending: false })
         .limit(5);
@@ -113,6 +156,8 @@ exports.handler = async (event) => {
     const failedLoginRateOptions = { scope: 'login', identifier: email, limit: 8, windowMs: 15 * 60 * 1000 };
 
     try {
+        const attemptRate = await consumeRateLimit(event, { scope: 'login-attempt', identifier: email, limit: 30, windowMs: 15 * 60 * 1000 });
+        if (!attemptRate.allowed) return response(429, { ok: false, error: 'TOO_MANY_ATTEMPTS' }, { 'Retry-After': String(attemptRate.retryAfter) });
         const supabase = getSupabaseAdmin();
         const adminEmail = normalizeEmail(getEnv('ADMIN_EMAIL'));
         const adminHash = getEnv('ADMIN_PASSWORD_HASH');
@@ -136,7 +181,9 @@ exports.handler = async (event) => {
         let passwordVerified = account && !account.disabled && verifyPassword(password, account.password_hash);
         let shouldMigratePassword = passwordVerified && account.account_table && !String(account.password_hash).startsWith('scrypt$');
 
-        if (!passwordVerified && account?.account_table === 'users' && !account.disabled) {
+        // A stored credential is authoritative, including malformed hashes:
+        // registration history must never resurrect a password after a reset.
+        if (!passwordVerified && account?.account_table === 'users' && !account.disabled && !account.password_hash) {
             const legacyPassword = await getApprovedLegacyPassword(supabase, email);
             if (legacyPassword && password === legacyPassword.trim()) {
                 passwordVerified = true;
@@ -146,7 +193,7 @@ exports.handler = async (event) => {
 
         if (!account || account.disabled || !passwordVerified) {
             if (!configuredAdmin || !verifyPassword(password, configuredAdmin.password_hash)) {
-                const rate = consumeRateLimit(event, failedLoginRateOptions);
+                const rate = await consumeRateLimit(event, failedLoginRateOptions);
                 if (!rate.allowed) {
                     return response(429, { ok: false, error: 'TOO_MANY_ATTEMPTS', retryAfter: rate.retryAfter }, { 'Retry-After': String(rate.retryAfter) });
                 }
@@ -157,35 +204,39 @@ exports.handler = async (event) => {
         }
 
         if (shouldMigratePassword) {
-            await supabase
+            let migration = supabase
                 .from(account.account_table)
                 .update({ password_hash: hashPassword(password) })
                 .eq('id', account.id);
+            migration = account.password_hash == null
+                ? migration.is('password_hash', null)
+                : migration.eq('password_hash', account.password_hash);
+            const migrated = await migration.select('id').maybeSingle();
+            if (migrated.error) throw migrated.error;
+            if (!migrated.data) return response(401, { ok: false, error: 'INVALID_CREDENTIALS' });
         }
 
         if (account.role === 'student') {
             const inscription = await getLatestInscriptionStatus(supabase, email);
-            const status = inscription?.status || null;
-            const adminCreated = ['admin', 'cash'].includes(String(inscription?.payment_method || '').toLowerCase());
-            if (status === 'pending' && !adminCreated) return response(403, { ok: false, error: 'INSCRIPTION_PENDING' });
-            if (status === 'rejected') return response(403, { ok: false, error: 'INSCRIPTION_REJECTED' });
+            try {
+                await assertStudentEnrollmentAccess(supabase, email, inscription);
+            } catch (accessError) {
+                if (['INSCRIPTION_PENDING', 'INSCRIPTION_REJECTED'].includes(accessError.message)) {
+                    return response(403, { ok: false, error: accessError.message });
+                }
+                throw accessError;
+            }
         }
 
         const token = signSession(account, body?.remember === true);
         return response(200, {
             ok: true,
             token,
-            user: {
-                id: account.id,
-                prenom: account.prenom || '',
-                nom: account.nom || '',
+            user: publicProfile({
+                profile: account,
                 email: account.email,
-                telephone: account.telephone || '',
-                role: account.role,
-                is_admin: account.role === 'admin',
-                is_moniteur: account.role === 'instructor',
-                instructor_name: account.instructor_name || null
-            }
+                app_role: account.role
+            })
         });
     } catch (error) {
         console.error('auth-login:', error.message);
@@ -196,3 +247,4 @@ exports.handler = async (event) => {
         });
     }
 };
+exports._test={findAccount};

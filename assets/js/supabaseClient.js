@@ -50,6 +50,10 @@ window.hashPassword = async function hashPassword(password) {
     return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
+// Share simultaneous checks, without caching an authorization decision.
+let pendingSessionVerification = null;
+let pendingSessionToken = '';
+
 window.authSession = {
     getToken() {
         return readStoredValue(AUTH_TOKEN_KEY);
@@ -90,27 +94,50 @@ window.authSession = {
     async verify() {
         const token = this.getToken();
         if (!token) return null;
-        const response = await fetch('/.netlify/functions/auth-session', {
-            headers: { Authorization: `Bearer ${token}` },
-            cache: 'no-store'
-        });
-        if (!response.ok) {
-            clearStoredAuth();
-            window.setSupabaseAccessToken('');
-            return null;
+        if (pendingSessionVerification && pendingSessionToken === token) return pendingSessionVerification;
+        pendingSessionToken = token;
+        const verification = (async () => {
+            const response = await fetch('/.netlify/functions/auth-session', {
+                headers: { Authorization: `Bearer ${token}` },
+                cache: 'no-store'
+            });
+            // A response for a previous account must never restore a logged-out session.
+            if (this.getToken() !== token) return null;
+            if (!response.ok) {
+                clearStoredAuth();
+                window.setSupabaseAccessToken('');
+                return null;
+            }
+            const result = await response.json();
+            if (this.getToken() !== token || !result.ok || !result.user) return null;
+            const storage = localStorage.getItem(AUTH_TOKEN_KEY) ? localStorage : sessionStorage;
+            storage.setItem(AUTH_USER_KEY, JSON.stringify(result.user));
+            return result.user;
+        })();
+        pendingSessionVerification = verification;
+        try {
+            return await verification;
+        } finally {
+            if (pendingSessionVerification === verification) {
+                pendingSessionVerification = null;
+                pendingSessionToken = '';
+            }
         }
-        const result = await response.json();
-        if (!result.ok || !result.user) return null;
-
-        const storage = localStorage.getItem(AUTH_TOKEN_KEY) ? localStorage : sessionStorage;
-        storage.setItem(AUTH_USER_KEY, JSON.stringify(result.user));
-        return result.user;
     },
 
     async requireRole(roles) {
         const allowed = Array.isArray(roles) ? roles : [roles];
         const user = await this.verify();
         return user && allowed.includes(user.role) ? user : null;
+    },
+
+    // Only page startup may reuse the guard's verification for this document.
+    // Subsequent authorization checks continue to call verify() above.
+    async requirePageRole(roles) {
+        if (window.pageAuthGuard?.requireInitialRole) {
+            return window.pageAuthGuard.requireInitialRole(roles);
+        }
+        return this.requireRole(roles);
     },
 
     logout() {

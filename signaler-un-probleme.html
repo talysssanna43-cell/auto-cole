@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="same-origin">
+    <title>Signaler un problème · Auto-École Breteuil</title>
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/css/issue-reports.css?v=20261112-bulle">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-f49d6bd78baa.css">
+</head>
+<body class="issue-page">
+    <header class="issue-top">
+        <a class="issue-brand" href="/" data-issue-back><img src="/assets/logo.png" width="38" height="38" alt=""><span>Auto-École <strong>Breteuil</strong></span></a>
+        <span data-issue-role></span>
+    </header>
+    <main class="issue-main">
+        <header class="issue-intro">
+            <div>
+                <a class="issue-return" href="/connexion.html" data-issue-back>← Retour à mon espace</a>
+                <h1>Signaler un problème</h1>
+                <p>Décris le problème et suis les réponses dans le même fil.</p>
+            </div>
+            <button type="button" class="issue-primary" data-issue-new hidden>+ Nouveau signalement</button>
+        </header>
+        <p class="issue-demo" data-issue-demo hidden>Aperçu local · données fictives</p>
+        <p class="issue-feedback" data-issue-page-feedback role="status">Vérification de ton accès…</p>
+        <div class="issue-workspace" hidden>
+            <section class="issue-card issue-inbox" aria-labelledby="issue-list-title">
+                <div class="issue-list-head">
+                    <h2 id="issue-list-title">Mes signalements</h2>
+                    <button type="button" class="issue-refresh" data-issue-refresh>Actualiser</button>
+                </div>
+                <label class="issue-filter" hidden>Statut
+                    <select data-issue-filter>
+                        <option value="all">Tous les statuts</option><option value="new">Nouveau</option>
+                        <option value="in_progress">En cours</option><option value="resolved">Résolu</option>
+                    </select>
+                </label>
+                <div class="issue-list" data-issue-list></div>
+                <button type="button" class="issue-refresh issue-more" data-issue-more hidden>Voir la suite</button>
+            </section>
+
+            <section class="issue-card issue-detail" data-issue-detail aria-label="Fil de signalement">
+                <p data-issue-placeholder>Sélectionne un signalement pour ouvrir le fil.</p>
+                <form class="issue-form" data-issue-create hidden>
+                    <h2 tabindex="-1">Nouveau signalement</h2>
+                    <div class="issue-form-row">
+                        <label>Catégorie<select name="category" required>
+                            <option value="">Choisir</option><option value="tool">Outil du site</option>
+                            <option value="planning">Planning</option><option value="dossier">Dossier</option>
+                            <option value="formation">Formation</option><option value="agency">Agence</option><option value="other">Autre</option>
+                        </select></label>
+                        <label>Objet<input name="subject" maxlength="120" required></label>
+                    </div>
+                    <label>Description<textarea name="message" rows="5" maxlength="4000" required></textarea></label>
+                    <div data-issue-file-slot></div>
+                    <p class="issue-feedback" role="status"></p>
+                    <div class="issue-actions"><button type="submit" class="issue-primary">Envoyer le signalement</button><button type="button" data-issue-cancel>Annuler</button></div>
+                </form>
+
+                <article class="issue-thread" data-issue-thread hidden>
+                    <header class="issue-thread-head">
+                        <p data-issue-meta></p>
+                        <div><h2 tabindex="-1" data-issue-subject></h2><span data-issue-status class="issue-status"></span></div>
+                        <p data-issue-assigned></p>
+                    </header>
+                    <form class="issue-manage" data-issue-manage hidden>
+                        <div class="issue-form-row">
+                            <label>Statut<select name="status"><option value="new">Nouveau</option><option value="in_progress">En cours</option><option value="resolved">Résolu</option></select></label>
+                            <label>Pris en charge par<select name="assignee"><option value="">Personne assignée</option></select></label>
+                        </div>
+                        <div class="issue-actions"><button type="submit">Enregistrer le suivi</button><p class="issue-feedback" role="status"></p></div>
+                    </form>
+                    <ol class="issue-messages" data-issue-messages aria-label="Messages du fil"></ol>
+                    <form class="issue-form issue-reply" data-issue-reply>
+                        <label>Réponse<textarea name="message" rows="3" maxlength="4000" required></textarea></label>
+                        <label class="issue-note-choice" hidden><input type="checkbox" name="internal"> Note interne réservée à l’équipe habilitée</label>
+                        <div data-issue-file-slot></div>
+                        <p class="issue-feedback" role="status"></p>
+                        <button type="submit" class="issue-primary">Envoyer la réponse</button>
+                    </form>
+                </article>
+            </section>
+        </div>
+    </main>
+    <template id="issue-file-input">
+        <fieldset class="issue-upload">
+            <legend>Pièce jointe <span>facultative</span></legend>
+            <div class="issue-upload-buttons">
+                <label class="issue-file-button">Choisir un fichier<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,.txt" data-issue-pick></label>
+                <label class="issue-file-button">Prendre une photo<input type="file" accept="image/*" capture="environment" data-issue-pick></label>
+                <button type="button" data-issue-clear hidden>Retirer</button>
+            </div>
+            <p data-issue-file-name aria-live="polite">Images, PDF ou texte · 3 Mo maximum</p>
+        </fieldset>
+    </template>
+    <!-- issue-preview-auth -->
+    <script defer src="/assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script defer src="/assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script defer src="/assets/js/issue-reports.js?v=20261112-bulle"></script>
+</body>
+</html>

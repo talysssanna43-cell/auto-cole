@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Analytics - Auto-Ecole Breteuil</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <title>Statistiques - Auto-École Breteuil</title>
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
         *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
@@ -25,6 +26,8 @@
             --apple-radius-lg: 16px;
             --apple-shadow: 0 2px 12px rgba(0,0,0,0.08);
             --apple-shadow-lg: 0 4px 24px rgba(0,0,0,0.06);
+            --transmission-auto: #0071e3;
+            --transmission-manual: #ff9500;
         }
 
         body {
@@ -98,22 +101,15 @@
             display: flex;
             align-items: flex-end;
             justify-content: space-between;
-            margin-bottom: 28px;
+            margin-bottom: 18px;
             flex-wrap: wrap;
             gap: 16px;
         }
 
         .page-header-left h1 {
-            font-size: 2rem;
-            font-weight: 700;
-            letter-spacing: -0.025em;
-            margin-bottom: 4px;
-        }
-
-        .page-header-left p {
-            font-size: 1.05rem;
-            color: var(--apple-secondary);
-            font-weight: 400;
+            font-size: clamp(1.9rem, 4vw, 2.6rem);
+            font-weight: 750;
+            letter-spacing: -0.045em;
         }
 
         .year-nav {
@@ -121,6 +117,7 @@
             align-items: center;
             gap: 2px;
         }
+        .year-nav[hidden] { display: none; }
 
         .year-nav button {
             width: 34px;
@@ -150,90 +147,185 @@
             text-align: center;
         }
 
-        /* KPI Cards */
-        .kpi-grid {
+        .analytics-figures:not([hidden]) {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
-            margin-bottom: 24px;
-        }
-
-        .kpi {
-            background: var(--apple-card);
-            border-radius: var(--apple-radius-lg);
-            padding: 24px;
-            box-shadow: var(--apple-shadow-lg);
-            border: 1px solid var(--apple-border);
-            position: relative;
-            overflow: hidden;
-        }
-
-        .kpi::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-        }
-
-        .kpi:nth-child(1)::after { background: var(--apple-blue); }
-        .kpi:nth-child(2)::after { background: var(--apple-green); }
-        .kpi:nth-child(3)::after { background: var(--apple-orange); }
-
-        .kpi-icon {
-            width: 36px;
-            height: 36px;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.9rem;
-            margin-bottom: 16px;
-        }
-
-        .kpi:nth-child(1) .kpi-icon { background: rgba(0,113,227,0.08); color: var(--apple-blue); }
-        .kpi:nth-child(2) .kpi-icon { background: rgba(52,199,89,0.08); color: var(--apple-green); }
-        .kpi:nth-child(3) .kpi-icon { background: rgba(255,149,0,0.08); color: var(--apple-orange); }
-
-        .kpi .label {
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            color: var(--apple-secondary);
-            font-weight: 600;
-            margin-bottom: 6px;
-        }
-
-        .kpi .value {
-            font-size: 2.4rem;
-            font-weight: 700;
-            letter-spacing: -0.03em;
-            color: var(--apple-text);
-            line-height: 1;
-        }
-
-        /* Chart Cards */
-        .charts {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 16px;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 14px;
         }
 
         .chart-card {
+            min-width: 0;
             background: var(--apple-card);
             border-radius: var(--apple-radius-lg);
-            padding: 20px;
+            padding: clamp(16px, 2vw, 24px);
             box-shadow: var(--apple-shadow-lg);
             border: 1px solid var(--apple-border);
         }
 
-        .chart-card h3 {
-            font-size: 0.85rem;
+        .chart-card h2 {
+            font-size: 1rem;
             font-weight: 600;
-            color: var(--apple-secondary);
-            margin-bottom: 12px;
+            letter-spacing: -0.015em;
         }
+        .metric-card .source-heading { min-height: 48px; }
+        .metric-card .metric-period { margin: 2px 0 0; color: #626269; font-size: .86rem; }
+        .metric-card .metric-value {
+            margin: 4px 0 12px;
+            font-size: clamp(1.9rem, 3.3vw, 3rem);
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.045em;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+        .metric-plot { position: relative; height: 150px; }
+        .metric-plot:has(canvas[hidden]) { height: 0; }
+        .chart-hatching-legend { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: #57575d; font-size: .78rem; }
+        .chart-hatching-legend[hidden] { display: none; }
+        .chart-hatching-legend::before { content: ''; flex: 0 0 14px; height: 12px; border-radius: 2px; background: repeating-linear-gradient(135deg, #be122d80 0 1px, #be122d0a 1px 4px); }
+        .chart-status { grid-column: 1 / -1; }
+        .chart-status:not(:has(.feedback:not(:empty), .chart-retry:not([hidden]))) { display: none; }
+        .chart-status .feedback { margin-top: 0; }
+        .signup-detail-card, .signup-sources-card, .prospect-card { grid-column: 1 / -1; }
+        @media (min-width: 1080px) {
+            .analytics-figures:not([hidden]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+            .metric-card { grid-row: 1; }
+        }
+
+        .source-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; }
+        .source-heading h2 { min-width: 0; }
+        .source-note { color: #626269; font-size: 0.85rem; line-height: 1.5; }
+        .source-total { margin: 8px 0 10px; color: #626269; font-size: 0.9rem; font-weight: 500; }
+        .source-summary { display:flex;justify-content:center;flex-wrap:wrap;gap:4px 12px;list-style:none;margin:6px 0 0;padding:0; }
+        .source-summary button { border:0;background:none;padding:6px 0;font:inherit;font-size:.75rem;color:#626269;cursor:pointer; }
+        .source-summary button:focus-visible { outline:2px solid #0d9488;outline-offset:3px;border-radius:3px; }
+        .source-summary button[aria-pressed="false"] { opacity:.45;text-decoration:line-through; }
+        .source-summary .source-swatch { display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:middle; }
+        .source-summary strong { position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%); }
+        .source-filters[open] ~ .source-summary strong { position: static; width: auto; height: auto; clip-path: none; margin-left: 5px; font-size: .75rem; }
+        .source-plot { height: clamp(170px, 23vw, 240px); position: relative; }
+        .source-plot:has(canvas[hidden]) { height: 0; }
+        .source-other-tooltip { position:absolute;right:8px;bottom:8px;z-index:5;width:max-content;max-width:calc(100% - 16px);max-height:240px;overflow:auto;box-sizing:border-box;padding:14px 34px 14px 16px;border:1px solid #0d9488;border-radius:12px;background:#fff;color:#18233f;box-shadow:0 8px 24px #0002;font-size:.85rem;white-space:normal;overflow-wrap:anywhere; }
+        .source-other-tooltip[hidden] { display:none; }
+        .source-other-tooltip strong { display:block;color:#0d9488;margin-bottom:8px; }
+        .source-other-tooltip button { position:absolute;top:5px;right:8px;border:0;background:none;font-size:24px;color:#18233f;cursor:pointer; }
+        .source-other-tooltip ul { margin:0;padding-left:18px;max-width:320px; }
+        .source-other-tooltip li + li { margin-top:6px; }
+        .source-note { margin-top: 10px; }
+        .analytics-details-button { flex: none; border: 0; border-radius: 999px; background: #f2f2f5; color: #29292e; padding: 8px 12px; font: inherit; font-size: .82rem; font-weight: 650; cursor: pointer; }
+        .analytics-details-button:hover:not(:disabled), .analytics-details-button[aria-expanded="true"], .analytics-details-button[aria-pressed="true"] { background: #f5f5f7; color: #f00078; }
+        .analytics-details-button:disabled { opacity: 0.5; cursor: wait; }
+        .analytics-disclosure { margin-top: 12px; }
+        .analytics-disclosure summary { width: fit-content; color: #57575d; font-size: .86rem; font-weight: 600; cursor: pointer; }
+        .analytics-disclosure[open] summary { margin-bottom: 10px; }
+        .pack-details { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--apple-border); }
+        .pack-details[hidden] { display: none; }
+        .signup-detail-card, #signupSourcesTitle, #prospectConversionsTitle { scroll-margin-top: 80px; }
+        .signup-detail-card > .source-heading { margin-bottom: 18px; }
+        .signup-detail-card h3 { margin-bottom: 10px; font-size: 1rem; }
+        .signup-detail-card .feedback:empty { display: none; }
+        .chart-card canvas[hidden] { display: none !important; }
+        .pack-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
+        .pack-controls label { display: grid; gap: 5px; font-size: 0.8rem; font-weight: 600; }
+        .pack-controls select { max-width: 100%; padding: 8px 10px; border: 1px solid var(--apple-border); border-radius: 10px; background: var(--apple-card); color: var(--apple-text); font: inherit; }
+        .signup-geography-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 420px); }
+        .signup-geography-controls label, .signup-geography-controls select { min-width: 0; }
+        .signup-geography-controls select { width: 100%; }
+        .signup-geography { margin-bottom: 20px; padding-bottom: 18px; border-bottom: 1px solid var(--apple-border); }
+        .signup-geography-total { margin: 12px 0 10px; font-weight: 600; }
+        .signup-geography-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+        .signup-geography-charts[hidden] { display: none; }
+        .signup-ring-card { min-width: 0; padding: 12px; border: 1px solid var(--apple-border); border-radius: 14px; }
+        .signup-ring-card h5 { margin: 0 0 8px; font-size: .95rem; }
+        .signup-ring-content { display: grid; grid-template-columns: minmax(76px, 104px) minmax(0, 1fr); gap: 12px; align-items: center; }
+        .signup-ring-graphic { position: relative; min-width: 0; }
+        .signup-ring-graphic svg { display: block; width: 100%; height: auto; }
+        .signup-ring-graphic circle { fill: none; stroke-width: 14; }
+        .signup-ring-center { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; font-size: .74rem; line-height: 1.2; text-align: center; pointer-events: none; }
+        .signup-ring-center strong { font-size: 1.08rem; }
+        .signup-ring-legend { min-width: 0; font-size: .82rem; }
+        .signup-ring-legend ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+        .signup-ring-legend li { display: grid; grid-template-columns: 9px minmax(0, 1fr); gap: 6px; align-items: baseline; overflow-wrap: anywhere; }
+        .signup-ring-legend i { width: 9px; height: 9px; border-radius: 50%; }
+        .signup-ring-legend li strong { white-space: nowrap; }
+        .signup-ring-legend details { margin-top: 6px; }
+        .signup-ring-legend summary { cursor: pointer; color: var(--apple-text); margin-bottom: 6px; }
+        @media (max-width: 420px) {
+            .signup-geography-controls select { padding-inline: 7px; }
+            .signup-ring-content { grid-template-columns: minmax(76px, 86px) minmax(0, 1fr); gap: 8px; }
+        }
+        .pack-month-total { margin: 16px 0; }
+        .pack-month-total span { display: block; color: #626269; font-size: 0.85rem; }
+        .pack-month-total strong { display: block; margin-top: 2px; font-size: 1.85rem; letter-spacing: -.035em; line-height: 1.2; }
+        .pack-month-total .pack-month-metrics { display: flex; flex-wrap: wrap; gap: 4px 24px; margin-bottom: 5px; color: inherit; }
+        .pack-sales-evolution { display:flex; align-items:center; flex-wrap:wrap; gap:10px 16px; margin:12px 0 18px; font-size:15px; line-height:1.5; }
+        .pack-sales-change { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:10px; font-size:18px; white-space:nowrap; }
+        .pack-sales-change>span:first-child { font-size:26px; line-height:1; }
+        .pack-sales-change.up { color:#087b3d; background:#e8f7ee; }
+        .pack-sales-change.down { color:#bd2334; background:#fff0f1; }
+        .pack-sales-change.stable { color:#505563; background:#eef0f4; }
+        .pack-sales-comparison-note { flex:1 1 260px; color:#505563; }
+        .pack-legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; font-size: 0.85rem; }
+        .pack-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .pack-legend i { width: 10px; height: 10px; border-radius: 50%; }
+        .pack-legend .auto, .pack-share-legend .auto { background: var(--transmission-auto); }
+        .pack-legend .manual, .pack-share-legend .manual { background: var(--transmission-manual); }
+        .pack-course-share { margin: 14px 0; padding: 16px; border: 1px solid #e5e5e5; border-radius: 14px; }
+        .pack-share-content { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-top: 10px; }
+        .pack-share-content[hidden] { display: none; }
+        .pack-share-ring { display: block; flex: 0 0 120px; width: 120px; height: 120px; }
+        .pack-share-ring circle { fill: none; stroke-width: 14; }
+        .pack-share-ring .auto { stroke: var(--transmission-auto); }
+        .pack-share-ring .manual { stroke: var(--transmission-manual); }
+        .pack-share-ring .converted { stroke: rgb(34, 197, 94); }
+        .pack-share-legend { display: grid; gap: 10px; margin: 0; padding: 0; font-size: .85rem; list-style: none; }
+        .pack-share-legend li, .pack-share-legend span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+        .pack-share-legend i { width: 10px; height: 10px; border-radius: 50%; }
+        .pack-share-legend .converted { background: rgb(34, 197, 94); }
+        .pack-share-ring .not-enrolled { stroke: #e7e7ec; }
+        .pack-share-legend .not-enrolled { background: #e7e7ec; }
+        .prospect-card .pack-share-ring { flex: 0 0 84px; width: 84px; height: 84px; }
+        .prospect-card .pack-share-ring .converted { stroke-linecap: round; }
+        .prospect-card .pack-share-ring .converted[stroke-dasharray="0 100"] { visibility: hidden; }
+        .prospect-card .source-total strong { display: block; color: var(--apple-text); font-size: 1.85rem; letter-spacing: -.04em; }
+        .prospect-channels { display: grid; gap: 0; margin: 14px 0 0; }
+        .prospect-channels[hidden] { display: none; }
+        .prospect-channels div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-top: 1px solid var(--apple-border); font-size: .85rem; }
+        .prospect-channels dt { font-weight: 600; }
+        .prospect-channels dd { margin: 0; color: #626269; }
+        .prospect-unconverted { margin-top: 14px; border-top: 1px solid var(--apple-border); padding-top: 12px; }
+        .prospect-unconverted[hidden] { display: none; }
+        .prospect-unconverted h3 { margin: 0 0 6px; font-size: .95rem; }
+        .prospect-unconverted p { margin: 0 0 6px; }
+        .prospect-contacts { list-style: none; padding: 0; margin: 0; }
+        .prospect-contacts li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 14px; border-bottom: 1px solid var(--apple-border); padding: 8px 0; font-size: .85rem; }
+        .prospect-contacts li > * { overflow-wrap: anywhere; }
+        .prospect-contacts small { display: block; color: #626269; font-size: .75rem; }
+        .prospect-contact-sources { margin-top: 3px; }
+        @media (max-width: 640px) {
+            .prospect-contacts li { grid-template-columns: minmax(0, 1fr); }
+        }
+        .analytics-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .analytics-view-switch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: fit-content; max-width: 100%; gap: 4px; padding: 4px; background: #eaeaee; border-radius: 12px; }
+        .analytics-view-switch button { border: 0; border-radius: 9px; padding: 8px 16px; background: transparent; color: #57575d; font: inherit; font-size: .86rem; font-weight: 650; cursor: pointer; }
+        .analytics-view-switch button[aria-pressed="true"] { background: #fff; color: var(--apple-text); box-shadow: 0 1px 4px #0001; }
+        #profitabilitySection[hidden] { display: none; }
+        .pack-chart { width: 100%; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
+        .pack-column-chart { display: block; max-width: none; height: auto; font-family: inherit; }
+        .pack-column-chart .pack-bar.auto { fill: var(--transmission-auto); }
+        .pack-column-chart .pack-bar.manual { fill: var(--transmission-manual); }
+        .pack-column-grid { stroke: #e2e8f0; stroke-width: 1; }
+        .pack-column-axis { stroke: #94a3b8; stroke-width: 1; }
+        .pack-axis-label { fill: #64748b; font-size: 12px; }
+        .pack-x-label { fill: var(--apple-text); font-weight: 600; }
+        .pack-family-label { fill: var(--apple-text); font-size: 16px; font-weight: 700; }
+        .pack-family-background { fill: #f8fafc; }
+        .pack-scroll-note { margin-top: 8px; }
+        .pack-chart-title { margin: 10px 0 14px; font-size: 0.95rem; font-weight: 600; }
+        .pack-legacy { margin-top: 14px; font-size: 0.85rem; }
+        .pack-legacy[hidden] { display: none; }
+        .pack-legacy summary { cursor: pointer; font-weight: 600; }
+        .pack-legacy ul { padding: 12px 0 0 20px; line-height: 1.7; }
 
         /* ?"??"? Dashboard ?"??"? */
         .dashboard {
@@ -255,10 +347,19 @@
         .feedback.error { color: var(--apple-red); }
         .feedback.success { color: var(--apple-green); }
 
+        .chart-retry {
+            margin: 8px 0 12px;
+            padding: 8px 12px;
+            border: 1px solid var(--apple-border);
+            background: var(--apple-bg);
+            color: var(--apple-text);
+            font: inherit;
+            cursor: pointer;
+        }
+
         .profitability-section {
-            margin-top: 24px;
             display: grid;
-            gap: 22px;
+            gap: 14px;
         }
 
         .profitability-header {
@@ -267,7 +368,7 @@
             align-items: flex-start;
             gap: 16px;
             flex-wrap: wrap;
-            margin-bottom: 18px;
+            align-items: center;
         }
 
         .profitability-header h2 {
@@ -275,11 +376,6 @@
             font-weight: 700;
             letter-spacing: -0.01em;
             margin-bottom: 4px;
-        }
-
-        .profitability-header p {
-            color: var(--apple-secondary);
-            font-size: 0.92rem;
         }
 
         .profitability-rate {
@@ -292,7 +388,7 @@
         }
 
         .profitability-rate input {
-            width: 86px;
+            max-width: 100%;
             height: 36px;
             border: 1px solid var(--apple-border);
             border-radius: 9px;
@@ -306,6 +402,7 @@
             display: flex;
             gap: 10px;
             flex-wrap: wrap;
+            margin-top: 12px;
         }
 
         .profitability-legend span {
@@ -337,10 +434,6 @@
             box-shadow: var(--apple-shadow-lg);
         }
 
-        .profitability-panel.vehicle-panel {
-            border-color: rgba(0,113,227,0.22);
-        }
-
         .profitability-panel-header {
             display: flex;
             justify-content: space-between;
@@ -350,11 +443,12 @@
         }
 
         .profitability-subtitle {
-            font-size: 1.08rem;
-            font-weight: 900;
+            font-size: 1rem;
+            font-weight: 600;
             color: var(--apple-text);
-            margin: 0 0 4px;
+            cursor: pointer;
         }
+        .profitability-panel[open] > .profitability-subtitle { margin-bottom: 12px; }
 
         .profitability-panel-copy {
             color: var(--apple-secondary);
@@ -380,37 +474,73 @@
         }
 
         .profitability-total-card {
-            border: 1px solid var(--apple-border);
             border-radius: 14px;
             padding: 14px;
-            background: #fbfbfd;
+            background: #f5f5f7;
         }
 
         .profitability-total-card.total {
-            border-color: rgba(0,113,227,0.28);
-            background: rgba(0,113,227,0.06);
+            background: #f5f5f7;
         }
 
         .profitability-total-card span {
             display: block;
-            color: var(--apple-secondary);
-            font-size: 0.78rem;
-            font-weight: 800;
-            text-transform: uppercase;
+            color: #57575d;
+            font-size: 0.85rem;
+            font-weight: 600;
             margin-bottom: 5px;
         }
 
         .profitability-total-card strong {
             display: block;
-            font-size: 1.45rem;
-            font-weight: 900;
+            font-size: clamp(1.25rem, 2.5vw, 1.85rem);
+            font-weight: 750;
+            font-variant-numeric: tabular-nums;
         }
 
         .profitability-total-card strong.green,
+        .profitability-roi strong.green,
         .profitability-values strong.green { color: #15803d; }
 
         .profitability-total-card strong.red,
-        .profitability-values strong.red { color: var(--apple-red); }
+        .profitability-roi strong.red,
+        .profitability-values strong.red { color: #b42318; }
+
+        .profitability-total-card strong.gray,
+        .profitability-roi strong.gray,
+        .profitability-values strong.gray { color: var(--apple-secondary); }
+
+        .profitability-total-card strong.orange,
+        .profitability-roi strong.orange { color: #9a5500; }
+
+        .profitability-roi {
+            display: grid;
+            gap: 8px;
+        }
+
+        .profitability-roi-heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px 16px;
+        }
+
+        .profitability-roi-heading h3 { margin: 0; font-size: 1rem; }
+        .profitability-roi-heading strong { font-size: clamp(1.6rem, 3vw, 2.35rem); font-variant-numeric: tabular-nums; }
+        .profitability-roi-status { margin: 0; font-size: 0.84rem; color: var(--apple-secondary); }
+        .profitability-roi-status:empty { display: none; }
+
+        .profitability-breakdown {
+            display: grid;
+            gap: 6px;
+            margin: 10px 0 0;
+            font-size: 0.84rem;
+        }
+
+        .profitability-breakdown[hidden], .profitability-roi-details[hidden], #profitabilityFixedDetails[hidden] { display: none; }
+        .profitability-breakdown > div { display: flex; justify-content: space-between; gap: 8px 16px; }
+        .profitability-breakdown dd { margin: 0; white-space: nowrap; text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
 
         .profitability-card {
             border: 1px solid var(--apple-border);
@@ -476,8 +606,8 @@
             white-space: nowrap;
         }
 
-        .profitability-status.red { background: rgba(255,59,48,0.1); color: var(--apple-red); }
-        .profitability-status.orange { background: rgba(255,149,0,0.12); color: #b86200; }
+        .profitability-status.red { background: rgba(255,59,48,0.1); color: #b42318; }
+        .profitability-status.orange { background: rgba(255,149,0,0.12); color: #8a4b05; }
         .profitability-status.green { background: rgba(52,199,89,0.12); color: #15803d; }
         .profitability-status.gray { background: rgba(142,142,147,0.12); color: var(--apple-secondary); }
 
@@ -503,38 +633,43 @@
 
         .profitability-gauge-row {
             display: grid;
-            grid-template-columns: 220px 1fr;
+            grid-template-columns: minmax(0, 220px) minmax(0, 1fr);
             gap: 18px;
             align-items: center;
             margin: 10px 0 14px;
         }
 
+        .profitability-gauge-row.incomplete { grid-template-columns: minmax(0, 1fr); }
+
         .profitability-gauge {
+            --gauge-baseline: 24px;
             position: relative;
             width: 214px;
-            height: 122px;
+            max-width: 100%;
+            aspect-ratio: 214 / 133;
             overflow: hidden;
         }
 
         .profitability-gauge-arc {
             position: absolute;
             left: 0;
-            bottom: -80px;
-            width: 214px;
-            height: 214px;
+            bottom: var(--gauge-baseline);
+            width: 100%;
+            aspect-ratio: 1;
+            transform: translateY(50%);
             border-radius: 50%;
+            clip-path: inset(0 0 50% 0);
             background:
-                radial-gradient(circle at center, #fbfbfd 0 50px, transparent 51px),
-                conic-gradient(from 270deg, #ff3b30 0deg 60deg, #ff9500 60deg 120deg, #34c759 120deg 180deg, #e5e5ea 180deg 360deg);
-            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08);
+                radial-gradient(circle closest-side at center, #fbfbfd 0 68%, transparent 69%),
+                conic-gradient(from 270deg, #ff3b30 0deg 89deg, #ff9500 89deg 91deg, #34c759 91deg 180deg, transparent 180deg);
         }
 
         .profitability-needle {
             position: absolute;
             left: 50%;
-            bottom: 18px;
+            bottom: var(--gauge-baseline);
             width: 5px;
-            height: 88px;
+            height: 67%;
             border-radius: 999px;
             background: #2c2c2e;
             transform-origin: 50% 100%;
@@ -549,12 +684,12 @@
         .profitability-hub {
             position: absolute;
             left: 50%;
-            bottom: 7px;
-            width: 34px;
-            height: 34px;
+            bottom: calc(var(--gauge-baseline) - 10px);
+            width: 20px;
+            height: 20px;
             border-radius: 50%;
             background: #f5f5f7;
-            border: 9px solid #4b5563;
+            border: 5px solid #4b5563;
             transform: translateX(-50%);
             box-shadow: 0 4px 14px rgba(0,0,0,0.18);
         }
@@ -570,6 +705,16 @@
             font-size: 0.66rem;
             font-weight: 800;
             pointer-events: none;
+        }
+
+        .profitability-gauge-zero {
+            position: absolute;
+            left: 50%;
+            bottom: 0;
+            transform: translateX(-50%);
+            color: var(--apple-secondary);
+            font-size: 0.66rem;
+            font-weight: 800;
         }
 
         .profitability-result span {
@@ -588,8 +733,8 @@
             font-weight: 900;
         }
 
-        .profitability-result strong.red { color: var(--apple-red); }
-        .profitability-result strong.orange { color: #b86200; }
+        .profitability-result strong.red { color: #b42318; }
+        .profitability-result strong.orange { color: #8a4b05; }
         .profitability-result strong.green { color: #15803d; }
         .profitability-result strong.gray { color: var(--apple-secondary); }
 
@@ -617,8 +762,12 @@
         }
 
         .profitability-note {
-            display: none;
+            margin-top: 12px;
+            font-size: .85rem;
+            line-height: 1.5;
+            color: #626269;
         }
+        .profitability-note:empty { display: none; }
 
         .profitability-modal-backdrop {
             position: fixed;
@@ -714,23 +863,29 @@
 
         /* ?"??"? Responsive ?"??"? */
         @media (max-width: 960px) {
-            .kpi-grid { grid-template-columns: 1fr; }
-            .charts { grid-template-columns: 1fr; }
             .admin-main { padding: 68px 16px 32px; }
-            .page-header-left h1 { font-size: 1.5rem; }
             .profitability-gauge-row { grid-template-columns: 1fr; justify-items: center; text-align: center; }
             .profitability-form-grid { grid-template-columns: 1fr; }
             .profitability-total,
             .profitability-values { grid-template-columns: 1fr 1fr; }
+            .profitability-total-card.total { grid-column: 1 / -1; }
             .profitability-panel-header { display: grid; }
         }
 
         @media (max-width: 600px) {
             .topbar { padding: 0 16px; }
+            .profitability-card-top { grid-template-columns: 1fr; }
+            .profitability-actions { justify-content: flex-start; }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-74965fa1b907.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <!-- Top Bar -->
     <nav class="topbar">
         <div class="topbar-inner">
@@ -746,6 +901,7 @@
                 <a href="admin-analytics.html" class="active">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -761,123 +917,283 @@
     </nav>
 
     <!-- Main -->
-    <main class="admin-main">
+    <main class="admin-main aa-main">
         <div class="page-header">
             <div class="page-header-left">
-                <h1>Analytics</h1>
-                <p>Indicateurs essentiels et evolution</p>
+                <h1>Statistiques</h1>
             </div>
-            <div class="year-nav">
-                <button type="button" id="prevRangeBtn"><i class="fas fa-chevron-left"></i></button>
-                <span class="range-label" id="rangeLabel">2026</span>
-                <button type="button" id="nextRangeBtn"><i class="fas fa-chevron-right"></i></button>
+            <div class="year-nav" role="group" aria-label="Année des détails statistiques">
+                <button type="button" id="prevRangeBtn" aria-label="Année précédente"><i class="fas fa-chevron-left" aria-hidden="true"></i></button>
+                <span class="range-label" id="rangeLabel" aria-live="polite"></span>
+                <button type="button" id="nextRangeBtn" aria-label="Année suivante"><i class="fas fa-chevron-right" aria-hidden="true"></i></button>
             </div>
         </div>
 
         <section class="dashboard" id="dashboardSection">
-            <!-- KPI 1: Inscriptions + son graphique -->
-            <div class="kpi">
-                <div class="kpi-icon"><i class="fas fa-user-plus"></i></div>
-                <div class="label">Inscriptions cette annee</div>
-                <div class="value" id="kpiSignups">0</div>
+            <div class="analytics-toolbar">
+                <div class="analytics-view-switch" role="group" aria-label="Vue des statistiques">
+                    <button type="button" aria-pressed="true" aria-controls="analyticsFigures">Chiffres</button>
+                    <button type="button" aria-pressed="false" aria-controls="profitabilitySection">Rentabilité</button>
+                </div>
+                <button type="button" class="analytics-details-button" id="showAnalyticsBreakdowns" aria-label="Afficher les répartitions par formule, paiement et boîte" aria-pressed="false" aria-controls="chartSignupsTotal chartRevenueTotal chartHoursTotal">Répartitions</button>
             </div>
-            <div class="chart-card">
-                <h3>Inscriptions / mois</h3>
-                <canvas id="chartSignupsTotal" height="210"></canvas>
-                <canvas id="chartSignupsManual" style="display:none;"></canvas>
-                <canvas id="chartSignupsAuto" style="display:none;"></canvas>
-                <canvas id="chartSignupsAm" style="display:none;"></canvas>
+            <div class="analytics-figures" id="analyticsFigures">
+            <section class="chart-card metric-card" aria-labelledby="signupMetricTitle">
+                <div class="source-heading">
+                    <h2 id="signupMetricTitle">Inscriptions</h2>
+                    <button type="button" class="analytics-details-button" id="showSignupPackDetails" aria-label="Détails des inscriptions" aria-expanded="false" aria-controls="signupPackDetails" disabled>Détails</button>
+                </div>
+                <p class="metric-period" data-current-metric-month>Mois en cours</p>
+                <p class="metric-value" id="kpiSignups">—</p>
+                <div class="metric-plot"><canvas id="chartSignupsTotal" role="img" aria-label="Inscriptions par jour du mois en cours" aria-describedby="signupOffersLegend" hidden></canvas></div>
+                <p id="signupOffersLegend" class="chart-hatching-legend" hidden>Offres saisonnières prévues au calendrier</p>
+            </section>
+            <div class="chart-status">
+                <p class="feedback" id="chartFeedback" role="status" aria-live="polite"></p>
+                <button type="button" class="chart-retry" id="retryAnalyticsCharts" hidden>Réessayer les graphiques</button>
             </div>
-
-            <!-- KPI 2: Chiffre d'affaires + son graphique -->
-            <div class="kpi">
-                <div class="kpi-icon"><i class="fas fa-euro-sign"></i></div>
-                <div class="label">Chiffre d'affaires</div>
-                <div class="value" id="kpiRevenue">0&euro;</div>
-            </div>
-            <div class="chart-card">
-                <h3>Chiffre d'affaires / mois</h3>
-                <canvas id="chartRevenueTotal" height="210"></canvas>
-                <canvas id="chartRevenueOnline" style="display:none;"></canvas>
-                <canvas id="chartRevenueAdmin" style="display:none;"></canvas>
-            </div>
-
-            <!-- KPI 3: Heures realisees + son graphique -->
-            <div class="kpi">
-                <div class="kpi-icon"><i class="fas fa-clock"></i></div>
-                <div class="label">Heures realisees</div>
-                <div class="value" id="kpiHours">0h</div>
-            </div>
-            <div class="chart-card">
-                <h3>Heures realisees / mois</h3>
-                <canvas id="chartHoursTotal" height="210"></canvas>
-                <canvas id="chartHoursManual" style="display:none;"></canvas>
-                <canvas id="chartHoursAuto" style="display:none;"></canvas>
-                <canvas id="chartHoursAm" style="display:none;"></canvas>
-            </div>
-
-            <section class="profitability-section" id="profitabilitySection">
-                <div class="profitability-header">
-                    <div>
-                        <h2>Rentabilit&eacute;</h2>
-                        <p>Moniteurs et v&eacute;hicules sont calcul&eacute;s s&eacute;par&eacute;ment, puis additionn&eacute;s dans la renta totale.</p>
+                <section class="chart-card signup-detail-card" id="signupPackDetails" aria-labelledby="signupDetailTitle" hidden>
+                    <div class="source-heading">
+                        <h2 id="signupDetailTitle">Détails des inscriptions</h2>
+                        <button type="button" class="analytics-details-button" id="closeSignupPackDetails">Fermer</button>
                     </div>
+                    <section class="signup-geography" aria-labelledby="signupGeographyTitle">
+                        <h3 id="signupGeographyTitle">Profil des inscrits</h3>
+                        <div class="pack-controls signup-geography-controls">
+                            <label for="signupGeographyPeriod">Période<select id="signupGeographyPeriod" disabled><option value="year">Année entière</option></select></label>
+                            <label for="signupAgeLocation">Âges par lieu<select id="signupAgeLocation" aria-controls="signupAgeRing" disabled><option value="total">Tous les inscrits</option></select></label>
+                        </div>
+                        <p class="signup-geography-total" id="signupGeographyStatus" role="status">Chargement des arrondissements…</p>
+                        <div class="signup-geography-charts" id="signupGeographyCharts" hidden>
+                            <section class="signup-ring-card" aria-labelledby="signupDistrictRingTitle">
+                                <h5 id="signupDistrictRingTitle">Par arrondissement</h5>
+                                <div class="signup-ring-content" id="signupDistrictRing"></div>
+                            </section>
+                            <section class="signup-ring-card" aria-labelledby="signupAgeRingTitle">
+                                <h5 id="signupAgeRingTitle">Par âge</h5>
+                                <div class="signup-ring-content" id="signupAgeRing"></div>
+                                <p class="source-note">Médiane calculée avec les âges connus à l’inscription.</p>
+                            </section>
+                        </div>
+                    </section>
+                    <h3>Achats de packs</h3>
+                    <p class="feedback" id="packPurchaseFeedback" role="status" aria-live="polite"></p>
+                    <div id="signupPackContent" hidden>
+                        <p class="source-note" id="packPurchaseWarning" hidden></p>
+                        <div class="pack-controls">
+                            <label for="signupPackMonth">Mois<select id="signupPackMonth" disabled></select></label>
+                            <label for="signupPackFormula">Formule<select id="signupPackFormula"><option value="all">Chill, Premium et Accéléré</option><option value="aac">Conduite accompagnée</option><option value="supervisee">Conduite supervisée</option><option value="express">Express</option></select></label>
+                            <label for="signupPackCategory">Boîte<select id="signupPackCategory"><option value="all">BA et BM</option><option value="auto">Boîte automatique</option><option value="manual">Boîte manuelle</option></select></label>
+                        </div>
+                        <p class="pack-month-total" id="signupPackMonthTotal" role="status" aria-live="polite">Chargement du total…</p>
+                        <section class="pack-course-share" id="packCourseShare" aria-labelledby="packCourseShareTitle" hidden>
+                            <h5 id="packCourseShareTitle">Répartition des cours vendus par boîte</h5>
+                            <p class="source-note" id="packCourseShareNote" aria-live="polite"></p>
+                            <div class="pack-share-content" id="packCourseShareContent" hidden>
+                                <svg class="pack-share-ring" viewBox="0 0 100 100" aria-hidden="true">
+                                    <circle class="manual" cx="50" cy="50" r="39"></circle>
+                                    <circle class="auto" id="packCourseShareAutoArc" cx="50" cy="50" r="39" pathLength="100" transform="rotate(-90 50 50)" stroke-dasharray="0 100"></circle>
+                                </svg>
+                                <ul class="pack-share-legend">
+                                    <li><span><i class="auto" aria-hidden="true"></i>Boîte automatique</span> <strong id="packCourseShareAuto"></strong></li>
+                                    <li><span><i class="manual" aria-hidden="true"></i>Boîte manuelle</span> <strong id="packCourseShareManual"></strong></li>
+                                </ul>
+                            </div>
+                        </section>
+                        <div class="pack-legend"><span><i class="auto" aria-hidden="true"></i>BA · Boîte automatique</span><span><i class="manual" aria-hidden="true"></i>BM · Boîte manuelle</span></div>
+                        <p id="signupPackTotal" role="status" aria-live="polite">Chargement des packs…</p>
+                        <details class="analytics-disclosure">
+                            <summary>Comparer les périodes</summary>
+                            <div class="pack-controls">
+                            <label for="signupPackPeriod">Évolution sur
+                                <select id="signupPackPeriod">
+                                    <option value="last-1">1 mois</option>
+                                    <option value="last-2">2 mois</option>
+                                    <option value="last-3">3 mois</option>
+                                    <option value="last-4">4 mois</option>
+                                    <option value="last-5">5 mois</option>
+                                    <option value="last-6">6 mois</option>
+                                    <option value="last-7">7 mois</option>
+                                    <option value="last-8">8 mois</option>
+                                    <option value="last-9">9 mois</option>
+                                    <option value="last-10">10 mois</option>
+                                    <option value="last-11">11 mois</option>
+                                    <option value="last-12">12 mois</option>
+                                </select>
+                            </label>
+                            <label for="signupPackScope">Packs comparés
+                                <select id="signupPackScope">
+                                    <option value="total">Tous les packs vendus</option>
+                                    <option value="selection">Formule et boîte sélectionnées</option>
+                                </select>
+                            </label>
+                            </div>
+                        </details>
+                        <div class="pack-sales-evolution" id="signupPackEvolution" role="status" aria-live="polite"></div>
+                        <p class="source-note" id="signupPackWarning" hidden></p>
+                        <h5 class="pack-chart-title" id="signupPackChartTitle">Chill, Premium et Accéléré</h5>
+                        <div class="pack-chart" id="signupPackList" tabindex="0" role="region" aria-labelledby="signupPackChartTitle"></div>
+                        <p class="source-note pack-scroll-note" id="signupPackScrollNote" hidden>Glisse le graphique pour voir toutes les formules.</p>
+                        <details class="pack-legacy" id="signupPackLegacy" hidden>
+                            <summary id="signupPackLegacySummary">Autres volumes et anciennes données</summary>
+                            <p class="source-note">Volumes hors graphique, anciens forfaits en heures ou volumes non renseignés.</p>
+                            <ul id="signupPackLegacyList"></ul>
+                        </details>
+                        <details class="pack-legacy" id="signupPackOther" hidden>
+                            <summary id="signupPackOtherSummary">Autres achats de packs</summary>
+                            <ul id="signupPackOtherList"></ul>
+                        </details>
+                    </div>
+                </section>
+
+            <section class="chart-card metric-card" aria-labelledby="kpiRevenueLabel">
+                <div class="source-heading"><h2 id="kpiRevenueLabel">Chiffre d’affaires enregistré</h2></div>
+                <p class="metric-period" data-current-metric-month>Mois en cours</p>
+                <p class="metric-value" id="kpiRevenue">—</p>
+                <div class="metric-plot"><canvas id="chartRevenueTotal" role="img" aria-label="Chiffre d’affaires enregistré par jour du mois en cours" hidden></canvas></div>
+                <canvas id="chartRevenueOnline" hidden></canvas>
+                <canvas id="chartRevenueAdmin" hidden></canvas>
+            </section>
+
+            <section class="chart-card metric-card" aria-labelledby="hoursMetricTitle">
+                <div class="source-heading"><h2 id="hoursMetricTitle">Heures de conduite</h2></div>
+                <p class="metric-period" data-current-metric-month>Mois en cours</p>
+                <p class="metric-value" id="kpiHours">—</p>
+                <div class="metric-plot"><canvas id="chartHoursTotal" role="img" aria-label="Heures de conduite réalisées par jour du mois en cours" aria-describedby="schoolHolidaysLegend" hidden></canvas></div>
+                <p id="schoolHolidaysLegend" class="chart-hatching-legend" hidden>Vacances scolaires · Aix-Marseille (zone B)</p>
+                <canvas id="chartHoursManual" hidden></canvas>
+                <canvas id="chartHoursAuto" hidden></canvas>
+                <canvas id="chartHoursAm" hidden></canvas>
+            </section>
+
+            <section class="chart-card signup-sources-card" aria-labelledby="signupSourcesTitle">
+                <h2 id="signupSourcesTitle">Origine des inscriptions</h2>
+                <p class="source-total" id="signupSourceTotal" role="status" aria-live="polite">Chargement des sources…</p>
+                <div class="source-plot"><canvas id="chartSignupSources" role="img" aria-label="Évolution mensuelle des inscriptions par source" hidden></canvas><div id="signupOtherTooltip" class="source-other-tooltip" role="tooltip" hidden></div></div>
+                <details class="analytics-disclosure source-filters">
+                    <summary>Détail du mois</summary>
+                    <div class="pack-controls">
+                        <label for="signupSourceMonth">Mois<select id="signupSourceMonth" disabled></select></label>
+                    </div>
+                    <p class="source-note">Inscriptions validées. « Non renseigné » regroupe les inscriptions sans source déclarée.</p>
+                </details>
+                <ul class="source-summary" id="signupSourceSummary" aria-label="Inscriptions par source du mois choisi"></ul>
+            </section>
+
+            <section class="chart-card prospect-card" aria-labelledby="prospectConversionsTitle">
+                <div class="source-heading">
+                    <h2 id="prospectConversionsTitle">Prospects convertis</h2>
+                    <button type="button" class="analytics-details-button" id="showProspectConversionDetails" aria-label="Graphique des prospects convertis" aria-expanded="false" aria-controls="prospectConversionDetails">Graphique</button>
+                </div>
+                <div class="pack-details" id="prospectConversionDetails" hidden>
+                    <div class="pack-controls">
+                        <label for="prospectConversionMonth">Mois du premier contact
+                            <select id="prospectConversionMonth" disabled></select>
+                        </label>
+                    </div>
+                    <p class="source-total" id="prospectConversionTotal" role="status" aria-live="polite"></p>
+                    <div class="pack-share-content" id="prospectConversionChart" hidden>
+                        <svg class="pack-share-ring" viewBox="0 0 100 100" aria-hidden="true">
+                            <circle class="not-enrolled" cx="50" cy="50" r="39"></circle>
+                            <circle class="converted" id="prospectConversionArc" cx="50" cy="50" r="39" pathLength="100" transform="rotate(-90 50 50)" stroke-dasharray="0 100"></circle>
+                        </svg>
+                        <ul class="pack-share-legend">
+                            <li><span><i class="converted" aria-hidden="true"></i>Inscrits</span> <strong id="prospectConversionEnrolled"></strong></li>
+                            <li><span><i class="not-enrolled" aria-hidden="true"></i>Pas encore inscrits</span> <strong id="prospectConversionNotEnrolled"></strong>
+                                <button type="button" class="analytics-details-button" id="showProspectUnconverted" aria-label="Détails des prospects pas encore inscrits" aria-expanded="false" aria-controls="prospectUnconvertedPanel">Détails</button>
+                            </li>
+                        </ul>
+                    </div>
+                    <section class="prospect-unconverted" id="prospectUnconvertedPanel" aria-labelledby="prospectUnconvertedTitle" hidden>
+                        <h3 id="prospectUnconvertedTitle">Prospects pas encore inscrits</h3>
+                        <p class="source-note" id="prospectUnconvertedStatus" role="status"></p>
+                        <ul class="prospect-contacts" id="prospectUnconvertedList" role="list"></ul>
+                    </section>
+                    <dl class="prospect-channels" id="prospectConversionSources" aria-label="Prospects par source du premier contact" hidden></dl>
+                    <p class="source-note" id="prospectConversionCoverage" hidden></p>
+                </div>
+            </section>
+
+            </div>
+            <section class="profitability-section" id="profitabilitySection" hidden>
+                <div class="profitability-header">
+                    <h2>Rentabilit&eacute; du mois</h2>
                     <label class="profitability-rate">
                         Mois
                         <input type="month" id="profitabilityMonth">
                     </label>
-                    <label class="profitability-rate">
-                        Tarif moyen / h
-                        <input type="number" id="profitabilityHourlyRate" min="0" step="1" value="45">
-                    </label>
                 </div>
-                <div class="profitability-legend">
-                    <span><i class="profitability-dot" style="background:#ff3b30;"></i> Rouge : marge faible ou n&eacute;gative</span>
-                    <span><i class="profitability-dot" style="background:#ff9500;"></i> Orange : &agrave; optimiser</span>
-                    <span><i class="profitability-dot" style="background:#34c759;"></i> Vert : bonne rentabilit&eacute;</span>
-                </div>
+                <article class="profitability-panel profitability-roi" aria-labelledby="monthlyReturnTitle">
+                    <div class="profitability-roi-heading">
+                        <h3 id="monthlyReturnTitle">ROI d’exploitation estimé</h3>
+                        <strong id="monthlyReturnValue" class="gray" aria-live="polite">—</strong>
+                    </div>
+                    <p class="profitability-roi-status" id="monthlyReturnStatus" role="status"></p>
+                    <details class="analytics-disclosure profitability-roi-details" id="monthlyReturnDetails" hidden>
+                        <summary>Calcul du ROI</summary>
+                        <p class="profitability-panel-copy">Résultat d’exploitation estimé ÷ charges d’exploitation × 100.</p>
+                        <p class="profitability-panel-copy">Le calcul inclut les encaissements et les charges enregistrés sur le mois, toutes provenances confondues.</p>
+                        <dl class="profitability-breakdown" id="monthlyReturnBreakdown"></dl>
+                    </details>
+                </article>
                 <div class="profitability-panel">
                     <div class="profitability-total" id="profitabilityTotal"></div>
-                </div>
-                <div class="profitability-panel">
-                    <div class="profitability-panel-header">
-                        <div>
-                            <h3 class="profitability-subtitle">Rentabilit&eacute; moniteurs</h3>
-                            <p class="profitability-panel-copy">Salaires, charges, frais saisis et bonus sont suivis par profil moniteur.</p>
+                    <details class="analytics-disclosure">
+                        <summary>Calcul de la marge</summary>
+                        <label class="profitability-rate">
+                            Tarif par d&eacute;faut par heure
+                            <input type="number" id="profitabilityHourlyRate" min="0" step="1" value="45">
+                        </label>
+                        <div class="profitability-legend">
+                            <span><i class="profitability-dot" style="background:#ff3b30;"></i> Marge négative</span>
+                            <span><i class="profitability-dot" style="background:#ff9500;"></i> À l’équilibre</span>
+                            <span><i class="profitability-dot" style="background:#34c759;"></i> Marge positive</span>
                         </div>
+                        <dl class="profitability-breakdown" id="profitabilityCostBreakdown" hidden></dl>
+                        <details class="analytics-disclosure" id="profitabilityFixedDetails" hidden>
+                            <summary>Charges fixes retenues par poste</summary>
+                            <dl class="profitability-breakdown" id="profitabilityFixedBreakdown"></dl>
+                        </details>
+                        <p class="profitability-note" id="profitabilityNote"></p>
+                    </details>
+                </div>
+                <details class="profitability-panel">
+                    <summary class="profitability-subtitle">Moniteurs</summary>
+                    <div class="profitability-panel-header">
+                        <p class="profitability-panel-copy">Salaires, charges, frais et bonus par moniteur.</p>
                         <span class="profitability-scale" id="instructorProfitabilityScale"></span>
                     </div>
                     <div class="profitability-list" id="profitabilityList">
                         <div class="profitability-empty">Chargement de la rentabilit&eacute;...</div>
                     </div>
-                </div>
-                <div class="profitability-panel vehicle-panel">
+                </details>
+                <details class="profitability-panel">
+                    <summary class="profitability-subtitle">V&eacute;hicules</summary>
                     <div class="profitability-panel-header">
-                        <div>
-                            <h3 class="profitability-subtitle">Rentabilit&eacute; v&eacute;hicules</h3>
-                            <p class="profitability-panel-copy">Assurance, essence, r&eacute;parations et production sont calcul&eacute;es par v&eacute;hicule.</p>
-                        </div>
+                        <p class="profitability-panel-copy"><a href="admin-vehicules.html">G&eacute;rer les co&ucirc;ts des v&eacute;hicules</a></p>
                         <span class="profitability-scale" id="vehicleProfitabilityScale"></span>
                     </div>
                     <div class="profitability-list" id="vehicleProfitabilityList">
                         <div class="profitability-empty">Chargement de la rentabilit&eacute; v&eacute;hicules...</div>
                     </div>
-                </div>
-                <p class="profitability-note" id="profitabilityNote"></p>
+                </details>
             </section>
 
             <p class="feedback" id="analyticsFeedback"></p>
         </section>
     </main>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-    <script src="assets/js/supabaseClient.js?v=8"></script>
-    <script src="assets/js/page-auth-guard.js?v=2" data-roles="admin"></script>
-    <script src="assets/js/admin-analytics.js?v=25"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script src="assets/js/home-school-calendar.js?v=20261114-zone-b"></script>
+    <script src="assets/js/home-campaign.js?v=20261110-seasonal-packs" data-calendar-only></script>
+    <script src="assets/js/seasonal-pack-offer.js?v=20261110"></script>
+    <script src="assets/js/admin-analytics.js?v=20261126-insurance-partners"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>
 

@@ -1,6 +1,16 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, response } = require('./_lib/http');
 const { getHourlyPriceCents, getPackDefinition } = require('./_lib/catalog');
+const { buildPackPurchases } = require('./_lib/analytics-pack-purchases');
+const { loadPackPurchaseBase, completePackPurchaseContext } = require('./_lib/analytics-pack-purchase-data');
+const { groupPackRevenue } = require('./_lib/accounting-pack-revenue');
+const { loadPlannedLessonGain } = require('./_lib/accounting-weekly-lessons');
+const { loadDrivingPackForecast } = require('./_lib/accounting-accelerated-forecast');
+const { loadStripeInstallmentTracking } = require('./_lib/accounting-stripe-installments');
+const { loadFixedExpenseVersions, fixedChargesForMonth, validFixedExpenseMonth } = require('./_lib/accounting-fixed-expenses');
+const { isRetiredInstructor, normalizeInstructorName } = require('./_lib/instructor-visibility');
+const { parisDate } = require('./_lib/vehicle-registry');
+const { parseParisLocal } = require('./_lib/booking-date');
 
 const SIG_2025 = Object.freeze({
     ca: 127659,
@@ -16,47 +26,49 @@ const SIG_2025 = Object.freeze({
     }
 });
 
-const DEFAULT_MONTHLY_FIXED_COSTS = Object.freeze({
-    localRent: 670,
-    vehicleInsurance: 1500,
-    entoria: 300,
-    mutuelle: 150,
-    trainingOrganization: 700,
-    ericSalary: 1600,
-    elodieSalary: 1600,
+const OTHER_MONTHLY_ASSUMPTIONS = Object.freeze({
     taxes: 0,
     depreciation: 0,
     exceptionalCharges: 0
 });
 
-const STAFF_SALARY_START = Object.freeze({ year: 2026, month: 9 });
-const COURSE_UNIT_MINUTES = 43;
+const COURSE_UNIT_MINUTES = 45;
 const OLD_HOUR_UNIT_MINUTES = 60;
 
-function parisYearMonth(date) {
-    const parts = new Intl.DateTimeFormat('en-CA', {
-        timeZone: 'Europe/Paris',
-        year: 'numeric',
-        month: '2-digit'
-    }).formatToParts(date);
-    return {
-        year: Number(parts.find((part) => part.type === 'year')?.value),
-        month: Number(parts.find((part) => part.type === 'month')?.value)
-    };
-}
-
-function staffSalariesApply(start) {
-    const { year, month } = parisYearMonth(start);
-    return year > STAFF_SALARY_START.year || (year === STAFF_SALARY_START.year && month >= STAFF_SALARY_START.month);
-}
-
-function staffSalaryCosts(start) {
-    if (!staffSalariesApply(start)) {
-        return { ericSalary: 0, elodieSalary: 0, total: 0 };
+function staffSalaryCosts(profiles, start) {
+    const month = parisDate(start).slice(0, 7);
+    // Talyss, 29/11/2026: replace November's Postes forfaits with EUR 1,500
+    // for Said, including social charges. This override applies only to that month.
+    if (month === '2026-11') {
+        const said = profiles.find(profile => profile.is_active === true
+            && normalizeInstructorName(profile.prenom || profile.nom).split(' ')[0] === 'said');
+        return {
+            rows: said ? [{ type: 'Personnel', label: 'Salaire et charges — Saïd', amount: 1500,
+                source: 'Montant validé pour novembre 2026' }] : [],
+            missing: 0, total: said ? 1500 : 0
+        };
     }
-    const ericSalary = DEFAULT_MONTHLY_FIXED_COSTS.ericSalary;
-    const elodieSalary = DEFAULT_MONTHLY_FIXED_COSTS.elodieSalary;
-    return { ericSalary, elodieSalary, total: ericSalary + elodieSalary };
+    const instructors = profiles.filter(profile => {
+        const name = profile.prenom || profile.nom;
+        if (profile.is_active !== true || isRetiredInstructor(name)) return false;
+        if (normalizeInstructorName(name).split(' ')[0] === 'elodie' && month < '2027-01') return false;
+        // Profile creation is only a lower bound for using the current monthly configuration.
+        const created = Date.parse(profile.created_at);
+        return !Number.isFinite(created) || parisDate(created).slice(0, 7) <= month;
+    });
+    const rows = [];
+    let missing = 0;
+    for (const instructor of instructors) {
+        const value = instructor.monthly_salary_charges;
+        const amount = value == null || value === '' ? NaN : Number(value);
+        if (!Number.isFinite(amount) || amount < 0) {
+            missing++;
+            continue;
+        }
+        const name = [instructor.prenom, instructor.nom].filter(Boolean).join(' ');
+        rows.push({ type: 'Personnel', label: `Salaire et charges — ${name || 'Moniteur'}`, amount, source: 'Postes moniteurs' });
+    }
+    return { rows, missing, total: sum(rows, row => row.amount) };
 }
 
 function parseDate(value, fallback) {
@@ -66,8 +78,8 @@ function parseDate(value, fallback) {
 
 function monthBounds(params = {}) {
     const now = new Date();
-    const fallbackStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const fallbackEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const fallbackStart = addMonths(now, 0);
+    const fallbackEnd = addMonths(now, 1);
     const start = parseDate(params.start, fallbackStart.toISOString());
     const end = parseDate(params.end, fallbackEnd.toISOString());
     if (end <= start) return { start: fallbackStart, end: fallbackEnd };
@@ -75,16 +87,13 @@ function monthBounds(params = {}) {
 }
 
 function previousMonthBounds(start) {
-    const previousStart = new Date(start);
-    previousStart.setMonth(previousStart.getMonth() - 1);
-    const previousEnd = new Date(start);
-    return { start: previousStart, end: previousEnd };
+    return { start: addMonths(start, -1), end: addMonths(start, 0) };
 }
 
 function addMonths(date, delta) {
-    const next = new Date(date);
-    next.setMonth(next.getMonth() + delta);
-    return next;
+    const next = new Date(parisDate(date).slice(0, 7) + '-01T12:00:00Z');
+    next.setUTCMonth(next.getUTCMonth() + delta);
+    return parseParisLocal(next.toISOString().slice(0, 10), '00:00');
 }
 
 function monthLabel(date) {
@@ -135,6 +144,13 @@ async function fetchFirst(candidates, fallback = []) {
     return fallback;
 }
 
+async function loadAccountingInstructors(supabase) {
+    const base = 'id,prenom,nom,is_active';
+    const variants = [base + ',monthly_salary_charges,created_at', base + ',monthly_salary_charges', base + ',created_at', base];
+    return fetchFirst(variants.map(fields => () => supabase.from('instructors')
+        .select(fields).eq('is_active', true).order('id')));
+}
+
 function amountValue(row, fields) {
     for (const field of fields) {
         const value = row?.[field];
@@ -144,6 +160,11 @@ function amountValue(row, fields) {
         }
     }
     return 0;
+}
+
+function positiveEuroAmount(value) {
+    const euros = Number(value);
+    return Number.isFinite(euros) && euros > 0 ? euros : 0;
 }
 
 function textValue(...values) {
@@ -164,12 +185,13 @@ function normaliseInvoice(row, source) {
     const amount = amountValue(row, ['amount', 'amount_eur', 'amount_paid', 'total_amount', 'price']);
     const paymentDate = textValue(row.payment_date, row.created_at, row.updated_at);
     const paymentMethod = textValue(row.payment_method, row.method, row.source, source);
-    const customer = textValue(row.user_name, row.customer_name, `${row.user_prenom || ''} ${row.user_nom || ''}`.trim(), row.name);
+    const customer = textValue(row.student_name, row.user_name, row.customer_name, `${row.user_prenom || ''} ${row.user_nom || ''}`.trim(), row.name);
     const pack = textValue(row.forfait, row.pack_label, row.pack, row.pack_id, row.description);
     return {
         id: row.id || `${source}-${paymentDate}-${row.user_email || row.customer_email || Math.random()}`,
         source,
-        invoice_number: textValue(row.invoice_number, row.number, `AUTO-${String(row.id || '').slice(0, 8)}`),
+        invoice_kind: row.invoice_kind || (row.metadata?.source === 'admin_pack_amendment' ? 'pack_amendment' : null),
+        invoice_number: textValue(row.invoice_number, row.metadata?.invoice_number, row.number, `AUTO-${String(row.id || '').slice(0, 8)}`),
         payment_date: paymentDate,
         customer,
         email: textValue(row.user_email, row.customer_email, row.email),
@@ -214,6 +236,54 @@ function dedupeInvoices(rows) {
         result.push(row);
     });
     return result.sort((a, b) => new Date(b.payment_date || 0) - new Date(a.payment_date || 0));
+}
+
+function reconciledCollections({ invoices, notifications, payments, ledger }) {
+    const reference = row => String(row.stripe_payment_intent_id || row.payment_id || '').trim();
+    const isStripe = row => /^pi_[a-z0-9_]+$/i.test(reference(row)) || /stripe/i.test(row.payment_method || '');
+    const installment = row => Number(row.installments_count || row.metadata?.installments_count) > 1
+        || row.metadata?.source === 'installment_payment'
+        || /installment|[ée]ch[ée]ance/i.test(row.payment_method || '');
+    const unsuccessful = row => /^(failed|refunded|cancelled|canceled|refused|rejected|pending|requires_action)$/i
+        .test(String(row.payment_status || '').trim());
+    const byReference = rows => new Map(rows.filter(row => reference(row)).map(row => [reference(row), row]));
+    const invoiceByReference = byReference(invoices);
+    const paymentByReference = byReference(payments);
+    const signupByReference = byReference(notifications);
+    const verified = new Map();
+    for (const row of ledger) {
+        const amount = Number(row.amount);
+        const ref = row.payment_reference;
+        if (!/^pi_[a-z0-9_]+$/i.test(ref) || !Number.isFinite(amount) || amount <= 0) continue;
+        const invoice = invoiceByReference.get(ref);
+        const receipt = paymentByReference.get(ref);
+        const signup = signupByReference.get(ref);
+        const cash = normaliseInvoice(invoice || receipt || signup || { ...row, id: ref }, invoice ? 'invoices' : 'payments');
+        verified.set(ref, {
+            ...cash,
+            stripe_payment_intent_id: ref,
+            payment_method: isOnlinePayment(cash.payment_method) ? cash.payment_method : 'stripe',
+            payment_channel: 'En ligne',
+            payment_date: row.created_at,
+            amount
+        });
+    }
+
+    const superseded = row => verified.has(reference(row));
+    const invoiceFallback = invoices.filter(row => !superseded(row)
+        && (!isStripe(row) || (!installment(row) && !installment(paymentByReference.get(reference(row)) || {})
+            && !installment(signupByReference.get(reference(row)) || {})
+            && !unsuccessful(paymentByReference.get(reference(row)) || {}))));
+    const signupFallback = notifications.filter(row => String(row.status || '').toLowerCase() !== 'rejected'
+        && !superseded(row) && !isStripe(row) && !installment(row));
+    const paymentFallback = payments.filter(row => !superseded(row) && !unsuccessful(row)
+        && (!isStripe(row) || !installment(row)));
+    return dedupeInvoices([
+        ...verified.values(),
+        ...invoiceFallback.map(row => normaliseInvoice(row, 'invoices')),
+        ...signupFallback.map(row => normaliseInvoice(row, 'inscriptions')),
+        ...paymentFallback.map(row => normaliseInvoice(row, 'payments'))
+    ].filter(row => row.amount > 0));
 }
 
 function sum(rows, mapper) {
@@ -302,6 +372,7 @@ function estimatedSaleValue(sale, courseBased) {
     const amount = Number(sale.amount || 0);
     const units = Number(sale.hours_purchased || 0);
     if (amount > 0) return amount;
+    if (sale.invoice_kind === 'pack_amendment') return 0;
 
     const definition = getPackDefinition(sale.pack);
     const definitionAmount = Number(definition?.amounts?.[0] || 0);
@@ -333,11 +404,11 @@ async function loadDebtData(supabase, cutoff) {
         fetchFirst([
             () => supabase
                 .from('invoices')
-                .select('id,invoice_number,user_email,payment_date,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
+                .select('id,invoice_number,student_name,invoice_kind,user_email,payment_date,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
                 .lt('payment_date', cutoffIso),
             () => supabase
                 .from('invoices')
-                .select('id,invoice_number,user_email,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id')
+                .select('id,invoice_number,student_name,user_email,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id')
                 .lt('created_at', cutoffIso)
         ]),
         fetchFirst([
@@ -353,17 +424,17 @@ async function loadDebtData(supabase, cutoff) {
         fetchFirst([
             () => supabase
                 .from('payments')
-                .select('id,created_at,user_email,customer_email,user_name,pack_id,pack_label,amount,amount_eur,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
+                .select('id,created_at,user_email,customer_email,user_name,pack_id,pack_label,amount,amount_eur,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes,metadata')
                 .lt('created_at', cutoffIso),
             () => supabase
                 .from('payments')
-                .select('id,created_at,user_email,pack_id,amount,amount_eur,hours_purchased,payment_method')
+                .select('id,created_at,user_email,pack_id,amount,amount_eur,hours_purchased,payment_method,metadata')
                 .lt('created_at', cutoffIso)
         ]),
         fetchFirst([
             () => supabase
                 .from('reservations')
-                .select('id,email,first_name,last_name,status,created_at,slots(start_at,end_at,status)'),
+                .select('id,email,first_name,last_name,status,created_at,lesson_unit_minutes,slots(start_at,end_at,status)'),
             () => supabase
                 .from('reservations')
                 .select('id,email,status,created_at,slots(start_at,end_at)')
@@ -383,10 +454,12 @@ async function loadDebtData(supabase, cutoff) {
         });
     });
 
+    const archived = await supabase.from('lesson_contracts').select('user_email,forfait,lesson_unit_minutes,hours_completed_initial,started_at,closed_at').eq('status', 'closed');
+    if (archived.error && !['42P01','PGRST205'].includes(archived.error.code)) throw archived.error;
     const sales = dedupeInvoices([
         ...invoicesTable.map((row) => normaliseInvoice(row, 'invoices')),
         ...notifications
-            .filter((row) => !isCancelledStatus(row.status))
+            .filter((row) => !isCancelledStatus(row.status) && row.payment_method !== 'cash_installment')
             .map((row) => normaliseInvoice(row, 'inscriptions')),
         ...payments.map((row) => normaliseInvoice(row, 'payments'))
     ]).filter((row) => row.hours_purchased > 0);
@@ -423,7 +496,11 @@ async function loadDebtData(supabase, cutoff) {
             lesson_unit_minutes: sale.lesson_unit_minutes
         });
         if (!item) return;
-        const courses = isCourseBasedPack(sale.pack || item.pack, sale.lesson_unit_minutes || item.lesson_unit_minutes);
+        const saleDate = new Date(sale.payment_date);
+        const contract = (archived.data || []).find(c => lower(c.user_email) === lower(sale.email) &&
+            c.forfait === sale.pack && saleDate <= new Date(c.closed_at) && (!c.started_at || saleDate >= new Date(c.started_at)));
+        const minutes = sale.lesson_unit_minutes || contract?.lesson_unit_minutes || (sale.pack === item.pack ? item.lesson_unit_minutes : 0);
+        const courses = isCourseBasedPack(sale.pack || item.pack, minutes);
         const units = Number(sale.hours_purchased || 0);
         const saleValue = estimatedSaleValue(sale, courses);
         if (courses) {
@@ -442,6 +519,13 @@ async function loadDebtData(supabase, cutoff) {
         else item.oldCompleted += profile.initialCompleted;
     });
 
+    (archived.data || []).forEach(contract => {
+        const item = ensureStudent(contract.user_email);
+        if (!item) return;
+        if (contract.lesson_unit_minutes === 45) item.newCompleted += Number(contract.hours_completed_initial || 0);
+        else item.oldCompleted += Number(contract.hours_completed_initial || 0);
+    });
+
     const now = new Date();
     reservations.forEach((reservation) => {
         if (isCancelledStatus(reservation.status) || isCancelledStatus(reservation.slots?.status)) return;
@@ -452,7 +536,7 @@ async function loadDebtData(supabase, cutoff) {
             name: `${reservation.first_name || ''} ${reservation.last_name || ''}`.trim()
         });
         if (!item) return;
-        const courses = isCourseBasedPack(item.pack, item.lesson_unit_minutes);
+        const courses = isCourseBasedPack(item.pack, reservation.lesson_unit_minutes || item.lesson_unit_minutes);
         const completedUnits = lessonUnitsFromDuration(slot.start_at, slot.end_at, courses ? COURSE_UNIT_MINUTES : OLD_HOUR_UNIT_MINUTES);
         if (courses) item.newCompleted += completedUnits;
         else item.oldCompleted += completedUnits;
@@ -492,23 +576,24 @@ async function loadDebtData(supabase, cutoff) {
     };
 }
 
-async function loadMonthData(supabase, start, end) {
+async function loadMonthData(supabase, start, end, profilesRequest, includePackContext = false,
+    fixedVersionsRequest = loadFixedExpenseVersions(supabase)) {
     const startIso = start.toISOString();
     const endIso = end.toISOString();
-    const dateStart = startIso.slice(0, 10);
-    const dateEnd = endIso.slice(0, 10);
+    const dateStart = parisDate(start);
+    const dateEnd = parisDate(end);
 
-    const [invoicesTable, notifications, payments, expenses, instructors, bonuses] = await Promise.all([
+    const [invoicesTable, notifications, payments, recordedExpenses, bonuses, ledger, profiles, fixedHistory] = await Promise.all([
         fetchFirst([
             () => supabase
             .from('invoices')
-                .select('id,invoice_number,user_email,payment_date,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
+                .select('id,invoice_number,student_name,invoice_kind,user_email,payment_date,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
                 .gte('payment_date', startIso)
                 .lt('payment_date', endIso)
                 .order('payment_date', { ascending: false }),
             () => supabase
                 .from('invoices')
-                .select('id,invoice_number,user_email,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id')
+                .select('id,invoice_number,student_name,user_email,created_at,amount,description,forfait,hours_purchased,payment_method,stripe_payment_intent_id')
                 .gte('created_at', startIso)
                 .lt('created_at', endIso)
                 .order('created_at', { ascending: false })
@@ -530,13 +615,13 @@ async function loadMonthData(supabase, start, end) {
         fetchFirst([
             () => supabase
             .from('payments')
-                .select('id,created_at,user_email,customer_email,user_name,pack_id,pack_label,amount,amount_eur,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes')
+                .select('id,created_at,user_email,customer_email,user_name,pack_id,pack_label,amount,amount_eur,hours_purchased,payment_method,stripe_payment_intent_id,lesson_unit_minutes,metadata,payment_id,payment_status,currency,installments_count,transmission_type')
                 .gte('created_at', startIso)
                 .lt('created_at', endIso)
                 .order('created_at', { ascending: false }),
             () => supabase
                 .from('payments')
-                .select('id,created_at,user_email,pack_id,amount,amount_eur,hours_purchased,payment_method')
+                .select('id,created_at,user_email,pack_id,amount,amount_eur,hours_purchased,payment_method,metadata')
                 .gte('created_at', startIso)
                 .lt('created_at', endIso)
                 .order('created_at', { ascending: false })
@@ -557,76 +642,72 @@ async function loadMonthData(supabase, start, end) {
         ]),
         fetchFirst([
             () => supabase
-            .from('instructors')
-                .select('id,prenom,nom,is_active,monthly_salary_charges')
-                .eq('is_active', true),
-            () => supabase
-                .from('instructors')
-                .select('id,prenom,nom,is_active')
-                .eq('is_active', true)
-        ]),
-        fetchFirst([
-            () => supabase
             .from('instructor_bonuses')
                 .select('id,instructor,bonus_amount,status,period_end,updated_at,created_at')
-        ])
+        ]),
+        safeFetchAll(() => supabase.from('stripe_payment_ledger')
+            .select('payment_reference,user_email,amount,source,created_at')
+            .gte('created_at', startIso).lt('created_at', endIso).order('created_at').order('payment_reference')),
+        profilesRequest,
+        fixedVersionsRequest
     ]);
 
-    const invoiceRows = dedupeInvoices([
-        ...invoicesTable.map((row) => normaliseInvoice(row, 'invoices')),
-        ...notifications
-            .filter((row) => String(row.status || '').toLowerCase() !== 'rejected')
-            .map((row) => normaliseInvoice(row, 'inscriptions')),
-        ...payments.map((row) => normaliseInvoice(row, 'payments'))
-    ]).filter((row) => row.amount > 0);
+    const invoiceRows = reconciledCollections({ invoices: invoicesTable, notifications, payments, ledger });
 
     const bonusRows = bonuses.filter((bonus) => {
         const date = new Date(bonus.period_end || bonus.updated_at || bonus.created_at);
         return !Number.isNaN(date.getTime()) && date >= start && date < end;
     });
 
-    const salaries = staffSalaryCosts(start);
+    const fixedExpenses = fixedChargesForMonth(fixedHistory.versions, dateStart.slice(0, 7));
+    const unmatchedFixedCharges = new Map(fixedExpenses.filter(row => row.amount > 0).map(row => [row.id, row.amount]));
+    const expenses = recordedExpenses.filter(row => {
+        const fixedId = String(row.motif || '').match(/(?:^|\|)\s*Charge fixe: ([\da-f-]{36})\s*(?=\||$)/i)?.[1]?.toLowerCase();
+        if (!fixedId || unmatchedFixedCharges.get(fixedId) !== positiveEuroAmount(row.montant)) return true;
+        // The dated debit remains in the expense journal. The matching fixed charge already covers it here.
+        unmatchedFixedCharges.delete(fixedId);
+        return false;
+    });
+    const salaries = staffSalaryCosts(profiles, start);
     const salaryCharges = salaries.total;
-    const variableExpenses = sum(expenses, (row) => amountValue(row, ['montant']));
-    const bonusCharges = sum(bonusRows, (row) => amountValue(row, ['bonus_amount']));
+    const variableExpenses = sum(expenses, (row) => positiveEuroAmount(row.montant));
+    const bonusCharges = sum(bonusRows, (row) => positiveEuroAmount(row.bonus_amount));
     const encaissements = sum(invoiceRows, (row) => row.amount);
     const onlineRevenue = sum(invoiceRows.filter((row) => row.payment_channel === 'En ligne'), (row) => row.amount);
     const cashRevenue = sum(invoiceRows.filter((row) => row.payment_channel === 'Bureau / cash'), (row) => row.amount);
     const otherRevenue = encaissements - onlineRevenue - cashRevenue;
 
-    const fixedExternalCharges =
-        DEFAULT_MONTHLY_FIXED_COSTS.localRent
-        + DEFAULT_MONTHLY_FIXED_COSTS.vehicleInsurance
-        + DEFAULT_MONTHLY_FIXED_COSTS.entoria
-        + DEFAULT_MONTHLY_FIXED_COSTS.mutuelle
-        + DEFAULT_MONTHLY_FIXED_COSTS.trainingOrganization;
+    const fixedExternalCharges = sum(fixedExpenses, (row) => row.amount);
     const fixedCosts = fixedExternalCharges + salaryCharges;
     const externalCharges = variableExpenses + fixedExternalCharges;
-    const taxes = DEFAULT_MONTHLY_FIXED_COSTS.taxes;
-    const depreciation = DEFAULT_MONTHLY_FIXED_COSTS.depreciation;
-    const exceptionalCharges = DEFAULT_MONTHLY_FIXED_COSTS.exceptionalCharges;
+    const { taxes, depreciation, exceptionalCharges } = OTHER_MONTHLY_ASSUMPTIONS;
     const decaissements = fixedCosts + variableExpenses + bonusCharges;
     const valeurAjoutee = encaissements - externalCharges;
     const ebe = valeurAjoutee - salaryCharges - bonusCharges - taxes;
     const resultatExploitation = ebe - depreciation;
     const resultatNet = resultatExploitation - exceptionalCharges;
     const vatCollected = encaissements * 20 / 120;
-    const vatDeductibleBase = sum(expenses.filter(isVatDeductibleExpense), (row) => amountValue(row, ['montant']));
+    const vatDeductibleBase = sum(expenses.filter(isVatDeductibleExpense), (row) => positiveEuroAmount(row.montant));
     const vatDeductible = vatDeductibleBase * 20 / 120;
     const estimatedVatCredit = round(vatDeductible - vatCollected);
 
     return {
         invoices: invoiceRows,
+        ...(includePackContext ? { packContext: { invoices: invoicesTable, notifications, receipts: payments } } : {}),
         expenses,
-        instructors,
+        fixedExpenses,
+        fixedExpenseSettingsAvailable: fixedHistory.writable === true,
+        salaryRows: salaries.rows,
         bonuses: bonusRows,
         summary: {
             encaissements: round(encaissements),
+            chiffreAffairesHtEstime: round(encaissements - vatCollected),
             onlineRevenue: round(onlineRevenue),
             cashRevenue: round(cashRevenue),
             otherRevenue: round(otherRevenue),
             decaissements: round(decaissements),
             salaryCharges: round(salaryCharges),
+            salaryMissingCount: salaries.missing,
             externalCharges: round(externalCharges),
             variableExpenses: round(variableExpenses),
             bonusCharges: round(bonusCharges),
@@ -644,15 +725,73 @@ async function loadMonthData(supabase, start, end) {
     };
 }
 
-function buildDecaissementRows(data, assumptions) {
+function buildMonthlyOperatingReturn(data, period) {
+    const basis = 'monthly_recorded_receipts_excluding_estimated_vat';
+    if (period === 'future') {
+        return { percent: null, result: null, operatingCosts: null, receipts: null,
+            basis, incomplete: true, reasons: ['future_month'], period, breakdown: null };
+    }
+
+    const { summary } = data;
+    const breakdown = {
+        staff: summary.salaryCharges,
+        fixed: round(sum(data.fixedExpenses, (charge) => charge.amount)),
+        oneOff: summary.variableExpenses,
+        bonuses: summary.bonusCharges,
+        estimatedDeductibleVat: summary.vatDeductible
+    };
+    const receipts = summary.chiffreAffairesHtEstime;
+    const operatingCosts = round(summary.decaissements - breakdown.estimatedDeductibleVat);
+    const reasons = [];
+    if (!data.fixedExpenseSettingsAvailable) reasons.push('fixed_expenses_unavailable');
+    if (summary.salaryMissingCount > 0) reasons.push('staff_costs_missing');
+    if (operatingCosts <= 0) reasons.push('no_operating_costs');
+    const incomplete = reasons.length > 0;
+    const result = incomplete ? null : round(receipts - operatingCosts);
+
+    return {
+        percent: incomplete ? null : round(result / operatingCosts * 100),
+        result, operatingCosts, receipts, basis, incomplete, reasons, period, breakdown
+    };
+}
+
+async function loadMonthlyOperatingReturn(supabase, month, now = new Date()) {
+    const today = parisDate(now);
+    const currentMonth = today.slice(0, 7);
+    if (month > currentMonth) return buildMonthlyOperatingReturn(null, 'future');
+
+    const period = month === currentMonth ? 'current' : 'past';
+    const start = parseParisLocal(`${month}-01`, '00:00');
+    let end = addMonths(start, 1);
+    if (period === 'current') {
+        const tomorrow = new Date(`${today}T12:00:00Z`);
+        tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+        end = parseParisLocal(tomorrow.toISOString().slice(0, 10), '00:00');
+    }
+    const data = await loadMonthData(supabase, start, end, loadAccountingInstructors(supabase));
+    return buildMonthlyOperatingReturn(data, period);
+}
+
+async function loadPackRevenue(supabase, rows, start, end) {
+    const startIso = start.toISOString();
+    const endIso = end.toISOString();
+    try {
+        const base = await loadPackPurchaseBase(supabase, fetchAll, startIso, endIso);
+        const context = await completePackPurchaseContext(supabase, fetchAll, base, rows);
+        const { purchases } = buildPackPurchases({ ...rows, ...context, start: startIso, end: endIso, includeRevenue: true });
+        return groupPackRevenue(purchases);
+    } catch (error) {
+        console.error('admin-accounting-pack-revenue:', error.code || error.message);
+        return null;
+    }
+}
+
+function buildDecaissementRows(data) {
     const rows = [
-        { type: 'Local', label: 'Loyer local', amount: assumptions.localRentMonthly, source: 'Charge fixe' },
-        { type: 'Vehicules', label: 'Assurance vehicules', amount: assumptions.vehicleInsuranceMonthly, source: 'Charge fixe' },
-        { type: 'Assurances', label: 'Entoria', amount: assumptions.entoriaMonthly, source: 'Charge fixe' },
-        { type: 'Personnel', label: 'Mutuelle', amount: assumptions.mutuelleMonthly, source: 'Charge fixe' },
-        { type: 'Pedagogie', label: 'Organisme de formation', amount: assumptions.trainingOrganizationMonthly, source: 'Charge fixe' },
-        { type: 'Personnel', label: 'Salaire Eric', amount: assumptions.ericSalaryMonthly, source: 'Charge fixe' },
-        { type: 'Personnel', label: 'Salaire Elodie', amount: assumptions.elodieSalaryMonthly, source: 'Charge fixe' }
+        ...data.fixedExpenses.map(({ category, label, amount }) => ({
+            type: category, label, amount, source: 'Charge fixe mensuelle'
+        })),
+        ...data.salaryRows
     ];
 
     data.expenses.forEach((expense) => {
@@ -660,7 +799,7 @@ function buildDecaissementRows(data, assumptions) {
         rows.push({
             type: category,
             label,
-            amount: amountValue(expense, ['montant']),
+            amount: positiveEuroAmount(expense.montant),
             date: expense.date || expense.created_at,
             source: expense.instructor_name || 'Non attribue',
             attachment: expense.photo_url || null
@@ -671,7 +810,7 @@ function buildDecaissementRows(data, assumptions) {
         rows.push({
             type: 'Personnel',
             label: `Bonus moniteur - ${bonus.instructor || 'Non attribue'}`,
-            amount: amountValue(bonus, ['bonus_amount']),
+            amount: positiveEuroAmount(bonus.bonus_amount),
             date: bonus.period_end || bonus.updated_at || bonus.created_at,
             source: 'Bonus moniteur'
         });
@@ -692,31 +831,61 @@ exports.handler = async (event) => {
         const supabase = getSupabaseAdmin();
         await assertSessionActive(session, supabase);
 
-        const { start, end } = monthBounds(event.queryStringParameters || {});
+        const params = event.queryStringParameters || {};
+        if (params.roiMonth != null) {
+            if (!validFixedExpenseMonth(params.roiMonth)) {
+                return response(400, { ok: false, error: 'INVALID_ROI_MONTH' });
+            }
+            const monthlyReturn = await loadMonthlyOperatingReturn(supabase, params.roiMonth);
+            return response(200, { ok: true, monthlyReturn });
+        }
+        if (params.drivingForecast === '1') {
+            const drivingPackForecast = await loadDrivingPackForecast(supabase, fetchAll, new Date());
+            return response(200, { ok: true, drivingPackForecast });
+        }
+        if (params.planningMonth != null) {
+            if (!/^[1-9]\d{3}-(0[1-9]|1[0-2])$/.test(params.planningMonth) || params.planningMonth >= '9999-12') {
+                return response(400, { ok: false, error: 'INVALID_PLANNING_MONTH' });
+            }
+            const planning = await loadPlannedLessonGain(supabase, fetchAll, params.planningMonth);
+            return response(200, { ok: true, planning });
+        }
+
+        const { start, end } = monthBounds(params);
         const previous = previousMonthBounds(start);
         const assumptions = {
-            localRentMonthly: DEFAULT_MONTHLY_FIXED_COSTS.localRent,
-            vehicleInsuranceMonthly: DEFAULT_MONTHLY_FIXED_COSTS.vehicleInsurance,
-            entoriaMonthly: DEFAULT_MONTHLY_FIXED_COSTS.entoria,
-            mutuelleMonthly: DEFAULT_MONTHLY_FIXED_COSTS.mutuelle,
-            trainingOrganizationMonthly: DEFAULT_MONTHLY_FIXED_COSTS.trainingOrganization,
-            ericSalaryMonthly: staffSalaryCosts(start).ericSalary,
-            elodieSalaryMonthly: staffSalaryCosts(start).elodieSalary,
-            taxesMonthly: DEFAULT_MONTHLY_FIXED_COSTS.taxes,
-            depreciationMonthly: DEFAULT_MONTHLY_FIXED_COSTS.depreciation,
-            exceptionalChargesMonthly: DEFAULT_MONTHLY_FIXED_COSTS.exceptionalCharges,
+            taxesMonthly: OTHER_MONTHLY_ASSUMPTIONS.taxes,
+            depreciationMonthly: OTHER_MONTHLY_ASSUMPTIONS.depreciation,
+            exceptionalChargesMonthly: OTHER_MONTHLY_ASSUMPTIONS.exceptionalCharges,
             vatNote: 'Estimation technique a verifier par le comptable.'
         };
+        const now = new Date();
+        const selectedMonth = parisDate(start).slice(0, 7);
+        const currentMonth = parisDate(now).slice(0, 7);
+        const debtCutoff = start <= now && now < end ? now : end;
+        const profilesRequest = loadAccountingInstructors(supabase);
+        const fixedVersionsRequest = loadFixedExpenseVersions(supabase);
         const [current, previousData, currentDebt] = await Promise.all([
-            loadMonthData(supabase, start, end),
-            loadMonthData(supabase, previous.start, previous.end),
-            loadDebtData(supabase, end)
+            loadMonthData(supabase, start, end, profilesRequest, true, fixedVersionsRequest),
+            loadMonthData(supabase, previous.start, previous.end, profilesRequest, false, fixedVersionsRequest),
+            loadDebtData(supabase, debtCutoff)
         ]);
+        const monthlyOperatingReturn = buildMonthlyOperatingReturn(current,
+            selectedMonth > currentMonth ? 'future' : selectedMonth === currentMonth ? 'current' : 'past');
 
         const trendStarts = Array.from({ length: 12 }, (_, index) => addMonths(start, index - 11));
-        const [trendData, trendDebtData] = await Promise.all([
-            Promise.all(trendStarts.map((month) => loadMonthData(supabase, month, addMonths(month, 1)))),
-            Promise.all(trendStarts.map((month) => loadDebtData(supabase, addMonths(month, 1))))
+        const [trendData, trendDebtData, packRevenue, plannedLessonGain, stripeInstallmentTracking] = await Promise.all([
+            Promise.all(trendStarts.map((month) => loadMonthData(supabase, month, addMonths(month, 1), profilesRequest, false, fixedVersionsRequest))),
+            Promise.all(trendStarts.map((month) => loadDebtData(supabase, addMonths(month, 1)))),
+            loadPackRevenue(supabase, current.packContext, start, end),
+            params.includePlanning === '0' ? null : loadPlannedLessonGain(supabase, fetchAll, start).catch(error => {
+                console.error('admin-accounting-planned-lesson-gain:', error.code || error.message);
+                return null;
+            }),
+            loadStripeInstallmentTracking(supabase, fetchAll, start, end, now).catch(error => {
+                console.error('admin-accounting-stripe-installments:', error.code || error.message);
+                return null;
+            })
         ]);
         const trend = trendStarts.map((month, index) => {
             const item = trendData[index];
@@ -764,13 +933,17 @@ exports.handler = async (event) => {
                 debtValue: currentDebt.debtValue
             },
             previous: previousData.summary,
+            monthlyOperatingReturn,
+            packRevenue,
+            plannedLessonGain: plannedLessonGain?.weeks ?? null,
+            stripeInstallmentTracking,
             indicators,
             sig2025: SIG_2025,
             assumptions,
             trend,
             details: {
                 encaissements: current.invoices,
-                decaissements: buildDecaissementRows(current, assumptions),
+                decaissements: buildDecaissementRows(current),
                 soldeTresorerieDisponible: [
                     { label: 'Encaissements', amount: current.summary.encaissements },
                     { label: 'Decaissements', amount: -current.summary.decaissements },
@@ -793,7 +966,7 @@ exports.handler = async (event) => {
                 ],
                 ebe: [
                     { label: 'Valeur ajoutee', amount: current.summary.valeurAjoutee },
-                    { label: 'Salaires Eric + Elodie', amount: -current.summary.salaryCharges },
+                    { label: 'Salaires et charges des moniteurs', amount: -current.summary.salaryCharges },
                     { label: 'Bonus moniteurs', amount: -current.summary.bonusCharges },
                     { label: "EBE (Excedent brut d'exploitation)", amount: current.summary.ebe }
                 ],
@@ -821,4 +994,5 @@ exports.handler = async (event) => {
     }
 };
 
-exports._test = { dedupeInvoices };
+exports._test = { dedupeInvoices, normaliseInvoice, estimatedSaleValue, reconciledCollections,
+    loadMonthData, buildDecaissementRows, previousMonthBounds, buildMonthlyOperatingReturn, loadMonthlyOperatingReturn };

@@ -2,7 +2,12 @@
     const state = {
         selectedStudent: null,
         timer: null,
-        loading: false
+        loading: false,
+        requests: [],
+        readVersion: 0,
+        readPromise: null,
+        readToken: null,
+        dismissing: new Set()
     };
 
     function escapeHtml(value) {
@@ -56,16 +61,29 @@
                 padding: 7px 14px;
                 border: 0;
                 border-radius: 999px;
-                background: #ec4899;
+                background: #f00078;
                 color: #fff;
                 font: inherit;
                 font-size: 0.8rem;
                 font-weight: 650;
                 cursor: pointer;
-                box-shadow: 0 8px 18px rgba(236,72,153,0.18);
+                box-shadow: 0 8px 18px rgba(28,28,36,0.18);
                 white-space: nowrap;
             }
-            .btn-exam-request:hover { background: #db2777; transform: translateY(-1px); }
+            .btn-exam-request:hover { background: #f00078; transform: translateY(-1px); }
+            .exam-request-button-count {
+                display: none;
+                align-items: center;
+                justify-content: center;
+                min-width: 20px;
+                height: 20px;
+                padding: 0 6px;
+                border-radius: 10px;
+                background: #fff;
+                color: #f00078;
+                font-size: .72rem;
+                font-weight: 800;
+            }
             .exam-request-modal-overlay {
                 position: fixed;
                 inset: 0;
@@ -161,8 +179,8 @@
                 display: none;
                 border-radius: 10px;
                 padding: 11px 12px;
-                background: #fdf2f8;
-                color: #9d174d;
+                background: #f5f5f7;
+                color: #f00078;
                 font-size: 0.86rem;
                 font-weight: 650;
             }
@@ -181,7 +199,7 @@
                 cursor: pointer;
             }
             .exam-request-secondary { background: #f3f4f6; color: #374151; }
-            .exam-request-primary { background: #ec4899; color: #fff; }
+            .exam-request-primary { background: #f00078; color: #fff; }
             .exam-request-feedback { min-height: 18px; color: #86868b; font-size: 0.84rem; }
             .exam-request-feedback.error { color: #dc2626; }
             .exam-request-feedback.success { color: #16a34a; }
@@ -215,8 +233,8 @@
                 align-items: center;
                 justify-content: center;
                 border-radius: 999px;
-                background: #fdf2f8;
-                color: #be185d;
+                background: #f5f5f7;
+                color: #f00078;
                 font-weight: 800;
             }
             .exam-request-list {
@@ -295,7 +313,7 @@
                 font-weight: 700;
                 cursor: pointer;
             }
-            .exam-request-schedule { background: #ec4899; color: #fff; }
+            .exam-request-schedule { background: #f00078; color: #fff; }
             .exam-request-dismiss { background: #f3f4f6; color: #4b5563; }
             @media (max-width: 700px) {
                 .exam-request-panel-header { align-items: flex-start; flex-direction: column; }
@@ -470,9 +488,9 @@
                 })
             });
             const payload = await response.json().catch(() => ({ ok: false }));
-            if (!response.ok || !payload.ok) throw new Error(payload.error || 'EXAM_REQUEST_FAILED');
+            if (!response.ok || !payload.ok) throw new Error(payload.message || payload.error || 'EXAM_REQUEST_FAILED');
             feedback('Demande envoyée à l’admin.', 'success');
-            if (isAdminPage()) await window.loadExamRequests?.();
+            if (isAdminPage()) window.loadExamRequests?.({ force: true });
             setTimeout(() => window.closeExamRequestModal(), 700);
         } catch (error) {
             console.error('submit exam request:', error);
@@ -535,7 +553,7 @@
             id: request.id
         }));
         return `
-            <article class="exam-request-card" style="--urgency-color:${color}">
+            <article class="exam-request-card" data-exam-request-id="${escapeHtml(request.id)}" style="--urgency-color:${color}">
                 <h3>${escapeHtml(name)}</h3>
                 <div class="exam-request-meta">
                     <span class="exam-request-pill">${escapeHtml(request.instructor || 'Moniteur')}</span>
@@ -565,8 +583,14 @@
     }
 
     function renderAdminPanel(requests) {
+        state.requests = requests;
         const panel = ensureAdminPanel();
         if (!panel) return;
+        const buttonCount = document.getElementById('examRequestNotificationBadge');
+        if (buttonCount) {
+            buttonCount.textContent = String(requests.length);
+            buttonCount.style.display = requests.length ? 'inline-flex' : 'none';
+        }
         if (!requests.length) {
             panel.style.display = 'none';
             panel.innerHTML = '';
@@ -575,25 +599,40 @@
         panel.style.display = 'block';
         panel.innerHTML = `
             <div class="exam-request-panel-header">
-                <h2><i class="fas fa-flag-checkered" style="color:#ec4899;"></i> Demandes permis à planifier <span class="exam-request-count">${requests.length}</span></h2>
+                <h2><i class="fas fa-flag-checkered" style="color:#f00078;"></i> Demandes permis à planifier <span class="exam-request-count">${requests.length}</span></h2>
                 <button class="btn-exam-request" type="button" onclick="openExamRequestModal()"><i class="fas fa-plus"></i> Nouvelle demande permis</button>
             </div>
             <div class="exam-request-list">${requests.map(requestCard).join('')}</div>
         `;
     }
 
-    window.loadExamRequests = async function loadExamRequests() {
-        if (!isAdminPage() || state.loading) return;
+    window.loadExamRequests = function loadExamRequests({ force = false } = {}) {
+        const authToken = token();
+        if (!isAdminPage() || !authToken) return Promise.resolve();
+        if (document.hidden) {
+            if (force) {
+                ++state.readVersion;
+                state.readPromise = null;
+                state.loading = false;
+            }
+            return Promise.resolve();
+        }
+        if (!force && state.readPromise && state.readToken === authToken) return state.readPromise;
+        const version = ++state.readVersion;
+        state.readToken = authToken;
         state.loading = true;
+        const pending = (async () => {
         try {
             const response = await fetch('/.netlify/functions/exam-requests', {
-                headers: { Authorization: `Bearer ${token()}` },
+                headers: { Authorization: `Bearer ${authToken}` },
                 cache: 'no-store'
             });
             const payload = await response.json().catch(() => ({ ok: false }));
+            if (version !== state.readVersion || token() !== authToken) return;
             if (!response.ok || !payload.ok) throw new Error(payload.error || 'EXAM_REQUESTS_LOAD_FAILED');
             renderAdminPanel(payload.requests || []);
         } catch (error) {
+            if (version !== state.readVersion || token() !== authToken) return;
             console.error('load exam requests:', error);
             if (error.message === 'EXAM_REQUESTS_TABLE_MISSING') {
                 const panel = ensureAdminPanel();
@@ -601,15 +640,21 @@
                     panel.style.display = 'block';
                     panel.innerHTML = `
                         <div class="exam-request-panel-header">
-                            <h2><i class="fas fa-flag-checkered" style="color:#ec4899;"></i> Demandes permis</h2>
+                            <h2><i class="fas fa-flag-checkered" style="color:#f00078;"></i> Demandes permis</h2>
                         </div>
                         <div style="padding:14px;color:#86868b;">La table Supabase des demandes permis doit être installée.</div>
                     `;
                 }
             }
-        } finally {
-            state.loading = false;
         }
+        })().finally(() => {
+            if (state.readPromise === pending) {
+                state.loading = false;
+                state.readPromise = null;
+            }
+        });
+        state.readPromise = pending;
+        return pending;
     };
 
     window.scheduleExamFromRequest = function scheduleExamFromRequest(encoded) {
@@ -630,22 +675,37 @@
     };
 
     window.dismissExamRequest = async function dismissExamRequest(id) {
-        if (!id) return;
+        if (!id || state.dismissing.has(String(id))) return;
+        const authToken = token();
+        if (!authToken) return;
+        state.dismissing.add(String(id));
+        const card = [...document.querySelectorAll('[data-exam-request-id]')]
+            .find(row => row.dataset.examRequestId === String(id));
+        card?.querySelectorAll('button').forEach(button => { button.disabled = true; });
         try {
             const response = await fetch('/.netlify/functions/exam-requests', {
                 method: 'PATCH',
                 headers: {
-                    Authorization: `Bearer ${token()}`,
+                    Authorization: `Bearer ${authToken}`,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({ id, status: 'dismissed' })
             });
             const payload = await response.json().catch(() => ({ ok: false }));
             if (!response.ok || !payload.ok) throw new Error(payload.error || 'EXAM_REQUEST_UPDATE_FAILED');
-            await window.loadExamRequests?.();
+            if (token() !== authToken) return;
+            ++state.readVersion;
+            state.readPromise = null;
+            renderAdminPanel(state.requests.filter(request => String(request.id) !== String(id)));
+            window.showPlanningNotice?.('Demande permis marquée comme traitée.');
+            window.loadExamRequests?.({ force: true });
         } catch (error) {
+            if (token() !== authToken) return;
             console.error('dismissExamRequest:', error);
             alert("Impossible de marquer cette demande comme traitée.");
+        } finally {
+            state.dismissing.delete(String(id));
+            if (card?.isConnected) card.querySelectorAll('button').forEach(button => { button.disabled = false; });
         }
     };
 
@@ -653,11 +713,19 @@
         injectStyles();
         if (isAdminPage()) {
             ensureAdminPanel();
-            setTimeout(() => window.loadExamRequests?.(), 700);
-            setInterval(() => window.loadExamRequests?.(), 15000);
+            window.loadExamRequests?.();
+            setInterval(() => {
+                if (!document.hidden) window.loadExamRequests?.();
+            }, 15000);
         }
         if (isInstructorPage()) {
             ensureModal();
         }
+    });
+    window.addEventListener('auth-session-ready', () => {
+        if (isAdminPage()) window.loadExamRequests?.();
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && isAdminPage()) window.loadExamRequests?.();
     });
 })();

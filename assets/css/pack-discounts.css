@@ -1,0 +1,114 @@
+.seasonal-pack-decoration {
+    position: absolute;
+    z-index: 2;
+    inset-block-end: calc(100% - 1rem);
+    inset-inline-end: 0;
+    width: clamp(6rem, 12vw, 7.75rem);
+    aspect-ratio: 8 / 7;
+    pointer-events: none;
+    filter: drop-shadow(0 .35rem .27rem rgba(28,28,36,0.2784313725490196));
+}
+
+.seasonal-pack-decoration :is(svg, img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+@media (max-width: 768px), (max-width: 1120px) and (pointer: coarse) {
+    :is(#auto-pricing, #manual-pricing) .pack-carousel-track > .pricing-card {
+        display: flex;
+        grid-row: auto;
+        grid-template-rows: none;
+    }
+}
+
+.price-display.seasonal-price-display .price-top-row {
+    display: none !important;
+}
+
+.seasonal-price-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .4rem .6rem;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-bottom: .45rem;
+    color: #1d1d1f;
+    font-size: .83rem;
+    line-height: 1.25;
+}
+
+.seasonal-price-comparison {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .4rem;
+}
+
+.seasonal-previous-price {
+    color: #1a1a1a;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.price-display .discount-previous-price {
+    position: relative;
+    text-decoration: none;
+}
+
+.discount-previous-price::after {
+    content: "";
+    position: absolute;
+    inset: 52% -.13rem auto;
+    height: 2px;
+    border-radius: 2px;
+    background: #f00078;
+    transform: rotate(-8deg);
+    transform-origin: left center;
+    pointer-events: none;
+}
+
+.discount-savings {
+    display: inline-block;
+    border-radius: 999px;
+    padding: .16rem .5rem;
+    background: #def6e7;
+    color: #11633a;
+    font-size: .83rem;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.price-right .discount-savings {
+    margin-inline-start: .4rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .discount-price-reveal .discount-previous-price::after {
+        animation: seasonal-price-strike 5s ease-out infinite;
+    }
+
+    .discount-price-reveal .price {
+        transform-origin: left center;
+        animation: seasonal-price-pop 5s cubic-bezier(.2, .8, .24, 1) infinite;
+    }
+
+    .discount-price-reveal .discount-savings {
+        animation: seasonal-price-pop 5s .21s ease-out infinite backwards;
+    }
+}
+
+@keyframes seasonal-price-strike {
+    0%, 2.4% { transform: rotate(-8deg) scaleX(0); }
+    8.8%, 100% { transform: rotate(-8deg) scaleX(1); }
+}
+
+@keyframes seasonal-price-pop {
+    0%, 8.6% { opacity: 0; transform: translateY(5px) scale(.78); }
+    15% { opacity: 1; transform: translateY(0) scale(1.08); }
+    20%, 100% { opacity: 1; transform: translateY(0) scale(1); }
+}

@@ -1,5 +1,6 @@
 const { assertSessionActive, getBearerToken, getSupabaseAdmin, verifySession } = require('./_lib/auth');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
+const { loadWindow, packDays } = require('./_lib/exam-window');
 
 const FALLBACK_SUBJECT = 'Demande permis à planifier';
 const FALLBACK_PREFIX = 'EXAM_REQUEST::';
@@ -16,7 +17,7 @@ function isMissingTable(error) {
     const message = String(error?.message || error?.details || '');
     return error?.code === '42P01'
         || error?.code === 'PGRST205'
-        || /exam_requests|Could not find the table|relation .* does not exist/i.test(message);
+        || /Could not find the table|relation .* does not exist/i.test(message);
 }
 
 function isSchemaColumnError(error) {
@@ -36,8 +37,7 @@ function addDays(date, days) {
 }
 
 function packDeadlineDays(pack) {
-    const raw = String(pack || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    return raw.includes('premium') || raw.includes('accelere') ? 30 : 365;
+    return packDays(pack);
 }
 
 function transmissionLabel(value, pack) {
@@ -56,13 +56,11 @@ function publicRequest(row) {
     const deadlineDays = Number(row.deadline_days || packDeadlineDays(row.pack || row.pack_label));
     const createdAt = parseDate(row.created_at) || new Date(now);
     const packStartedAt = parseDate(row.pack_started_at || row.created_at) || createdAt;
-    const startedAt = deadlineDays === 30 ? createdAt : packStartedAt;
+    const startedAt = packStartedAt;
     const calculatedDeadlineAt = addDays(startedAt, deadlineDays);
-    const deadlineAt = deadlineDays === 30
-        ? calculatedDeadlineAt
-        : (parseDate(row.deadline_at) || calculatedDeadlineAt);
+    const deadlineAt = parseDate(row.deadline_at) || calculatedDeadlineAt;
     const totalMs = Math.max(1, deadlineDays * 86400000);
-    const elapsedMs = now - startedAt.getTime();
+    const elapsedMs = totalMs - (deadlineAt.getTime() - now);
     const urgency = Math.max(0, Math.min(1, elapsedMs / totalMs));
     const daysLeft = Math.ceil((deadlineAt.getTime() - now) / 86400000);
 
@@ -157,18 +155,28 @@ async function createFallbackRequest(supabase, payload) {
         .select('*')
         .eq('sujet', FALLBACK_SUBJECT)
         .eq('status', fallbackStatus('pending'))
-        .ilike('email', payload.student_email)
+        .ilike('email', payload.student_email.replace(/[\\%_]/g, '\\$&'))
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
     if (existing.error) throw existing.error;
 
-    const query = existing.data?.id
-        ? supabase.from('contact_requests').update(rowPayload).eq('id', existing.data.id).select('*').single()
+    if (existing.data && payload.requested_by_role === 'instructor') {
+        let previous = {};
+        try { previous = JSON.parse(String(existing.data.message || '').slice(FALLBACK_PREFIX.length)); } catch {}
+        if (normalizeEmail(previous.requested_by_email) !== normalizeEmail(payload.requested_by_email))
+            throw Object.assign(new Error('EXAM_REQUEST_ALREADY_PENDING'), { statusCode: 409 });
+    }
+
+    let update = existing.data?.id ? supabase.from('contact_requests').update(rowPayload).eq('id', existing.data.id) : null;
+    if (update && payload.requested_by_role === 'instructor')
+        update = update.eq('status', fallbackStatus('pending')).eq('message', existing.data.message);
+    const query = update ? update.select('*').maybeSingle()
         : supabase.from('contact_requests').insert(rowPayload).select('*').single();
 
     const { data, error } = await query;
     if (error) throw error;
+    if (!data) throw Object.assign(new Error('EXAM_REQUEST_ALREADY_PENDING'), { statusCode: 409 });
     return decodeFallbackRequest(data);
 }
 
@@ -210,7 +218,7 @@ async function markFallbackRequestScheduledByEmail(supabase, studentEmail) {
         .update({ status: fallbackStatus('scheduled'), updated_at: new Date().toISOString() })
         .eq('sujet', FALLBACK_SUBJECT)
         .eq('status', fallbackStatus('pending'))
-        .ilike('email', studentEmail);
+        .ilike('email', studentEmail.replace(/[\\%_]/g, '\\$&'));
     if (error) throw error;
 }
 
@@ -224,7 +232,7 @@ async function fetchLatestProfile(supabase, studentEmail) {
         const { data, error } = await supabase
             .from('users')
             .select(columns)
-            .ilike('email', studentEmail)
+            .ilike('email', studentEmail.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (!error) {
             user = data || null;
@@ -242,7 +250,7 @@ async function fetchLatestProfile(supabase, studentEmail) {
         const { data, error } = await supabase
             .from('inscription_notifications')
             .select(columns)
-            .ilike('user_email', studentEmail)
+            .ilike('user_email', studentEmail.replace(/[\\%_]/g, '\\$&'))
             .order('created_at', { ascending: false })
             .limit(1)
             .maybeSingle();
@@ -256,7 +264,7 @@ async function fetchLatestProfile(supabase, studentEmail) {
     const notifName = notification?.user_name
         || [notification?.user_prenom, notification?.user_nom].filter(Boolean).join(' ').trim();
     const userName = [user?.prenom, user?.nom].filter(Boolean).join(' ').trim();
-    const pack = notification?.pack || user?.forfait || '';
+    const pack = user?.forfait || notification?.pack || '';
     const packLabel = notification?.pack_label || pack;
 
     return {
@@ -276,11 +284,13 @@ async function requesterName(supabase, session) {
     const { data, error } = await supabase
         .from('instructors')
         .select('prenom,nom,email')
-        .ilike('email', email)
+        .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
         .maybeSingle();
     if (error) throw error;
     return clean(data?.prenom || session.profile?.instructor_name || session.profile?.prenom || email, 120);
 }
+
+const { instructorStudentAccess } = require('./_lib/instructor-student-access');
 
 async function createRequest(supabase, session, body) {
     const studentEmail = normalizeEmail(body?.student_email);
@@ -290,14 +300,21 @@ async function createRequest(supabase, session, body) {
         throw error;
     }
 
+    let teacher = null;
+    if (session.app_role === 'instructor') {
+        const access = await instructorStudentAccess(supabase, session);
+        if (!access.emails.includes(studentEmail)) throw Object.assign(new Error('FORBIDDEN'), { statusCode: 403 });
+        teacher = access.instructor;
+    }
     const profile = await fetchLatestProfile(supabase, studentEmail);
-    const instructor = clean(body?.instructor || await requesterName(supabase, session), 120);
-    const deadlineDays = packDeadlineDays(profile.pack || profile.pack_label);
-    const startedAt = new Date();
-    const deadlineAt = addDays(startedAt, deadlineDays);
+    const window = await loadWindow(supabase,studentEmail,{requireReady:true});
+    const instructor = teacher || clean(body?.instructor || await requesterName(supabase, session), 120);
+    const deadlineDays = window.deadline_days;
+    const deadlineAt = new Date(window.deadline_at);
 
     const payload = {
         ...profile,
+        pack_started_at: window.exam_anchor_at,
         student_name: clean(body?.student_name, 180) || profile.student_name,
         instructor,
         requested_by_email: normalizeEmail(session.email),
@@ -311,21 +328,28 @@ async function createRequest(supabase, session, body) {
 
     const existing = await supabase
         .from('exam_requests')
-        .select('id')
-        .ilike('student_email', studentEmail)
+        .select('id,requested_by_email')
+        .ilike('student_email', studentEmail.replace(/[\\%_]/g, '\\$&'))
         .eq('status', 'pending')
         .limit(1)
         .maybeSingle();
     if (isMissingTable(existing.error)) return createFallbackRequest(supabase, payload);
     if (existing.error) throw existing.error;
+    if (existing.data && session.app_role === 'instructor'
+        && normalizeEmail(existing.data.requested_by_email) !== normalizeEmail(session.email)) {
+        throw Object.assign(new Error('EXAM_REQUEST_ALREADY_PENDING'), { statusCode: 409 });
+    }
 
-    const query = existing.data?.id
-        ? supabase.from('exam_requests').update(payload).eq('id', existing.data.id).select('*').single()
+    let update = existing.data?.id ? supabase.from('exam_requests').update(payload).eq('id', existing.data.id) : null;
+    if (update && session.app_role === 'instructor')
+        update = update.eq('status', 'pending').eq('requested_by_email', session.email);
+    const query = update ? update.select('*').maybeSingle()
         : supabase.from('exam_requests').insert(payload).select('*').single();
 
     const { data, error } = await query;
     if (isMissingTable(error)) return createFallbackRequest(supabase, payload);
     if (error) throw error;
+    if (!data) throw Object.assign(new Error('EXAM_REQUEST_ALREADY_PENDING'), { statusCode: 409 });
     return publicRequest(data);
 }
 
@@ -392,7 +416,7 @@ exports.handler = async (event) => {
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
         const status = isMissingTable(error)
             ? 424
-            : error.statusCode || (authErrors.includes(error.message) ? 401 : 500);
+            : error.code === '23505' ? 409 : error.statusCode || (authErrors.includes(error.message) ? 401 : 500);
         console.error('exam-requests:', error.message);
         return response(status, {
             ok: false,
@@ -400,12 +424,14 @@ exports.handler = async (event) => {
                 ? 'EXAM_REQUESTS_STORAGE_MISSING'
                 : authErrors.includes(error.message)
                     ? 'AUTH_REQUIRED'
-                    : error.message || 'EXAM_REQUEST_FAILED'
+                    : error.message || 'EXAM_REQUEST_FAILED',
+            message: error.publicMessage
         });
     }
 };
 
 module.exports._private = {
+    createRequest,
     decodeFallbackRequest,
     encodeFallbackRequest,
     fallbackStatus,

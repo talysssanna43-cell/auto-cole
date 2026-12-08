@@ -1,5 +1,6 @@
 const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
+const { isRetiredInstructor } = require('./instructor-visibility');
 
 const TOKEN_ISSUER = 'auto-ecole-breteuil';
 
@@ -55,7 +56,8 @@ function signSession(profile, remember = false) {
             prenom: profile.prenom || '',
             nom: profile.nom || '',
             telephone: profile.telephone || '',
-            instructor_name: profile.instructor_name || null
+            instructor_name: profile.instructor_name || null,
+            ...(profile.role === 'partner' ? partnerSessionFields(profile) : {})
         }
     };
     const encodedHeader = encodeBase64Url(JSON.stringify(header));
@@ -125,6 +127,86 @@ function deterministicUuid(value) {
     return `${joined.slice(0, 8)}-${joined.slice(8, 12)}-${joined.slice(12, 16)}-${joined.slice(16, 20)}-${joined.slice(20)}`;
 }
 
+function normalizeAccountEmail(value) {
+    return String(value || '').trim().toLowerCase();
+}
+
+async function hasCompletedPaymentForNotification(supabase, email, notification) {
+    const reference = String(notification?.stripe_payment_intent_id || '').trim();
+    const method = String(notification?.payment_method || '').toLowerCase();
+    if (!reference || !(method.startsWith('stripe') || method === 'paypal')) return false;
+    const { data, error } = await supabase.from('payments')
+        .select('user_email,customer_email')
+        .eq('stripe_payment_intent_id', reference)
+        .eq('payment_status', 'completed')
+        .limit(10);
+    if (error) throw error;
+    const normalizedEmail = normalizeAccountEmail(email);
+    return (data || []).some((row) => {
+        return normalizeAccountEmail(row.user_email) === normalizedEmail
+            || normalizeAccountEmail(row.customer_email) === normalizedEmail;
+    });
+}
+
+async function activatePaidPendingRegistration(supabase, email, notification) {
+    const paid = await hasCompletedPaymentForNotification(supabase, email, notification);
+    if (!paid) return false;
+
+    const pending = String(notification?.status || '').toLowerCase() === 'pending';
+    const notificationUpdate = pending ? { status: 'approved' } : {};
+    const pack = String(notification?.pack || '').trim();
+    const isNewCoursePack = pack.startsWith('tarif-');
+    if (isNewCoursePack && Number(notification?.lesson_unit_minutes) !== 45) {
+        notificationUpdate.lesson_unit_minutes = 45;
+    }
+
+    if (Object.keys(notificationUpdate).length) {
+        let notificationQuery = supabase
+            .from('inscription_notifications')
+            .update(notificationUpdate)
+            .eq('stripe_payment_intent_id', String(notification.stripe_payment_intent_id || '').trim());
+        if (pending) notificationQuery = notificationQuery.eq('status', 'pending');
+        if (notification.id) notificationQuery = notificationQuery.eq('id', notification.id);
+        const { error: notificationError } = await notificationQuery;
+        if (notificationError) throw notificationError;
+    }
+
+    if (isNewCoursePack) {
+        // A fresh paid registration has no lesson history. It is safe to repair
+        // the former 120-minute/null placeholder there, while old packs with
+        // historical lessons retain their recorded format.
+        const { data: history, error: historyError } = await supabase
+            .from('reservations')
+            .select('id')
+            .ilike('email', normalizeAccountEmail(email).replace(/[\\%_]/g, '\\$&'))
+            .limit(1);
+        if (historyError) throw historyError;
+        if (!(history || []).length) {
+            const userUpdate = { lesson_unit_minutes: 45 };
+            if (notification.transmission_type) userUpdate.transmission_type = notification.transmission_type;
+            const { error: userError } = await supabase
+                .from('users')
+                .update(userUpdate)
+                .ilike('email', normalizeAccountEmail(email).replace(/[\\%_]/g, '\\$&'))
+                .eq('forfait', pack)
+                .or('lesson_unit_minutes.is.null,lesson_unit_minutes.eq.120')
+                .is('active_lesson_contract_id', null);
+            if (userError) throw userError;
+        }
+    }
+    return true;
+}
+
+async function assertStudentEnrollmentAccess(supabase, email, notification) {
+    if (!notification) return true;
+    const status = String(notification.status || '').trim().toLowerCase();
+    const paymentMethod = String(notification.payment_method || '').trim().toLowerCase();
+    if (['approved', 'accepted'].includes(status) || ['admin', 'cash'].includes(paymentMethod)
+        || (status === 'pending' && paymentMethod === 'contract_review')) return true;
+    if (await activatePaidPendingRegistration(supabase, email, notification)) return true;
+    throw new Error(status === 'rejected' ? 'INSCRIPTION_REJECTED' : 'INSCRIPTION_PENDING');
+}
+
 function publicProfile(payload) {
     return {
         id: payload.profile?.id || null,
@@ -136,18 +218,25 @@ function publicProfile(payload) {
         is_admin: payload.app_role === 'admin',
         is_moniteur: payload.app_role === 'instructor',
         instructor_name: payload.profile?.instructor_name || null,
-        expires_at: payload.exp
+        expires_at: payload.exp,
+        ...(payload.app_role === 'partner' ? partnerSessionFields(payload.profile) : {})
     };
 }
 
+function partnerSessionFields(profile) {
+    const memberId = profile?.partner_member_id;
+    return memberId ? { partner_member_id: memberId, can_manage_partner_access: false }
+        : { can_manage_partner_access: true };
+}
+
 async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
-    const email = String(payload.email || '').toLowerCase();
+    const email = normalizeAccountEmail(payload.email);
     if (payload.app_role === 'student') {
         const [{ data: user, error: userError }, { data: notification, error: notificationError }] = await Promise.all([
-            supabase.from('users').select('id').ilike('email', email).maybeSingle(),
+            supabase.from('users').select('id,prenom,nom,telephone,account_deleted_at').ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle(),
             supabase.from('inscription_notifications')
-                .select('status')
-                .ilike('user_email', email)
+                .select('id,status,payment_method,stripe_payment_intent_id,pack,transmission_type,lesson_unit_minutes')
+                .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
                 .neq('pack', 'Paiement cash')
                 .order('created_at', { ascending: false })
                 .limit(1)
@@ -155,22 +244,54 @@ async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
         ]);
         if (userError) throw userError;
         if (notificationError) throw notificationError;
-        if (!user) throw new Error('ACCOUNT_DISABLED');
-        if (notification?.status === 'pending') throw new Error('INSCRIPTION_PENDING');
-        if (notification?.status === 'rejected') throw new Error('INSCRIPTION_REJECTED');
+        if (!user || user.account_deleted_at || (payload.profile?.id != null && String(user.id) !== String(payload.profile.id))) throw new Error('ACCOUNT_DISABLED');
+        if (payload.profile) for (const field of ['prenom','nom','telephone']) {
+            if (Object.hasOwn(user,field)) payload.profile[field] = user[field] || '';
+        }
+        await assertStudentEnrollmentAccess(supabase, email, notification);
+        const needsNewPackRepair = String(notification?.pack || '').startsWith('tarif-')
+            && Number(notification?.lesson_unit_minutes) !== 45;
+        if (needsNewPackRepair) await activatePaidPendingRegistration(supabase, email, notification);
     } else if (payload.app_role === 'instructor') {
         const { data: instructor, error } = await supabase
             .from('instructors')
-            .select('id,is_active')
-            .ilike('email', email)
+            .select('id,is_active,prenom')
+            .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (error) throw error;
-        if (!instructor || instructor.is_active === false) throw new Error('ACCOUNT_DISABLED');
+        if (!instructor || instructor.is_active === false || isRetiredInstructor(instructor.prenom)
+            || (payload.profile?.id != null && String(instructor.id) !== String(payload.profile.id))) throw new Error('ACCOUNT_DISABLED');
+    } else if (payload.app_role === 'partner') {
+        const {data: partner,error}=await supabase.from('partner_organizations')
+            .select('id,email,prenom,nom,is_active').eq('id',payload.profile?.id).maybeSingle();
+        if(error)throw error;
+        if (!partner || partner.is_active !== true) throw new Error('ACCOUNT_DISABLED');
+        if (payload.profile.partner_member_id) {
+            const { data: member, error: memberError } = await supabase.from('partner_organization_members')
+                .select('id,organization_id,email,prenom,nom,telephone,status')
+                .eq('id', payload.profile.partner_member_id).eq('organization_id', partner.id).maybeSingle();
+            if (memberError) throw memberError;
+            if (!member || member.status !== 'active' || normalizeAccountEmail(member.email) !== email) {
+                throw new Error('ACCOUNT_DISABLED');
+            }
+            Object.assign(payload.profile, { prenom: member.prenom, nom: member.nom, telephone: member.telephone });
+        } else {
+            if (normalizeAccountEmail(partner.email) !== email) throw new Error('ACCOUNT_DISABLED');
+            Object.assign(payload.profile, { prenom: partner.prenom, nom: partner.nom });
+        }
+        Object.assign(payload.profile, partnerSessionFields(payload.profile));
+    } else if (['secretary','marketing'].includes(payload.app_role)) {
+        const {data: staff,error} = await supabase.from('staff_accounts')
+            .select('id,prenom,nom,email,role,is_active').ilike('email',email.replace(/[\\%_]/g,'\\$&')).maybeSingle();
+        if (error) throw error;
+        if (!staff || staff.is_active !== true || staff.role !== payload.app_role
+            || String(staff.id) !== String(payload.profile?.id)) throw new Error('ACCOUNT_DISABLED');
+        payload.profile.prenom=staff.prenom || '';payload.profile.nom=staff.nom || '';
     } else if (payload.app_role === 'admin') {
         const { data: admin, error } = await supabase
             .from('users')
             .select('id,is_admin')
-            .ilike('email', email)
+            .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (error) throw error;
         const configuredAdmin = String(getEnv('ADMIN_EMAIL') || '').trim().toLowerCase();
@@ -182,6 +303,8 @@ async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
 }
 
 module.exports = {
+    activatePaidPendingRegistration,
+    assertStudentEnrollmentAccess,
     assertSessionActive,
     getBearerToken,
     getEnv,

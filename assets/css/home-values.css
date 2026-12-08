@@ -1,0 +1,128 @@
+.home-values-section {
+    padding: 5rem 0;
+    background: #fff;
+}
+
+.home-section-header {
+    max-width: 720px;
+    margin: 0 auto 3rem;
+    text-align: center;
+}
+
+.home-section-header h2 {
+    margin-bottom: 0.9rem;
+    color: var(--text-dark);
+    font-size: 3rem;
+    line-height: 1.12;
+    letter-spacing: 0;
+}
+
+.home-section-header p {
+    color: #6b7280;
+    font-size: 1.05rem;
+    line-height: 1.65;
+}
+
+.home-values-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.home-value-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 390px;
+    padding: 0;
+    overflow: hidden;
+    border-radius: 18px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+}
+
+.home-value-card:nth-child(1) { background: #dcebff; }
+.home-value-card:nth-child(2) { background: #e4f4cd; }
+.home-value-card:nth-child(3) { background: #ffd9d3; }
+.home-value-card:nth-child(4) { background: #ddd1f6; }
+.home-value-card:nth-child(5) { background: #cfe9ff; }
+
+.home-value-card::before {
+    content: none;
+}
+
+.home-value-card img {
+    display: block;
+    width: calc(100% - 3rem);
+    height: 220px;
+    flex: 0 0 auto;
+    margin: 1.75rem auto 0.5rem;
+    padding: 0;
+    border-radius: 0;
+    object-fit: contain;
+    object-position: center;
+}
+
+.home-value-card h3,
+.home-value-card p {
+    margin-right: 0;
+    margin-left: 0;
+}
+
+.home-value-card h3 {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 1rem 1.35rem 0.55rem;
+    color: var(--text-dark);
+    font-size: 1.2rem;
+}
+
+.home-value-card p {
+    flex: 1;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 0 1.35rem 1.35rem;
+    color: #5f6472;
+    font-size: 0.95rem;
+    line-height: 1.55;
+}
+
+@media (max-width: 1100px) {
+    .home-values-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .home-values-section {
+        padding: 3.5rem 0;
+    }
+
+    .home-section-header h2 {
+        font-size: 2rem;
+    }
+
+    .home-values-grid {
+        display: flex;
+        gap: 1rem;
+        margin: 0 -1.25rem;
+        padding: 0 1.25rem 1rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .home-values-grid::-webkit-scrollbar {
+        display: none;
+    }
+
+    .home-value-card {
+        flex: 0 0 min(82vw, 320px);
+        min-height: 390px;
+        scroll-snap-align: start;
+    }
+
+    .home-value-card img {
+        height: 205px;
+    }
+}

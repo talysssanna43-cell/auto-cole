@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <title>Suivi de ta demande · Auto-École Breteuil</title>
+    <style>
+        :root { color-scheme: light; font-family: Arial, sans-serif; color: #19192e; background: #f8f8fb; }
+        * { box-sizing: border-box; }
+        body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+        main { width: min(100%, 560px); padding: 32px; border: 1px solid #ebeaf0; border-radius: 16px; background: #fff; box-shadow: 0 14px 40px #19192e10; }
+        h1 { margin: 0 0 16px; font-size: clamp(1.6rem, 4vw, 2rem); }
+        p { line-height: 1.6; }
+        label { display: block; font-weight: 700; margin: 18px 0 7px; }
+        input, select { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #b8b8c4; border-radius: 9px; background: #fff; color: #19192e; font: inherit; }
+        button { min-height: 46px; padding: 10px 18px; margin-top: 22px; border: 2px solid #f00078; border-radius: 9px; background: #f00078; color: #fff; font: 700 1rem Arial, sans-serif; cursor: pointer; }
+        button:disabled { opacity: .55; cursor: wait; }
+        #message { margin-top: 18px; font-weight: 700; }
+        @media (max-width: 480px) { main { padding: 24px; } button { width: 100%; } }
+    </style>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-e706fe2ca971.css">
+</head>
+<body>
+<main>
+    <h1 id="title">Suivi de ta demande</h1>
+    <p id="intro">Merci d’avoir contacté l’Auto-École Breteuil.</p>
+    <form id="answerForm" hidden>
+        <div id="callbackFields" hidden>
+            <label for="callbackDate">Quel jour souhaites-tu être contacté ?</label>
+            <input id="callbackDate" name="callback_date" type="date" autocomplete="off">
+            <label for="callbackSlot">Quel créneau te convient ?</label>
+            <select id="callbackSlot" name="callback_slot">
+                <option value="">Choisis un créneau</option>
+                <option>entre 09h00 et 10h00</option><option>entre 10h00 et 11h00</option>
+                <option>entre 11h00 et 12h00</option><option>entre 14h00 et 15h00</option>
+                <option>entre 15h00 et 16h00</option><option>entre 16h00 et 17h00</option>
+                <option>entre 17h00 et 18h00</option>
+            </select>
+        </div>
+        <button id="submitButton" type="submit">Confirmer ma réponse</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+</main>
+<script src="assets/js/contact-checkin-answer.js" defer></script>
+</body>
+</html>

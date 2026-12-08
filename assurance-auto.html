@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <title>Devis d’assurance auto · Auto-École Breteuil</title>
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/css/site-fonts.css">
+    <link rel="stylesheet" href="/assets/css/partner-portal.css">
+    <link rel="stylesheet" href="/assets/css/auto-insurance.css?v=20261126-destinataires">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-3e7c54233929.css">
+</head>
+<body data-insurance-view="student">
+<header class="pp-header">
+    <a href="/espace-eleve.html" class="pp-brand">
+        <img src="/assets/performance/logo-332-d4c31104e6e3.webp" width="64" height="50" alt="">
+        <span><strong>Auto-École <b>Breteuil</b></strong><small>Espace élève</small></span>
+    </a>
+    <nav><a href="/espace-eleve.html">Mon espace</a></nav>
+</header>
+<main class="pp-main insurance-main" id="insuranceStudent">
+    <p id="insuranceDemo" class="pp-demo" hidden>Démonstration avec des données fictives</p>
+    <div class="pp-heading insurance-heading">
+        <div>
+            <h1>Recevoir des devis d’assurance auto</h1>
+            <p>Renseigne ton véhicule une seule fois pour transmettre ta demande à tous nos assureurs partenaires.</p>
+        </div>
+    </div>
+    <p id="insuranceStatus" role="status" aria-live="polite">Chargement de ton dossier…</p>
+    <a class="pp-button pp-secondary insurance-sign-in" href="/connexion.html?redirect=assurance-auto.html" hidden id="insuranceSignIn">Me connecter</a>
+    <section class="pp-panel insurance-confirmation" id="insuranceSuccess" aria-labelledby="insuranceSuccessTitle" hidden>
+        <h2 id="insuranceSuccessTitle" tabindex="-1">Demande transmise</h2>
+        <p id="insuranceSuccessDetails"></p>
+    </section>
+    <form id="insuranceForm" class="insurance-form" hidden>
+        <p class="insurance-legend">Les champs marqués d’un astérisque sont obligatoires.</p>
+        <fieldset class="pp-panel insurance-step">
+            <legend>Ton véhicule</legend>
+            <div class="pp-form">
+                <label>Marque *<input name="make" required maxlength="70" placeholder="Par exemple Renault"></label>
+                <label>Modèle et version *<input name="model" required maxlength="100" placeholder="Par exemple Clio V TCe 90"></label>
+                <label>Année de première mise en circulation *<input name="year" type="number" min="1900" step="1" required inputmode="numeric" placeholder="Par exemple 2022"></label>
+                <label>Énergie *<select name="fuel" required>
+                    <option value="">Choisir</option><option value="petrol">Essence</option><option value="diesel">Diesel</option><option value="hybrid">Hybride</option><option value="electric">Électrique</option><option value="other">Autre</option>
+                </select></label>
+                <label>Immatriculation (facultatif)<input name="registration_number" maxlength="16" autocapitalize="characters" placeholder="AA-123-AA"></label>
+                <label>Kilométrage annuel estimé *<input name="annual_km" type="number" min="1" max="150000" step="1" required inputmode="numeric" placeholder="Par exemple 10 000"></label>
+                <label>Usage principal *<select name="usage" required>
+                    <option value="">Choisir</option><option value="personal">Déplacements privés</option><option value="commute">Privé et trajets domicile-travail</option><option value="professional">Déplacements professionnels</option>
+                </select></label>
+                <label>Stationnement habituel la nuit *<select name="parking" required>
+                    <option value="">Choisir</option><option value="street">Dans la rue</option><option value="private">Parking privé</option><option value="garage">Garage fermé</option>
+                </select></label>
+                <label>Code postal du stationnement *<input name="postal_code" required inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" title="5 chiffres"></label>
+                <label>Commune du stationnement *<input name="city" required maxlength="100" autocomplete="address-level2"></label>
+            </div>
+        </fieldset>
+        <fieldset class="pp-panel insurance-step">
+            <legend>Ton permis et tes coordonnées</legend>
+            <div class="pp-form">
+                <label>Prénom *<input name="first_name" required maxlength="100" autocomplete="given-name"></label>
+                <label>Nom *<input name="last_name" required maxlength="100" autocomplete="family-name"></label>
+                <label>Date de naissance *<input name="birth_date" type="date" required autocomplete="bday"></label>
+                <label>Date d’obtention du permis *<input name="license_date" type="date" required></label>
+                <label>As-tu déjà été assuré à ton nom ? *<select name="previously_insured" required>
+                    <option value="">Choisir</option><option value="no">Non</option><option value="yes">Oui</option>
+                </select></label>
+                <label id="insuranceBonus" hidden>Coefficient bonus-malus (facultatif)<input name="bonus_malus" type="number" min="0.50" max="3.50" step="0.01" inputmode="decimal" placeholder="Par exemple 1,00"></label>
+                <label id="insuranceClaims" hidden>Nombre de sinistres sur les 36 derniers mois (facultatif)<input name="claims_last_36_months" type="number" min="0" max="30" step="1" inputmode="numeric"></label>
+                <label>Par quel moyen préfères-tu être contacté ? *<select name="preferred_contact" required>
+                    <option value="email">Par e-mail</option><option value="phone">Par téléphone</option>
+                </select></label>
+                <label>E-mail du dossier<input name="contact_email" type="email" readonly autocomplete="email"></label>
+                <label><span>Téléphone <span id="insurancePhoneRequirement">(facultatif)</span></span><input name="telephone" type="tel" maxlength="30" autocomplete="tel"></label>
+            </div>
+        </fieldset>
+        <fieldset class="pp-panel insurance-step">
+            <legend>Assureurs destinataires</legend>
+            <ul class="insurance-recipients" id="insuranceRecipients"></ul>
+            <label class="insurance-check insurance-consent">
+                <input name="sharing_consent" type="checkbox" required>
+                <span>J’autorise l’Auto-École Breteuil à transmettre les informations de ma demande à tous les assureurs partenaires listés pour qu’ils puissent me contacter au sujet de mon devis.</span>
+            </label>
+            <a class="insurance-privacy" href="/confidentialite.html#assurance-auto" target="_blank" rel="noopener">Protection de tes données et exercice de tes droits</a>
+        </fieldset>
+        <p id="insuranceFormFeedback" role="alert" hidden></p>
+        <div class="insurance-actions"><button type="submit">Transmettre ma demande</button></div>
+    </form>
+</main>
+<script src="/assets/vendor/supabase/supabase-2.43.4.js"></script>
+<script src="/assets/js/supabaseClient.js"></script>
+<script src="/assets/js/auto-insurance.js?v=20261126-destinataires"></script>
+</body>
+</html>

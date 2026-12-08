@@ -1,0 +1,31 @@
+.admin-task-overview { margin-bottom:24px; }
+.admin-task-overview > h2, .admin-task-status { position:absolute; width:1px; height:1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.admin-task-overview .quick-stats { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; margin-bottom:0; }
+.admin-task-overview .stat-pill { position:relative; display:flex; align-items:center; gap:12px; width:100%; min-width:0; min-height:88px; padding:16px; border:1px solid transparent; border-radius:18px; background:#fff; color:#191919; box-shadow:0 4px 24px rgba(0,0,0,.04); }
+.admin-task-overview .admin-task-card { padding-right:22px; border-radius:18px!important; font:inherit; text-align:left; cursor:pointer; }
+.admin-task-card:hover, .admin-task-card[aria-expanded="true"] { background:#f5f5f7; }
+.admin-task-card[data-attention="true"] { border-color:#f5f5f7; }
+.admin-task-overview .stat-icon { flex:0 0 44px; width:44px; height:44px; border-radius:12px; font-size:18px; background:#f4f4f5; color:#666; }
+.admin-task-overview .stat-icon-today, #inscriptionPill .stat-icon { background:#f5f5f7; color:#f00078; }
+.admin-task-overview .stat-icon-week { background:#edfaf1; color:#21a653; }
+.admin-task-overview .stat-icon-students { background:#fff6e9; color:#d67a00; }
+#cancellationPill .stat-icon { background:#ffe9e9; color:#d82436; }
+.admin-task-overview .stat-info { min-width:0; }
+.admin-task-overview .stat-label { margin:0; color:#555; font-size:14px; font-weight:500; line-height:1.35; overflow-wrap:break-word; }
+.admin-task-overview .stat-value { margin:2px 0; color:#191919; font-size:27px; font-weight:600; line-height:1.1; font-variant-numeric:tabular-nums; }
+#inscriptionPill .stat-value { color:#f00078; }
+#cancellationPill .stat-value { color:#d82436; }
+.admin-task-dot { position:absolute; top:12px; right:12px; display:block; width:8px; height:8px; border-radius:50%; background:#d82436; }
+.admin-task-dot[hidden] { display:none; }
+.admin-task-card:focus-visible { outline:3px solid #191919; outline-offset:3px; }
+@media(max-width:1499px) { .admin-task-overview .quick-stats { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:650px) {
+    .admin-task-overview .quick-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+    .admin-task-overview .stat-pill { gap:9px; min-height:90px; padding:12px; }
+    .admin-task-overview .admin-task-card { padding-right:18px; }
+    .admin-task-overview .stat-icon { flex-basis:34px; width:34px; height:38px; font-size:16px; border-radius:10px; }
+    .admin-task-overview .stat-label { font-size:13px; }
+    .admin-task-overview .stat-value { font-size:25px; }
+    .admin-task-dot { top:9px; right:9px; width:7px; height:7px; }
+}
+@media(max-width:359px) { .admin-task-overview .quick-stats { grid-template-columns:minmax(0,1fr); } }

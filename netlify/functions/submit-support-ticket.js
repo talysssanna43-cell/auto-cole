@@ -27,7 +27,7 @@ exports.handler = async (event) => {
 
         const body = parseJsonBody(event);
         if (!body) return response(400, { ok: false, error: 'INVALID_BODY' });
-        const rate = consumeRateLimit(event, {
+        const rate = await consumeRateLimit(event, {
             scope: 'support-ticket',
             identifier: session.email,
             limit: 8,

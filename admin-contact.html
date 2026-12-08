@@ -1,13 +1,17 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <title>Demandes de Contact - Admin</title>
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-inscriptions.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
+    <link rel="stylesheet" href="assets/css/auto-insurance.css?v=20261126-orientation">
+    <link rel="stylesheet" href="assets/css/admin-organization-invoices.css?v=20261203">
+    <link rel="stylesheet" href="assets/css/admin-funded-training.css">
     <style>
         :root {
             --bg: #f5f5f7;
@@ -266,6 +270,133 @@
             margin-bottom: 2.5rem;
         }
 
+        .prospect-offer {
+            margin-bottom: 1.5rem;
+            padding: clamp(16px, 3vw, 24px);
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+        }
+        .prospect-offer-fields {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.5fr);
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        #prospectOfferForm .prospect-offer-fields { align-items: start; }
+        .prospect-offer-choice { display: grid; gap: 12px; }
+        .prospect-offer-choice label[hidden] { display: none; }
+        @media (min-width: 621px) {
+            #prospectOfferForm .prospect-offer-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (min-width: 1050px) {
+            #prospectOfferForm .prospect-offer-fields {
+                grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.4fr) minmax(0, 1.3fr);
+            }
+        }
+        .prospect-offer-fields label { display: grid; gap: 4px; font-weight: 600; }
+        .prospect-offer-fields input,
+        .prospect-offer-fields select,
+        .prospect-offer-fields textarea {
+            min-width: 0;
+            min-height: 40px;
+            padding: 8px 10px;
+            color: var(--text);
+            background: var(--card);
+            border: 1px solid #8e8e93;
+            border-radius: 8px;
+            font: inherit;
+        }
+        .prospect-offer-button {
+            min-height: 40px;
+            padding: 8px 14px;
+            color: #fff;
+            background: #0058ad;
+            border: 0;
+            border-radius: 8px;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .prospect-offer-button:disabled { opacity: 0.58; cursor: default; }
+        .prospect-offer :focus-visible { outline: 2px solid #0058ad; outline-offset: 3px; }
+        .prospect-offer-feedback { margin: 10px 0 0; font-size: 0.92rem; }
+        .prospect-offer-feedback:empty { margin: 0; }
+        .prospect-offer-feedback[data-state="error"] { color: #a72519; }
+        .partner-quote-list { display: grid; gap: 12px; margin-top: 16px; }
+        .partner-quote-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .partner-quote-identity { display: grid; min-width: 0; gap: 4px; overflow-wrap: anywhere; }
+        .partner-quote-identity small { color: var(--text2); }
+        .partner-quote-code {
+            display: inline-block;
+            justify-self: start;
+            padding: 3px 8px;
+            border-radius: 6px;
+            background: #f0f1f3;
+            color: #414955;
+            font-size: .82rem;
+            font-weight: 700;
+        }
+        .partner-quote-code[data-code-included] { background: #e8f5ed; color: #174e34; }
+        #partnerQuoteReviewCode { margin: 0 0 12px; }
+        .partner-quote-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        #partnerQuoteReviewDialog {
+            box-sizing: border-box;
+            width: min(660px, calc(100% - 24px));
+            max-height: calc(100vh - 24px);
+            max-height: calc(100dvh - 24px);
+            margin: auto;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            color: var(--text);
+        }
+        #partnerQuoteReviewDialog::backdrop { background: rgb(16 18 27 / 55%); }
+        .partner-quote-review-fields {
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        }
+        .partner-quote-review-wide { grid-column: 1 / -1; }
+        .partner-quote-review-fields label[hidden] { display: none; }
+        .partner-quote-training {
+            min-width: 0;
+            margin: 20px 0 0;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+        .partner-quote-training legend { padding: 0 6px; font-weight: 700; }
+        .partner-quote-training-hint { margin: 0 0 10px; color: var(--text2); font-size: .9rem; }
+        .partner-quote-training-rate { margin: 0; font-size: .9rem; font-weight: 650; }
+        @media (max-width: 520px) {
+            #partnerQuoteReviewPanel .section-heading { align-items: flex-start; flex-direction: column; gap: 6px; }
+        }
+        .prospect-offer-preview { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--border); }
+        .prospect-offer-preview h3 { margin: 0; font-size: 1.1rem; }
+        .prospect-offer-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 12px; margin: 10px 0 14px; }
+        .prospect-offer-meta dt { font-weight: 700; }
+        .prospect-offer-meta dd { margin: 0; overflow-wrap: anywhere; }
+        .prospect-offer-preview iframe {
+            display: block;
+            width: 100%;
+            height: clamp(340px, 65vh, 640px);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: var(--bg);
+        }
+        .prospect-offer-approval { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 10px; }
+        .prospect-offer-approval input { margin: 4px 0 0; }
+        @media (max-width: 620px) {
+            .prospect-offer-fields { grid-template-columns: 1fr; }
+        }
+
         .advisor-agenda {
             display: block;
         }
@@ -348,8 +479,8 @@
             flex: 0 0 auto;
             padding: 0.75rem 1rem;
             border-radius: 999px;
-            background: #fdf2f8;
-            color: #db2777;
+            background: #f5f5f7;
+            color: #f00078;
             font-weight: 900;
         }
 
@@ -421,10 +552,10 @@
             gap: 0.75rem;
             min-width: 0;
             padding: 1rem;
-            border-left: 5px solid #ec4899;
+            border-left: 5px solid #f00078;
             border-radius: 16px;
-            background: linear-gradient(135deg, #fff 0%, #fff7fb 100%);
-            box-shadow: 0 8px 22px rgba(236,72,153,0.10);
+            background: linear-gradient(135deg, #fff 0%, #f5f5f7 100%);
+            box-shadow: 0 8px 22px rgba(28,28,36,0.1);
         }
 
         .agenda-call-card.is-done {
@@ -459,8 +590,8 @@
             flex: 0 0 auto;
             padding: 0.35rem 0.65rem;
             border-radius: 999px;
-            background: #fdf2f8;
-            color: #db2777;
+            background: #f5f5f7;
+            color: #f00078;
             font-size: 0.72rem;
             font-weight: 900;
             white-space: nowrap;
@@ -481,6 +612,18 @@
             overflow-wrap: anywhere;
             white-space: pre-wrap;
         }
+
+        .checkin-note {
+            margin: 0.8rem 0;
+            padding: 0.85rem 1rem;
+            border: 1px solid #f00078;
+            border-radius: 12px;
+            background: #f5f5f7;
+            color: #f00078;
+            line-height: 1.5;
+            font-weight: 600;
+        }
+        .checkin-note.is-complete { border-color: #86efac; background: #f0fdf4; color: #166534; }
 
         .agenda-card-contact {
             display: flex;
@@ -542,12 +685,12 @@
             align-items: center;
             padding: 1.15rem 1.25rem;
             border-bottom: 1px solid rgba(0,0,0,0.06);
-            background: linear-gradient(135deg, #fff 0%, #fdf2f8 100%);
+            background: linear-gradient(135deg, #fff 0%, #f5f5f7 100%);
         }
 
         .agenda-day-kicker {
             display: block;
-            color: #ec4899;
+            color: #f00078;
             font-size: 0.76rem;
             font-weight: 800;
             text-transform: uppercase;
@@ -568,7 +711,7 @@
             min-width: 36px;
             height: 36px;
             border-radius: 999px;
-            background: #ec4899;
+            background: #f00078;
             color: white;
             font-size: 0.95rem;
         }
@@ -592,7 +735,7 @@
         }
 
         .agenda-time {
-            color: #ec4899;
+            color: #f00078;
             font-weight: 800;
             font-size: 0.92rem;
         }
@@ -839,8 +982,14 @@
             .btn-logout { padding: 8px 10px !important; font-size: 0.74rem !important; }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-4c68fed23e84.css">
 </head>
-<body>
+<body class="admin-app" data-insurance-view="admin-contact">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <!-- Topbar -->
     <nav class="topbar">
         <div class="topbar-inner">
@@ -856,6 +1005,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html" class="active">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -871,7 +1021,7 @@
     </nav>
 
     <!-- Main Content -->
-    <main class="main">
+    <main class="main aa-main">
         <div class="header-section">
             <h1>Demandes de Contact</h1>
             <p>Gérez les demandes de contact et les rappels conseiller.</p>
@@ -879,14 +1029,153 @@
                 <select id="statusFilter" class="filter-select">
                     <option value="tous">Tous les statuts</option>
                     <option value="nouveau">Nouveaux</option>
-                    <option value="en_cours">En cours</option>
-                    <option value="resolu">Résolus</option>
+                    <option value="en_cours">Vue</option>
+                    <option value="resolu">Contactés</option>
                 </select>
-                <button onclick="loadContactRequests()" class="btn-refresh">
+                <button onclick="loadContactRequests()" class="btn-refresh" id="adminContactRefresh">
                     <i class="fas fa-sync-alt"></i> Actualiser
                 </button>
             </div>
         </div>
+
+        <section class="prospect-offer" id="partnerQuoteReviewPanel" aria-labelledby="partnerQuoteReviewTitle" hidden>
+            <div class="section-heading">
+                <h2 id="partnerQuoteReviewTitle">Devis des organismes</h2>
+                <p id="partnerQuoteReviewCount" role="status"></p>
+            </div>
+            <div class="partner-quote-list" id="partnerQuoteReviewList"></div>
+            <p class="prospect-offer-feedback" id="partnerQuoteReviewFeedback" role="status"></p>
+        </section>
+        <div id="organizationInvoicesMount"></div>
+        <dialog class="prospect-offer" id="partnerQuoteReviewDialog" aria-labelledby="partnerQuoteReviewDialogTitle">
+            <div class="section-heading">
+                <h2 id="partnerQuoteReviewDialogTitle">Valider le devis</h2>
+                <button class="btn-refresh" type="button" id="partnerQuoteReviewClose">Fermer</button>
+            </div>
+            <p id="partnerQuoteReviewRecipient"></p>
+            <p class="partner-quote-code" id="partnerQuoteReviewCode"></p>
+            <form id="partnerQuoteReviewForm" autocomplete="off">
+                <div class="prospect-offer-fields partner-quote-review-fields" id="partnerQuoteReviewFields"></div>
+                <fieldset class="partner-quote-training" id="partnerQuoteTrainingProgram">
+                    <legend>Programme de formation</legend>
+                    <p class="partner-quote-training-hint" id="partnerQuoteTrainingHint">Ces informations figurent dans l’annexe du devis validé.</p>
+                    <div class="prospect-offer-fields partner-quote-review-fields">
+                        <label class="partner-quote-review-wide">Objectifs de la formation
+                            <textarea name="training_objectives" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                        <label class="partner-quote-review-wide">Contenu de la formation
+                            <textarea name="training_content" rows="3" maxlength="1800" required></textarea>
+                        </label>
+                        <label class="partner-quote-review-wide">Moyens pédagogiques et techniques
+                            <textarea name="training_means" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                        <label>Date de début de conduite
+                            <input name="training_starts_on" type="date" required>
+                        </label>
+                        <label>Date de fin de conduite
+                            <input name="training_ends_on" type="date" required>
+                        </label>
+                        <p class="partner-quote-training-hint partner-quote-review-wide" id="partnerQuoteTrainingHoursHint">Saisissez 2:30 pour 2 h 30. Indiquez 0 si aucune durée n’est prévue pour ce format.</p>
+                        <label>Durée en présentiel
+                            <input name="training_onsite_hours" type="text" maxlength="9" placeholder="h:mm" aria-describedby="partnerQuoteTrainingHoursHint" required>
+                        </label>
+                        <label>Durée à distance
+                            <input name="training_remote_hours" type="text" maxlength="9" placeholder="h:mm" aria-describedby="partnerQuoteTrainingHoursHint" required>
+                        </label>
+                        <p class="partner-quote-training-rate partner-quote-review-wide" id="partnerQuoteTrainingRate" role="status" hidden></p>
+                        <label class="partner-quote-review-wide">Modalités de déroulement
+                            <textarea name="training_delivery" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                        <label class="partner-quote-review-wide">Suivi de la formation
+                            <textarea name="training_tracking" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                        <label class="partner-quote-review-wide">Évaluation des acquis
+                            <textarea name="training_assessment" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                        <label class="partner-quote-review-wide">Modalités de règlement
+                            <textarea name="training_payment_terms" rows="2" maxlength="1800" required></textarea>
+                        </label>
+                    </div>
+                </fieldset>
+                <button class="prospect-offer-button" type="submit">Valider le devis</button>
+                <p class="prospect-offer-feedback" id="partnerQuoteReviewError" role="alert"></p>
+            </form>
+        </dialog>
+
+        <details class="prospect-offer">
+            <summary>Importer des demandes partenaires</summary>
+            <form id="partnerLeadImportForm" autocomplete="off">
+                <div class="prospect-offer-fields">
+                    <label>Source
+                        <select name="source">
+                            <option value="permifast">PermiFast</option>
+                            <option value="pagesjaunes">PagesJaunes / Solocal</option>
+                        </select>
+                    </label>
+                    <label>Lot de demandes (JSON) <textarea name="leads" rows="5" required maxlength="240000" spellcheck="false"></textarea></label>
+                </div>
+                <button class="prospect-offer-button" type="submit">Vérifier l’import</button>
+                <button class="prospect-offer-button" id="partnerLeadImportSave" type="button" disabled>Enregistrer</button>
+                <p class="prospect-offer-feedback" id="partnerLeadImportFeedback" role="status"></p>
+            </form>
+        </details>
+
+        <section class="prospect-offer insurance-panel insurance-contact-panel" id="insuranceReferralAdminPanel" aria-labelledby="insuranceReferralAdminTitle" hidden>
+            <h2 id="insuranceReferralAdminTitle">Clients orientés par nos assureurs</h2>
+            <p id="insuranceReferralAdminStatus" role="status" aria-live="polite" hidden></p>
+            <div class="insurance-list" id="insuranceReferralAdminList"></div>
+            <button type="button" class="prospect-offer-button insurance-more" id="insuranceReferralAdminMore" hidden>Afficher les orientations suivantes</button>
+        </section>
+
+        <section class="prospect-offer" aria-labelledby="prospectOfferTitle">
+            <div class="section-heading">
+                <div>
+                    <h2 id="prospectOfferTitle">Envoyer le mail prospect</h2>
+                    <p>Préparez le récapitulatif demandé après l’appel et relisez-le avant de valider l’envoi.</p>
+                </div>
+            </div>
+            <form id="prospectOfferForm" autocomplete="off">
+                <div class="prospect-offer-fields">
+                    <label>Prénom <input type="text" name="firstName" maxlength="80" required></label>
+                    <label>Nom <input type="text" name="lastName" maxlength="80" required></label>
+                    <label>E-mail <input type="email" name="email" maxlength="254" required></label>
+                    <div class="prospect-offer-choice">
+                        <label>Catégorie de forfaits
+                            <select name="category" required>
+                                <option value="" disabled selected>Choisir une catégorie</option>
+                                <option value="accelere">Permis accéléré</option>
+                                <option value="manuelle">Boîte manuelle</option>
+                                <option value="automatique">Boîte automatique</option>
+                                <option value="accompagnee">Conduite accompagnée</option>
+                                <option value="supervisee">Conduite supervisée</option>
+                                <option value="sans-permis">Voiture sans permis</option>
+                                <option value="intensif">Permis intensif</option>
+                            </select>
+                        </label>
+                        <label id="prospectOfferCourseChoice" hidden>Nombre de cours par forfait
+                            <select name="courseCount" required disabled></select>
+                        </label>
+                    </div>
+                </div>
+                <button class="prospect-offer-button" id="prospectOfferGenerate" type="submit">Générer le mail</button>
+            </form>
+            <p class="prospect-offer-feedback" id="prospectOfferFeedback" role="status" tabindex="-1"></p>
+            <div class="prospect-offer-preview" id="prospectOfferPreview" hidden>
+                <h3 id="prospectOfferPreviewTitle" tabindex="-1">Aperçu avant envoi</h3>
+                <dl class="prospect-offer-meta">
+                    <dt>Destinataire</dt><dd id="prospectOfferRecipient"></dd>
+                    <dt>Catégorie</dt><dd id="prospectOfferCategory"></dd>
+                    <dt>Objet</dt><dd id="prospectOfferSubject"></dd>
+                    <dt>Période</dt><dd id="prospectOfferPeriod"></dd>
+                </dl>
+                <iframe id="prospectOfferFrame" title="Aperçu du mail prospect" sandbox="" referrerpolicy="no-referrer"></iframe>
+                <label class="prospect-offer-approval">
+                    <input id="prospectOfferConsent" type="checkbox">
+                    <span>Je confirme que ce prospect a demandé ce récapitulatif par e-mail.</span>
+                </label>
+                <button class="prospect-offer-button" id="prospectOfferSend" type="button" disabled>Valider l’envoi</button>
+            </div>
+        </section>
 
         <!-- Stats -->
         <div class="stats-grid">
@@ -962,12 +1251,17 @@
         </div>
     </main>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js?v=3"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
-    <script src="assets/js/admin-contact.js?v=3"></script>
-    <script src="assets/js/admin-notif-badge.js"></script>
-    <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin,secretary"></script>
+    <script src="assets/js/admin-contact.js?v=20261203-devis-partenaires"></script>
+    <script src="assets/js/admin-partner-quotes.js?v=20261207-suivi-financeurs" defer></script>
+    <script src="assets/js/admin-organization-invoices.js?v=20261207-suivi-financeurs" defer></script>
+    <script src="assets/js/insurance-partner-exchange.js?v=20261126" defer></script>
+    <script src="assets/js/admin-prospect-offer.js?v=20261117-offer-courses" defer></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
+    <script src="assets/js/admin-mobile-menu.js?v=20261104-staff"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>

@@ -1,0 +1,8 @@
+.admin-messages-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:24px}
+.admin-messages-heading h1{margin:0 0 8px;font-size:30px;color:#191919}.admin-messages-heading p{margin:0;color:#666;line-height:1.6}
+.admin-messages-heading a,.admin-messages-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 18px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#f00078;font:inherit;line-height:1.5;text-decoration:none;cursor:pointer}
+.admin-messages-page .lm-layout{height:clamp(450px,calc(100dvh - 280px),800px);grid-template-columns:300px minmax(0,1fr)}
+.admin-messages-links{display:flex;gap:24px;flex-wrap:wrap;margin-top:20px}.admin-messages-links a{color:#f00078;min-height:48px;display:flex;align-items:center}
+.admin-messages-actions{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.admin-messages-actions button[aria-expanded=true]{background:#f00078;color:#fff;border-color:#f00078}
+.admin-profile-messages .lm-layout{height:450px;grid-template-columns:220px minmax(0,1fr)}.admin-profile-messages .lm-compact .lm-layout{height:auto;grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px){.admin-messages-heading{align-items:flex-start;flex-direction:column}.admin-messages-heading h1{font-size:26px}.admin-messages-page .lm-layout,.admin-profile-messages .lm-layout{grid-template-columns:minmax(0,1fr)}.admin-messages-page .lm-layout{height:clamp(420px,calc(100dvh - 310px),700px)}.admin-messages-actions{display:grid;grid-template-columns:1fr}.admin-messages-actions button{width:100%}}

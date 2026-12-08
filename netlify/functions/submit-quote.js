@@ -1,6 +1,9 @@
 const crypto = require('crypto');
 const { getEnv, getSupabaseAdmin } = require('./_lib/auth');
 const { validatePurchase } = require('./_lib/catalog');
+const { offers, pricePartnerOffer } = require('./_lib/partner-portal');
+const { quotePackDetails } = require('./_lib/quote-pack-details');
+const { freezeQuoteDocument, quoteValidityText } = require('./_lib/quote-document');
 const { sendResendEmail } = require('./_lib/exam-email');
 const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 const { consumeRateLimit } = require('./_lib/rate-limit');
@@ -15,6 +18,8 @@ const DEFAULT_ADMIN_EMAIL = 'breteuilautoecole@gmail.com';
 const FINANCING_OPTIONS = new Set(['CPF', 'Mission Locale', 'Département 13', 'France Travail', 'Autre']);
 const AVAILABILITY_OPTIONS = new Set(['', 'Semaine', 'Week-end', 'Flexible']);
 const OBJECTIVE_OPTIONS = new Set(['', 'Permis rapidement', 'Budget', 'Confort planning']);
+const TRAINING_PACK = /^tarif-(?:chill|zen|premium|accelere|aac|supervisee)(?:-auto)?(?:-accelere)?-\d+$/;
+const CODE_OPTIONS = new Set(['with_code', 'without_code']);
 
 function text(value, maxLength = 500) {
     return String(value || '')
@@ -46,23 +51,27 @@ function canonicalOfferName(packId, hours, transmission) {
     if (packId.startsWith('tarif-')) {
         const withoutPrefix = packId.slice('tarif-'.length);
         const lastDash = withoutPrefix.lastIndexOf('-');
-        const basePack = withoutPrefix.slice(0, lastDash).replace(/-auto$/, '');
+        const basePack = withoutPrefix.slice(0, lastDash).replace(/-auto(?=-|$)/, '');
         const labels = {
             chill: 'Permis Chill',
             premium: 'Permis Premium',
             accelere: 'Permis Accéléré',
             aac: 'Conduite accompagnée',
-            supervisee: 'Conduite supervisée'
+            supervisee: 'Conduite supervisée',
+            'aac-accelere': 'Conduite accompagnée accélérée',
+            'supervisee-accelere': 'Conduite supervisée accélérée',
+            zen: 'Permis Chill'
         };
         const label = labels[basePack];
         if (label) return `${label} - boîte ${transmission === 'auto' ? 'automatique' : 'manuelle'} - ${hours} cours`;
     }
 
     const fixedLabels = {
-        am: 'Permis Young - voiture sans permis - 8 cours',
+        am: 'Permis AM - voiture sans permis',
         'code-etudiant': 'Code de la route - Pack Étudiant',
         'code-classique': 'Code de la route - Pack Classique',
         'carte-rdv': 'Rendez-vous préalable ou pédagogique',
+        'carte-evaluation': "Cours d'évaluation initiale",
         'carte-accompagnement-manual': "Accompagnement à l'examen - boîte manuelle",
         'carte-accompagnement-auto': "Accompagnement à l'examen - boîte automatique"
     };
@@ -81,13 +90,11 @@ function normalizeQuoteRequest(body) {
     const transmission = text(body.transmission, 20).toLowerCase();
     const organismeEmail = cleanEmail(body.organisme_email);
     const createdAt = new Date();
-    const validUntil = new Date(createdAt);
-    validUntil.setDate(validUntil.getDate() + 30);
 
     return {
         reference: quoteReference(createdAt),
         createdAt,
-        validUntil,
+        validUntil: null,
         prenom: text(body.prenom, 100),
         nom: text(body.nom, 100),
         age,
@@ -98,6 +105,7 @@ function normalizeQuoteRequest(body) {
         organisme: text(body.organisme, 180),
         organismeEmail,
         packId,
+        codeOption: text(body.code_option, 20),
         amountCents,
         hours,
         transmission,
@@ -112,7 +120,7 @@ function normalizeQuoteRequest(body) {
     };
 }
 
-function validateQuoteRequest(quote) {
+function validateQuoteRequest(quote, pricing) {
     if (
         !quote.prenom
         || !quote.nom
@@ -135,15 +143,25 @@ function validateQuoteRequest(quote) {
         return 'INVALID_QUOTE_REQUEST';
     }
 
-    const validOffer = validatePurchase({
-        amount: quote.amountCents,
-        hours: quote.hours,
-        transmission: quote.transmission
-    }, quote.packId);
-    if (!validOffer) return 'INVALID_OFFER';
+    const offerAt = pricing?.offerAt || quote.createdAt;
+    if (TRAINING_PACK.test(quote.packId)) {
+        const pack = offers(offerAt).find(offer => offer.id === quote.packId);
+        if (!pack || pack.courses !== quote.hours || pack.transmission !== quote.transmission) return 'INVALID_OFFER';
+        if (!CODE_OPTIONS.has(quote.codeOption)) return 'INVALID_QUOTE_CODE_OPTION';
+
+        const { amountCents, examBundle } = pricePartnerOffer(pack, quote.codeOption);
+        if (quote.amountCents !== amountCents) return 'INVALID_OFFER';
+        quote.financedTraining = true;
+        quote.partnerExamBundle = examBundle;
+    } else if (!validatePurchase({
+        amount: quote.amountCents, hours: quote.hours, transmission: quote.transmission
+    }, quote.packId)) return 'INVALID_OFFER';
 
     quote.offerName = canonicalOfferName(quote.packId, quote.hours, quote.transmission);
     if (!quote.offerName) return 'INVALID_OFFER';
+    quote.packDetails = quotePackDetails(quote);
+    if (!quote.packDetails.included.length) return 'INVALID_OFFER';
+    Object.assign(quote, freezeQuoteDocument(quote, offerAt));
     return '';
 }
 
@@ -156,7 +174,12 @@ function storedMessage(quote) {
         `Disponibilités : ${quote.disponibilite || 'Non renseignées'}`,
         `Objectif : ${quote.objectif || 'Non renseigné'}`,
         `Montant estimatif TTC : ${(quote.amountCents / 100).toFixed(2)} EUR`,
+        quoteValidityText(quote),
         `Pack : ${quote.packId}`,
+        'Contenu du pack :',
+        ...quote.packDetails.included.map(item => `- ${item}`),
+        ...quote.packDetails.notIncluded.map(item => `Non inclus : ${item}`),
+        ...quote.packDetails.conditions.map(item => `Précision : ${item}`),
         quote.message && `Message : ${quote.message}`
     ].filter(Boolean).join('\n');
 }
@@ -171,7 +194,7 @@ async function sendQuoteEmails(quote) {
         sendResendEmail({
             to: quote.email,
             replyTo: adminEmail,
-            subject: `Votre devis ${quote.reference} - Auto-Ecole Breteuil`,
+            subject: `Votre estimation ${quote.reference} - Auto-Ecole Breteuil`,
             html: clientQuoteEmailHtml(quote),
             attachments: [pdfAttachment]
         }),
@@ -203,7 +226,7 @@ exports.handler = async (event) => {
     const quote = normalizeQuoteRequest(body);
     if (quote.botField) return response(200, { ok: true, ignored: true });
 
-    const limited = consumeRateLimit(event, {
+    const limited = await consumeRateLimit(event, {
         scope: 'submit-quote',
         identifier: quote.email || quote.telephone,
         limit: 4,
@@ -215,7 +238,7 @@ exports.handler = async (event) => {
         });
     }
 
-    const validationError = validateQuoteRequest(quote);
+    const validationError = validateQuoteRequest(quote, { offerAt: new Date() });
     if (validationError) return response(400, { ok: false, error: validationError });
 
     try {

@@ -1,4 +1,5 @@
 const { getEnv } = require('./auth');
+const { firstBookingEvaluationStatus } = require('./first-booking-evaluation');
 
 function escapeHtml(value) {
     return String(value || '').replace(/[&<>'"]/g, (character) => ({
@@ -59,6 +60,25 @@ async function sendDecisionEmail(supabase, notificationId) {
         const name = escapeHtml(claimed.user_name || 'élève');
         const reason = escapeHtml(claimed.rejection_message || 'Dossier incomplet');
         const siteUrl = (getEnv('URL', ['SITE_URL']) || 'https://autoecolebreteuil.com').replace(/\/$/, '');
+        const studentLink = (target) => escapeHtml(`${siteUrl}/connexion.html?redirect=${encodeURIComponent(target)}`);
+        let evaluationBlock = '';
+        if (approved && hasDrivingPreparationAccess(claimed)) {
+            try {
+                const evaluation = await firstBookingEvaluationStatus(supabase, claimed.user_email);
+                if (evaluation.blocked) {
+                    evaluationBlock = `<p><strong>Avant votre première réservation, complétez votre fiche générale d’évaluation.</strong> Vous la trouverez dans votre espace élève : <strong>Plus → Évaluation de départ</strong>. Les réponses confidentielles restent facultatives.</p>
+                       <p><a href="${studentLink('evaluation-depart.html')}">Compléter ma fiche d’évaluation</a></p>`;
+                }
+            } catch (evaluationError) {
+                // The booking guard remains authoritative. A temporary read failure
+                // must not change an approved registration or invent an obligation.
+                console.warn('registration welcome evaluation:', evaluationError.message);
+            }
+        }
+        const availabilityBlock = approved
+            ? `<p><strong>Petit conseil :</strong> indiquez vos disponibilités pour nous aider à vous proposer des cours adaptés à votre emploi du temps. Dans votre espace élève, ouvrez <strong>Plus → Mes disponibilités</strong>.</p>
+               <p><a href="${studentLink('espace-eleve.html#mon-parcours-availability')}">Indiquer mes disponibilités</a></p>`
+            : '';
         const preparationBlock = approved && hasDrivingPreparationAccess(claimed)
             ? `<p>Votre plateforme de préparation conduite est également ouverte. Elle vous permet de réviser avant vos cours et de suivre les séances déjà validées.</p>
                <p><a href="${siteUrl}/cours-theorique.html">Accéder à ma préparation permis</a></p>`
@@ -67,7 +87,9 @@ async function sendDecisionEmail(supabase, notificationId) {
             ? `<p>Bonjour <strong>${name}</strong>,</p>
                <p>Votre inscription à l'Auto-Ecole Breteuil est validée.</p>
                <p>Vous pouvez maintenant vous connecter avec l'adresse e-mail et le mot de passe choisis lors de l'inscription.</p>
-               <p><a href="${siteUrl}/connexion.html">Accéder à mon espace élève</a></p>
+               <p><a href="${studentLink('espace-eleve.html')}">Accéder à mon espace élève</a></p>
+               ${evaluationBlock}
+               ${availabilityBlock}
                ${preparationBlock}`
             : `<p>Bonjour <strong>${name}</strong>,</p>
                <p>Votre inscription ne peut pas être validée en l'état.</p>

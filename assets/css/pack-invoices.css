@@ -1,0 +1,17 @@
+.pack-invoice-dialog{max-width:900px;width:calc(100% - 24px);max-height:90vh;overflow:auto;padding:24px;background:#fff;border-radius:20px;color:#172033}
+.pack-invoice-dialog header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.pack-invoice-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.pack-invoice-card{padding:20px;border:1px solid #dce3ec;border-radius:16px;background:#fff;color:#172033;min-width:0}
+.pack-invoice-card h3{margin:12px 0;font-size:1.1rem;line-height:1.4}.pack-invoice-card p{font-size:.85rem;overflow-wrap:anywhere;color:#526079}
+.pack-invoice-paid{display:inline-block;background:#09894b;color:white;padding:4px 10px;border-radius:20px;font-weight:700;font-size:.8rem}
+.pack-invoice-unverified{display:inline-block;background:#b94f00;color:white;padding:4px 10px;border-radius:20px;font-weight:700;font-size:.8rem}
+.pack-invoice-card dl>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.pack-invoice-card dd{margin:0;white-space:nowrap;font-weight:700}
+.pack-invoice-settlements{display:grid;gap:14px;margin-bottom:20px}
+.pack-invoice-settlement h3{margin-top:0}
+.pack-invoice-settlement dl>div:nth-last-child(-n+2){border-top:1px solid #dce3ec}
+.pack-invoice-bottom{display:flex;justify-content:space-between;gap:16px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.pack-invoice-bottom small,.pack-invoice-bottom strong{display:block}.pack-invoice-bottom strong{font-size:1.4rem;margin-top:4px}
+.pack-invoice-bottom button,.pack-invoices-profile-button{background:#006dd4;color:white;border:0;border-radius:10px;padding:12px 16px;cursor:pointer;font-weight:700}
+.pack-invoices-profile-button{margin-bottom:16px}.pack-invoice-bottom button:disabled{opacity:.65;cursor:wait}
+.pack-invoice-history{margin-top:24px}.pack-invoice-history summary{cursor:pointer;font-weight:700;padding:12px 0}
+.pack-invoice-dialog header button{border:1px solid #dce3ec;background:white;border-radius:10px;padding:10px 14px;cursor:pointer}

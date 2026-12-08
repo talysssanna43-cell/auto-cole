@@ -150,6 +150,14 @@
     color: #1d1d1f;
 }
 
+.discovery-badge {
+    grid-column: 1 / -1;
+}
+
+.discovery-badge .info-value {
+    overflow-wrap: anywhere;
+}
+
 /* Footer */
 .inscription-card-footer {
     padding: 1.25rem 1.5rem;
@@ -204,13 +212,13 @@
 }
 
 .btn-inscription-reject {
-    background: linear-gradient(135deg, #ee0979 0%, #ff6a00 100%);
+    background: linear-gradient(135deg, #f00078 0%, #ff6a00 100%);
     color: white;
 }
 
 .btn-inscription-reject:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(238, 9, 121, 0.4);
+    box-shadow: 0 4px 12px rgba(240,0,120,0.4);
 }
 
 .btn-inscription-view i,

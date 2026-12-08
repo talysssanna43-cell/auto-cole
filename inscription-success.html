@@ -3,13 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Inscription réussie - Auto-Ecole Breteuil</title>
-    <link rel="stylesheet" href="assets/css/style.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <title>Inscription reçue - Auto-Ecole Breteuil</title>
+    <link rel="stylesheet" href="/assets/performance/min-a62789455246/style.css" data-minify-source="assets/css/style.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <style>
         body {
             min-height: 100vh;
-            background: radial-gradient(circle at top, rgba(255,105,180,0.15), rgba(233,30,99,0.1));
+            background: radial-gradient(circle at top, rgba(28,28,36,0.15), rgba(28,28,36,0.1));
             margin: 0;
             padding: 0;
         }
@@ -27,7 +28,7 @@
             max-width: 600px;
             width: 100%;
             text-align: center;
-            box-shadow: 0 40px 90px rgba(233,30,99,0.2);
+            box-shadow: 0 40px 90px rgba(28,28,36,0.2);
         }
         .success-icon {
             font-size: 4rem;
@@ -50,33 +51,74 @@
             justify-content: center;
         }
         .actions a {
-            min-width: 220px;
+            min-width: 0;
+            flex: 1 1 220px;
+            max-width: 100%;
             text-align: center;
         }
+        @media (max-width: 600px) {
+            .success-page { padding: 1.5rem; }
+            .success-card { padding: 2rem 1.5rem; }
+            h1 { font-size: 2rem; }
+        }
     </style>
+    <link rel="stylesheet" href="/assets/performance/min-efcafc0085d5/button-shapes.css" data-minify-source="assets/css/button-shapes.css?v=1">
+    <script data-seasonal-offer-bar src="/assets/performance/min-9d84efb34543/seasonal-offer-bar.js" defer data-minify-source="/assets/js/seasonal-offer-bar.js?v=20261110"></script>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-7a0823f0d26a.css">
 </head>
 <body>
-    <nav class="navbar" id="navbar">
+    <nav data-navigation-prepared="true" class="navbar site-unified-navigation" id="navbar">
         <div class="container"><div class="nav-wrapper">
             <a href="index.html" class="logo"><img src="assets/logo.png" alt="Auto-Ecole Breteuil"><span>Auto-Ecole <strong>Breteuil</strong></span></a>
-            <button class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
-            <ul class="nav-menu" id="navMenu"><li><a href="index.html">Accueil</a></li><li><a href="recrutement.html">Recrutement</a></li><li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li><li><a href="tarifs.html">Tarifs</a></li><li><a href="contact.html">Contact</a></li></ul>
+            <button aria-expanded="false" type="button" class="mobile-menu-toggle" id="mobileMenuToggle" aria-label="Ouvrir le menu"><span></span><span></span><span></span></button>
+            <ul data-unified-navigation="true" class="nav-menu" id="navMenu">
+            <li><a href="index.html">Accueil</a></li>
+            <li><a href="recrutement.html">Recrutement</a></li>
+            <li><a href="qui-sommes-nous.html">Qui sommes-nous</a></li>
+            <li class="site-training-menu">
+            <button class="site-training-trigger" type="button" aria-expanded="false" aria-haspopup="true">
+                <span>Permis de conduire</span>
+                <i class="fas fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <div class="site-training-panel">
+                <a class="site-training-heading" href="permis-b.html">
+                    <i class="fas fa-car-side" aria-hidden="true"></i>
+                    <span>Permis B</span>
+                </a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=manual#permis-b">Boîte manuelle</a>
+                <a class="site-training-link" href="tarifs.html?formation=permis&transmission=auto#permis-b">Boîte automatique</a>
+                <a class="site-training-link" href="permis-accelere.html">Permis accéléré</a>
+                <a class="site-training-link" href="permis-intensif.html">Permis Express</a>
+                <div class="site-training-separator" aria-hidden="true"></div>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html?formation=aac&amp;packs=1#conduite-accompagnee"><i class="fas fa-people-roof" aria-hidden="true"></i>Conduite accompagnée / conduite supervisée</a>
+                <a class="site-training-link site-training-link-secondary" href="tarifs.html"><i class="fas fa-tags" aria-hidden="true"></i>Nos tarifs</a>
+            </div>
+        </li>
+            <li><a href="contact.html">Contact</a></li>
+        </ul>
             <div class="nav-actions"><a href="connexion.html" class="btn-secondary">Se connecter</a><a href="inscription.html" class="btn-primary">S'inscrire</a></div>
         </div></div>
     </nav>
     <main class="success-page">
     <div class="success-card">
         <div class="success-icon"><i class="fas fa-check-circle"></i></div>
-        <h1>Inscription validée</h1>
-        <p>Bienvenue chez Auto-Ecole Breteuil ! Ton espace élève est prêt. Tu peux maintenant te connecter pour réserver tes heures de conduite.</p>
+        <h1 id="registrationSuccessTitle">Inscription reçue</h1>
+        <p id="registrationSuccessDetail">Merci ! Ton inscription est enregistrée et ton espace élève est accessible immédiatement. Tu peux te connecter pour consulter ton dossier et suivre la validation de tes pièces par l’Auto-École Breteuil.</p>
         <div class="actions">
-            <a href="connexion.html" class="btn-primary btn-large"><i class="fas fa-sign-in-alt"></i> Se connecter</a>
-            <a href="index.html" class="btn-secondary btn-large"><i class="fas fa-home"></i> Retour à l'accueil</a>
+            <a href="index.html" class="btn-primary btn-large"><i class="fas fa-home"></i> Retour à l'accueil</a>
+            <a href="connexion.html" class="btn-secondary btn-large"><i class="fas fa-sign-in-alt"></i> Se connecter</a>
         </div>
     </div>
     </main>
-    <script src="assets/js/site-footer.js?v=22"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script>
+        if (new URLSearchParams(location.search).get('contrat') === 'en-attente') {
+            document.getElementById('registrationSuccessTitle').textContent = 'Demande reçue';
+            document.getElementById('registrationSuccessDetail').textContent = 'Ton dossier est transmis à l’agence. Aucun règlement n’a été demandé. Connecte-toi pour suivre ton dossier et retrouver les documents de formation lorsqu’ils seront prêts.';
+        }
+    </script>
+    <script src="/assets/performance/min-169bfe00a914/main.js" data-minify-source="assets/js/main.js"></script>
+    <script src="/assets/performance/min-96503ff9e954/site-footer.js" data-minify-source="assets/js/site-footer.js?v=20261204-menu-aac"></script>
+    <script src="/assets/performance/min-845b83f2bb91/text-encoding-fix.js" data-minify-source="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
 </body>
 </html>
 

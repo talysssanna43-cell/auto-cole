@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Paiements Code Rousseau - Admin</title>
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
+    <title>Accès Pass Rousseau - Admin</title>
     <meta name="robots" content="noindex,nofollow">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
     <link rel="stylesheet" href="assets/css/admin-inscriptions.css">
     <link rel="stylesheet" href="assets/css/admin-mobile.css?v=3">
     <style>
@@ -214,6 +215,50 @@
             margin-bottom: 1rem;
             opacity: 0.3;
         }
+
+        .page-heading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+        .page-heading h1 { margin: 0 0 6px; font-size: 2rem; letter-spacing: 0; }
+        .page-heading p { margin: 0; color: var(--text2); font-size: .95rem; }
+        .external-link { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid #d8dce4; border-radius: 6px; background: #fff; color: #435269; font-size: .82rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+        .manual-card { margin-bottom: 24px; padding: 20px; border: 1px solid #e0e4ea; border-left: 4px solid var(--blue); border-radius: 8px; background: #fff; }
+        .manual-card h2 { margin: 0; font-size: 1rem; }
+        .manual-card > p { margin: 5px 0 16px; color: var(--text2); font-size: .82rem; line-height: 1.5; }
+        .manual-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr)); gap: 10px; }
+        .manual-field { display: grid; gap: 6px; }
+        .manual-field span { color: #435269; font-size: .72rem; font-weight: 700; }
+        .manual-field input { min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid #cfd5df; border-radius: 5px; font: inherit; }
+        .manual-confirmations { display: flex; flex-wrap: wrap; gap: 12px 20px; margin: 14px 0; }
+        .confirmation-check { display: flex; align-items: flex-start; gap: 8px; color: #435269; font-size: .78rem; font-weight: 600; line-height: 1.4; }
+        .confirmation-check input { width: 16px; height: 16px; flex: 0 0 auto; accent-color: var(--blue); }
+        .manual-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .access-btn { min-height: 38px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border-radius: 5px; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+        .access-btn.primary { border: 0; background: var(--blue); color: #fff; }
+        .access-btn.secondary { border: 1px solid #cfd5df; background: #fff; color: #435269; }
+        .access-btn:disabled { cursor: not-allowed; opacity: .5; }
+        .manual-feedback { color: var(--text2); font-size: .78rem; font-weight: 700; }
+        .manual-feedback.success { color: #18733f; }
+        .manual-feedback.error { color: #b42318; }
+        .access-card.pending { border-left: 4px solid var(--orange); }
+        .access-card.active { border-left: 4px solid var(--green); }
+        .access-card.suspended, .access-card.expired { border-left: 4px solid var(--red); }
+        .access-status { display: inline-flex; padding: 6px 9px; border-radius: 4px; background: #eef1f5; color: #58667a; font-size: .72rem; font-weight: 800; }
+        .access-status.pending { background: #fff2df; color: #915600; }
+        .access-status.active { background: #e7f8ef; color: #157a45; }
+        .access-status.suspended, .access-status.expired { background: #fff0ef; color: #a62920; }
+        .activation-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); align-items: end; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #edf0f4; }
+        .payment-user, .payment-info, .manual-card { overflow-wrap: anywhere; }
+        .expiry-field input { min-width: 0; width: 100%; }
+        .expiry-field { display: grid; gap: 5px; color: #435269; font-size: .72rem; font-weight: 700; }
+        .expiry-field small { color: var(--text2); font-weight: 500; }
+        .expiry-field input { min-height: 38px; padding: 0 9px; border: 1px solid #cfd5df; border-radius: 5px; font: inherit; }
+        .access-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #edf0f4; }
+        .access-date { color: var(--text2); font-size: .76rem; }
+        @media (max-width: 760px) {
+            .page-heading { flex-direction: column; }
+            .manual-grid, .activation-box { grid-template-columns: 1fr; }
+            .access-actions { align-items: stretch; flex-direction: column; }
+            .access-btn { width: 100%; }
+        }
     
         /* En-tete admin unifie */
         .topbar { height: 52px !important; background: rgba(255,255,255,0.78) !important; display: flex !important; align-items: center !important; padding: 0 24px !important; }
@@ -237,8 +282,14 @@
             .btn-logout { padding: 8px 10px !important; font-size: 0.74rem !important; }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+<link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261105-first-render">
+<link rel="stylesheet" href="assets/css/admin-space-app.css?v=20261106-break-reschedule">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-9ee8740fb4ff.css">
 </head>
-<body>
+<body class="admin-app">
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="topbar">
         <div class="topbar-inner">
             <a href="index.html" class="topbar-brand">Auto-Ecole Breteuil</a>
@@ -253,6 +304,7 @@
                 <a href="admin-analytics.html">Analytics</a>
                 <a href="admin-comptabilite.html">Comptabilit&eacute;</a>
                 <a href="admin-moniteurs.html">Moniteurs</a>
+                <a href="admin-vehicules.html">Véhicules</a>
                 <a href="admin-support.html">Support <span class="notif-badge" id="supportBadge" style="display: none;">0</span></a>
                 <a href="admin-contact.html">Contact <span class="notif-badge" id="contactBadge" style="display: none;">0</span></a>
                 <a href="admin-code-rousseau.html" class="active">Code Rousseau <span class="notif-badge" id="codeRousseuBadge" style="display: none;">0</span></a>
@@ -267,50 +319,70 @@
         </div>
     </nav>
 
-    <div class="main-content">
-        <div style="margin-bottom: 2rem;">
-            <h1 style="font-size: 2rem; font-weight: 700; margin-bottom: 0.5rem;">
-                <i class="fas fa-book"></i> Paiements Code Rousseau
-            </h1>
-            <p style="color: var(--text2); font-size: 0.95rem;">Notifications des inscriptions au Code de la route</p>
+    <main class="main-content aa-main">
+        <div class="page-heading">
+            <div>
+                <h1><i class="fas fa-traffic-light"></i> Accès Pass Rousseau</h1>
+                <p>Un paiement crée une demande. L’accès élève est affiché seulement après confirmation du compte Easy Système.</p>
+                <p><a href="code-b.html?prevalidation=1#tests">Prévalidation du Code B Breteuil</a></p>
+            </div>
+            <a class="external-link" href="https://www.easysysteme.fr/backoffice/legacy/eleves" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square"></i>Ouvrir Easy Système</a>
         </div>
+
+        <section class="manual-card">
+            <h2>Accès créé et réglé au bureau</h2>
+            <p>À utiliser uniquement après encaissement et création effective du compte PassRousseau. Le site ne demande ni ne conserve le mot de passe de l’élève.</p>
+            <form id="manualAccessForm">
+                <div class="manual-grid">
+                    <label class="manual-field"><span>E-mail de l’élève *</span><input name="email" type="email" required autocomplete="off"></label>
+                    <label class="manual-field"><span>Nom de l’élève</span><input name="student_name" maxlength="180" autocomplete="off"></label>
+                    <label class="manual-field"><span>Montant réglé</span><input name="amount_paid" type="number" min="0" step="0.01" inputmode="decimal"></label>
+                    <div class="manual-field"><span>Durée d’accès</span><strong>12 mois à partir de la date d’inscription enregistrée</strong></div>
+                </div>
+                <div class="manual-confirmations">
+                    <label class="confirmation-check"><input name="payment_confirmed" value="yes" type="checkbox" required><span>Je confirme que le règlement a été encaissé au bureau.</span></label>
+                    <label class="confirmation-check"><input name="external_account_confirmed" value="yes" type="checkbox" required><span>Je confirme que le compte PassRousseau existe dans Easy Système.</span></label>
+                </div>
+                <div class="manual-actions"><button class="access-btn primary" type="submit"><i class="fas fa-check"></i>Activer dans l’espace élève</button><span class="manual-feedback" id="manualAccessFeedback" role="status"></span></div>
+            </form>
+        </section>
 
         <!-- Stats -->
         <div class="stats-grid">
             <div class="stat-card">
-                <div class="stat-label">Total paiements</div>
-                <div class="stat-value" id="statTotal">0</div>
+                <div class="stat-label">À activer</div>
+                <div class="stat-value" id="statPending" style="color: var(--orange);">0</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Non lus</div>
-                <div class="stat-value" id="statUnread" style="color: var(--blue);">0</div>
+                <div class="stat-label">Accès actifs</div>
+                <div class="stat-value" id="statActive" style="color: var(--green);">0</div>
             </div>
             <div class="stat-card">
-                <div class="stat-label">Revenus total</div>
-                <div class="stat-value" id="statRevenue" style="color: var(--green);">0€</div>
+                <div class="stat-label">À vérifier</div>
+                <div class="stat-value" id="statAttention" style="color: var(--red);">0</div>
             </div>
         </div>
 
         <!-- Filtres -->
         <div class="filter-tabs">
-            <button class="filter-btn active" data-filter="all">Tous</button>
-            <button class="filter-btn" data-filter="unread">Non lus</button>
-            <button class="filter-btn" data-filter="read">Lus</button>
+            <button class="filter-btn active" data-filter="pending">À activer</button>
+            <button class="filter-btn" data-filter="active">Actifs</button>
+            <button class="filter-btn" data-filter="all">Tous</button>
         </div>
 
         <!-- Liste des paiements -->
         <div id="paymentsList">
             <div class="empty-state">
                 <i class="fas fa-spinner fa-spin"></i>
-                <p>Chargement des paiements...</p>
+                <p>Chargement des accès...</p>
             </div>
         </div>
-    </div>
+    </main>
 
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="assets/js/supabaseClient.js"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="admin"></script>
-    <script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="admin"></script>
+    <script type="text/plain" id="legacy-code-rousseau-admin">
         (function() {
             'use strict';
 
@@ -498,9 +570,11 @@
             }, { once: true });
         })();
     </script>
-    <script src="assets/js/admin-notif-badge.js"></script>
+    <script src="assets/js/admin-code-access.js?v=3"></script>
+    <script src="assets/js/admin-notif-badge.js?v=20261203-devis-partenaires"></script>
     <script src="assets/js/admin-mobile-menu.js?v=3"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
+<script src="assets/js/admin-space-app.js?v=20261111-inscription-entete"></script>
 </body>
 </html>
 

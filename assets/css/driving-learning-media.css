@@ -1,0 +1,8 @@
+.lesson-video-chapters { border-top: 1px solid #dfe5eb; margin-top: 14px; }
+.lesson-video-chapters summary { padding: 16px 0; cursor: pointer; font-weight: 600; }
+.lesson-video-chapters > div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; }
+.lesson-video-chapters button { display: flex; align-items: baseline; gap: 12px; border: 0; border-radius: 4px; padding: 10px 8px; background: transparent; text-align: left; font: inherit; color: #191b30; cursor: pointer; min-width: 0; }
+.lesson-video-chapters button:hover { background: #f5f5f7; }
+.lesson-video-chapters button:focus-visible { outline: 2px solid #f00078; outline-offset: 2px; }
+.lesson-video-chapters time { flex: 0 0 48px; font-variant-numeric: tabular-nums; color: #f00078; }
+@media (max-width: 640px) { .lesson-video-chapters > div { grid-template-columns: minmax(0, 1fr); } }

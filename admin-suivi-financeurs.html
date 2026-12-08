@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Suivi des financeurs – Auto-École Breteuil</title>
+    <link rel="icon" href="/assets/favicon.png">
+    <link rel="stylesheet" href="/assets/css/site-fonts.css">
+    <link rel="stylesheet" href="/assets/css/partner-portal.css?v=20261204-acces">
+    <link rel="stylesheet" href="/assets/css/admin-funded-training.css">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-ea3ba0173975.css">
+</head>
+<body>
+    <header class="pp-header">
+        <a href="/admin-planning.html" class="pp-brand">
+            <img src="/assets/performance/logo-332-d4c31104e6e3.webp" width="64" height="50" alt="">
+            <span><strong>Auto-École <b>Breteuil</b></strong><small>Administration</small></span>
+        </a>
+        <nav aria-label="Administration">
+            <a href="/admin-planning.html">Planning</a>
+            <a href="/admin-partenaires.html">Partenaires</a>
+            <a href="/admin-contact.html">Devis et factures</a>
+            <a href="/admin-suivi-financeurs.html" aria-current="page">Suivi des financeurs</a>
+        </nav>
+    </header>
+    <main class="pp-main funding-admin">
+        <div class="pp-heading">
+            <div>
+                <h1>Suivi des formations financées</h1>
+                <p>Les accords de financement, les séances justifiées, les factures et les virements reçus.</p>
+            </div>
+            <button type="button" class="pp-secondary" id="fundingReload" hidden>Actualiser</button>
+        </div>
+        <p id="fundingFeedback" role="status" aria-live="polite">Chargement…</p>
+
+        <section class="pp-panel" id="fundingPicker" aria-labelledby="fundingPickerTitle" hidden>
+            <h2 id="fundingPickerTitle">Choisir un dossier</h2>
+            <div class="funding-fields">
+                <label>Dossier de financement
+                    <select id="fundingCaseSelect"><option value="">Choisir un dossier existant</option></select>
+                </label>
+                <label>Devis partenaire validé
+                    <select id="fundingQuoteSelect"><option value="">Choisir un devis pour un nouveau dossier</option></select>
+                </label>
+            </div>
+        </section>
+
+        <section class="pp-panel" id="fundingNew" aria-labelledby="fundingNewTitle" hidden>
+            <h2 id="fundingNewTitle">Ouvrir un dossier de financement</h2>
+            <div id="fundingQuoteSummary" class="funding-context"></div>
+            <p id="fundingUnlinked" hidden>Il faut d’abord rattacher le candidat à sa fiche élève depuis <a href="/admin-partenaires.html">l’espace partenaires</a>.</p>
+            <form id="fundingCaseForm">
+                <fieldset class="funding-fields">
+                    <legend>Accord écrit</legend>
+                    <label>Référence de l’accord<input name="agreement_reference" required minlength="3" maxlength="180"></label>
+                    <label>Date de signature de l’accord<input name="accepted_on" type="date" required></label>
+                    <label>Début autorisé de la formation<input name="starts_on" type="date" required></label>
+                    <label>Fin autorisée de la formation<input name="ends_on" type="date" required></label>
+                    <label class="funding-wide">Accord signé (PDF, 1,5 Mo maximum)
+                        <input name="agreement" type="file" accept=".pdf,application/pdf" required>
+                    </label>
+                </fieldset>
+                <div class="funding-section-head">
+                    <h3>Payeurs et échéances</h3>
+                    <button class="pp-secondary" type="button" id="fundingAddPayer">Ajouter un payeur</button>
+                </div>
+                <p>Indique qui paie Breteuil selon l’accord. Pour chaque échéance, saisis les minutes de formation à justifier au total depuis le début.</p>
+                <div id="fundingPayers" class="funding-stack"></div>
+                <p id="fundingCoverage" class="funding-coverage" role="status"></p>
+                <button type="submit">Enregistrer le dossier</button>
+            </form>
+        </section>
+
+        <div id="fundingDetail" hidden>
+            <section class="pp-panel" aria-labelledby="fundingDetailTitle">
+                <div class="funding-section-head">
+                    <h2 id="fundingDetailTitle">Accord de financement</h2>
+                    <button id="fundingAgreementPdf" type="button" class="pp-secondary">Télécharger l’accord signé</button>
+                </div>
+                <div class="funding-context" id="fundingCaseSummary"></div>
+                <div id="fundingPayerSummary" class="funding-stack"></div>
+            </section>
+
+            <section class="pp-panel" aria-labelledby="fundingEvidenceTitle">
+                <h2 id="fundingEvidenceTitle">Séances justifiées</h2>
+                <dl id="fundingEvidenceTotals" class="funding-totals"></dl>
+                <p>Les présences en voiture sont confirmées dans le planning. Les activités à distance ont leur propre justificatif.</p>
+                <div id="fundingEvidence" class="funding-stack"></div>
+                <details class="funding-detail-control">
+                    <summary>Valider une activité à distance</summary>
+                    <form id="fundingRemoteForm" class="funding-fields">
+                        <label>Date de l’activité<input name="occurred_on" type="date" required></label>
+                        <label>Minutes réellement réalisées<input name="duration_minutes" type="number" min="1" max="1440" step="1" required></label>
+                        <label>Activité réalisée<input name="activity_label" maxlength="160" required></label>
+                        <label>Référence de la preuve<input name="activity_reference" placeholder="Identifiant du relevé de progression, par exemple" maxlength="240" required></label>
+                        <div class="funding-wide"><button type="submit">Valider l’activité</button></div>
+                    </form>
+                </details>
+            </section>
+
+            <section class="pp-panel" aria-labelledby="fundingBillingTitle">
+                <h2 id="fundingBillingTitle">Échéances, factures et règlements</h2>
+                <p>Les brouillons sont préparés lorsque l’échéance est atteinte et que les séances prévues par l’accord sont justifiées.</p>
+                <div id="fundingBills" class="funding-stack"></div>
+            </section>
+        </div>
+    </main>
+
+    <template id="fundingPayerTemplate">
+        <fieldset class="funding-payer">
+            <legend>Payeur</legend>
+            <div class="funding-fields">
+                <label>Nom du payeur<input name="name" maxlength="180" required></label>
+                <label>Montant couvert (€)<input name="commitment_cents" inputmode="decimal" placeholder="0,00" required></label>
+                <label>Adresse de facturation<input name="address" maxlength="500" required></label>
+                <label>SIRET ou identifiant du payeur<input name="identifier" maxlength="60"></label>
+                <label>Canal de facturation
+                    <select name="channel" required>
+                        <option value="employer">Facturation à l’employeur</option>
+                        <option value="opco">Portail OPCO</option>
+                        <option value="aif">France Travail · AIF</option>
+                        <option value="cpf">EDOF · CPF</option>
+                        <option value="student">Part réglée par l’élève</option>
+                        <option value="other">Autre canal convenu</option>
+                    </select>
+                </label>
+            </div>
+            <div class="funding-payer-milestones funding-stack"></div>
+            <div class="funding-actions">
+                <button type="button" class="pp-secondary" data-add-milestone>Ajouter une échéance</button>
+                <button type="button" class="pp-secondary" data-remove-payer>Retirer ce payeur</button>
+            </div>
+        </fieldset>
+    </template>
+    <template id="fundingMilestoneTemplate">
+        <fieldset class="funding-milestone funding-fields">
+            <legend>Échéance</legend>
+            <label>Libellé<input name="label" minlength="2" maxlength="120" placeholder="Solde, par exemple" required></label>
+            <label>Date convenue<input name="due_on" type="date" required></label>
+            <label>Montant de l’échéance (€)<input name="amount_cents" inputmode="decimal" placeholder="0,00" required></label>
+            <label>Minutes en voiture à justifier<input name="driving_minutes" type="number" min="0" max="100000" step="1" value="0" required></label>
+            <label>Minutes à distance à justifier<input name="remote_minutes" type="number" min="0" max="100000" step="1" value="0" required></label>
+            <div class="funding-action-bottom"><button type="button" class="pp-secondary" data-remove-milestone>Retirer cette échéance</button></div>
+        </fieldset>
+    </template>
+    <template id="fundingIssueTemplate">
+        <form class="funding-fields">
+            <label>Numéro de la facture émise<input name="invoice_number" required minlength="3" maxlength="100"></label>
+            <label>Date d’émission<input name="issued_on" type="date" required></label>
+            <div class="funding-wide"><button type="submit">Enregistrer la facture émise</button></div>
+        </form>
+    </template>
+    <template id="fundingStatusTemplate">
+        <form class="funding-fields">
+            <label>Statut du portail
+                <select name="status" required>
+                    <option value="submitted">Déposée</option>
+                    <option value="received">Mise à disposition</option>
+                    <option value="suspended">Suspendue</option>
+                    <option value="rejected">Rejetée</option>
+                    <option value="payment_ordered">Mise en paiement</option>
+                </select>
+            </label>
+            <label>Date du retour<input name="reported_on" type="date" required></label>
+            <label>Référence du portail<input name="reference" maxlength="180" required></label>
+            <label>Note éventuelle<input name="notes" maxlength="500"></label>
+            <div class="funding-wide"><button type="submit">Enregistrer le retour du portail</button></div>
+        </form>
+    </template>
+    <template id="fundingPaymentTemplate">
+        <form class="funding-fields">
+            <label>Date du crédit bancaire<input name="received_on" type="date" required></label>
+            <label>Montant affecté à cette facture (€)<input name="amount_cents" inputmode="decimal" required></label>
+            <label>Référence du virement sur le relevé<input name="reference" required minlength="3" maxlength="180"></label>
+            <label>Total du virement s’il règle plusieurs factures (€)<input name="bank_total_cents" inputmode="decimal"></label>
+            <div class="funding-action-bottom"><button type="submit">Rapprocher le virement</button></div>
+        </form>
+    </template>
+    <script src="/assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="/assets/js/supabaseClient.js"></script>
+    <script src="/assets/js/page-auth-guard.js?v=20261121-partenaires" data-roles="admin" data-shell="custom"></script>
+    <script src="/assets/js/admin-funded-training.js" defer></script>
+</body>
+</html>

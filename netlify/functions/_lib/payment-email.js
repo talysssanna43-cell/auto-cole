@@ -1,3 +1,5 @@
+const { createInvoicePdf, invoiceSource } = require('./invoice-pdf');
+const { issuedInvoicePdf } = require('./issued-invoice-document');
 const { getEnv } = require('./auth');
 
 function euro(value) {
@@ -10,10 +12,6 @@ function cleanText(value) {
         .replace(/[\u0300-\u036f]/g, '')
         .replace(/[^\x20-\x7E]/g, '')
         .trim();
-}
-
-function pdfEscape(value) {
-    return cleanText(value).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 }
 
 function escapeHtml(value) {
@@ -30,7 +28,7 @@ function hasDrivingPreparationAccess(invoice) {
     const hours = Number(invoice.hours_purchased || invoice.hours || 0);
     const pack = String(invoice.forfait || invoice.pack_id || invoice.pack || '').toLowerCase();
     if (hours > 0) return true;
-    if (!pack || pack.includes('code') || pack.includes('carte-rdv') || pack.includes('accompagnement')) return false;
+    if (!pack || pack.includes('code') || pack.includes('carte-rdv') || pack.includes('carte-evaluation') || pack.includes('accompagnement')) return false;
     return [
         'tarif-',
         'chill',
@@ -49,68 +47,22 @@ function hasDrivingPreparationAccess(invoice) {
 
 function unitLabel(invoice, quantity) {
     const pack = String(invoice.forfait || invoice.pack_id || invoice.pack || '').toLowerCase();
-    const courseBased = Number(invoice.lesson_unit_minutes || 0) === 45 || pack.startsWith('tarif-');
+    const explicit = Number(invoice.lesson_unit_minutes || 0);
+    const courseBased = explicit === 45 || (explicit !== 120 && pack.startsWith('tarif-'));
     if (courseBased) return `cours`;
     return Number(quantity || 0) > 1 ? 'heures' : 'heure';
 }
 
-function makePdfLine(text, x, y, size = 10, bold = false) {
-    return `BT /F${bold ? '2' : '1'} ${size} Tf ${x} ${y} Td (${pdfEscape(text)}) Tj ET\n`;
-}
-
 function buildInvoicePdf(invoice) {
-    const totalTtc = Number(invoice.amount || 0);
-    const totalHt = totalTtc / 1.2;
-    const tva = totalTtc - totalHt;
-    const date = new Date(invoice.payment_date || Date.now()).toLocaleDateString('fr-FR');
-    let content = '';
-    content += '0.93 0.28 0.60 rg 0 792 612 -74 re f\n';
-    content += makePdfLine('AUTO ECOLE BRETEUIL', 42, 744, 22, true);
-    content += makePdfLine('1A Rue Edouard Delanglade - 13006 Marseille', 42, 724, 9);
-    content += makePdfLine('Tel: 04 91 53 36 98 - breteuilautoecole@gmail.com', 42, 710, 9);
-    content += makePdfLine('FACTURE', 430, 724, 24, true);
-    content += makePdfLine(`Facture n. ${invoice.invoice_number}`, 42, 660, 12, true);
-    content += makePdfLine(`Date: ${date}`, 420, 660, 10);
-    content += makePdfLine('Client', 42, 620, 12, true);
-    content += makePdfLine(invoice.student_name, 42, 602, 10);
-    content += makePdfLine(invoice.user_email, 42, 586, 10);
-    content += makePdfLine('Prestation', 42, 540, 12, true);
-    content += makePdfLine(invoice.description || 'Paiement Auto-Ecole Breteuil', 42, 520, 10);
-    content += makePdfLine(`Heures creditees: ${Number(invoice.hours_purchased || 0)} h`, 42, 504, 10);
-    content += makePdfLine(`Mode de paiement: ${invoice.payment_method || 'Stripe'}`, 42, 488, 10);
-    content += makePdfLine(`Reference paiement: ${invoice.stripe_payment_intent_id || invoice.payment_reference || 'Stripe'}`, 42, 472, 9);
-    content += '0.10 0.10 0.18 rg 330 382 220 82 re f\n';
-    content += makePdfLine(`Total HT: ${euro(totalHt)}`, 350, 432, 10);
-    content += makePdfLine(`TVA 20%: ${euro(tva)}`, 350, 412, 10);
-    content += makePdfLine(`TOTAL TTC: ${euro(totalTtc)}`, 350, 390, 13, true);
-    content += makePdfLine('Statut: paye', 42, 410, 11, true);
-    content += makePdfLine('Merci pour votre confiance.', 42, 350, 11, true);
-    content += makePdfLine('Auto-Ecole Breteuil - TVA FR89398665596', 42, 72, 8);
-
-    const objects = [
-        '<< /Type /Catalog /Pages 2 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>',
-        `<< /Length ${Buffer.byteLength(content, 'binary')} >>\nstream\n${content}endstream`
-    ];
-    let pdf = '%PDF-1.4\n';
-    const offsets = [0];
-    objects.forEach((object, index) => {
-        offsets.push(Buffer.byteLength(pdf, 'binary'));
-        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-    });
-    const xrefOffset = Buffer.byteLength(pdf, 'binary');
-    pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-    offsets.slice(1).forEach((offset) => {
-        pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
-    });
-    pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
-    return Buffer.from(pdf, 'binary');
+    return createInvoicePdf(invoice);
 }
 
 function buildHtml(invoice, hoursAvailable) {
+    const current = invoice;
+    const issued = invoiceSource(invoice);
+    invoice = { ...issued, contract_review_required: current.contract_review_required ?? issued.contract_review_required,
+        driving_credit_used_cents: current.driving_credit_used_cents ?? issued.driving_credit_used_cents,
+        hours_purchased: current.hours_purchased ?? issued.hours_purchased };
     const hours = Math.max(0, Number(hoursAvailable ?? invoice.hours_purchased ?? 0) || 0);
     const studentName = escapeHtml(invoice.student_name);
     const description = escapeHtml(invoice.description || 'votre formation');
@@ -118,7 +70,19 @@ function buildHtml(invoice, hoursAvailable) {
     const studentSpaceUrl = `${baseUrl}/connexion.html?redirect=espace-eleve.html`;
     const preparationUrl = `${baseUrl}/cours-theorique.html`;
     const unit = unitLabel(invoice, hours);
-    const hoursText = hours > 0
+    const creditedPurchase = Boolean(invoice.driving_credit_order_id);
+    const creditAmount = Number(invoice.driving_credit_used_cents || 0) / 100;
+    const reservedAmount = Math.max(0, Number(invoice.driving_credit_total_cents || 0) / 100 - Number(invoice.amount || 0));
+    const purchaseText = creditedPurchase
+        ? invoice.contract_review_required
+            ? `Votre complément de <strong>${euro(invoice.amount)}</strong> pour <strong>${description}</strong> est enregistré. Votre avoir de <strong>${euro(reservedAmount)}</strong> reste réservé, sans être débité.`
+            : `Votre achat de <strong>${description}</strong> est réglé : <strong>${euro(creditAmount)} d’avoir utilisé</strong>${Number(invoice.amount) > 0 ? ` et <strong>${euro(invoice.amount)} payés par carte</strong>` : ', sans nouveau paiement par carte'}.`
+        : `Nous vous confirmons que votre paiement pour <strong>${description}</strong> a bien été effectué.`;
+    const hoursText = invoice.contract_review_required
+        ? 'Votre paiement est enregistré. Son affectation au contrat doit être vérifiée par l’agence ; aucun solde de conduite n’a été modifié.'
+        : creditedPurchase
+        ? `L’ajout de <strong>${Number(invoice.hours_purchased || 0)} ${unitLabel(invoice, invoice.hours_purchased)}</strong> à votre formation est confirmé. Retrouvez votre solde disponible à jour dans votre espace élève.`
+        : hours > 0
         ? `Votre solde de conduite a été mis à jour : vous disposez maintenant de <strong>${hours} ${unit}</strong> sur votre espace élève.`
         : 'Votre paiement est bien enregistré dans votre dossier élève.';
     const preparationBlock = hasDrivingPreparationAccess(invoice)
@@ -137,11 +101,11 @@ function buildHtml(invoice, hoursAvailable) {
             </div>
             <div style="padding:30px;background:#fff">
                 <p>Bonjour ${studentName},</p>
-                <p>Nous vous confirmons que votre paiement pour <strong>${description}</strong> a bien été effectué.</p>
+                <p>${purchaseText}</p>
                 <p>${hoursText}</p>
-                <p>Votre facture est disponible en pièce jointe de cet e-mail, au format PDF.</p>
+                <p>Votre document de règlement est disponible en pièce jointe de cet e-mail, au format PDF.</p>
                 ${preparationBlock}
-                <p>Vous pouvez consulter votre solde d'heures, votre suivi et vos rendez-vous depuis votre espace élève :</p>
+                <p>Vous pouvez consulter votre solde de conduite, votre suivi et vos rendez-vous depuis votre espace élève :</p>
                 <p style="margin:24px 0">
                     <a href="${studentSpaceUrl}" style="display:inline-block;background:#ec4899;color:#fff;text-decoration:none;font-weight:700;padding:13px 22px;border-radius:999px">Accéder à mon espace élève</a>
                 </p>
@@ -152,12 +116,13 @@ function buildHtml(invoice, hoursAvailable) {
         </div>`;
 }
 
-async function sendPaymentEmail(invoice, hoursAvailable) {
+async function sendPaymentEmail(invoice, hoursAvailable, { db } = {}) {
     const apiKey = getEnv('RESEND_API_KEY');
     const from = getEnv('RESEND_FROM_EMAIL');
     if (!apiKey || !from) throw new Error('EMAIL_NOT_CONFIGURED');
 
-    const pdfBase64 = buildInvoicePdf(invoice).toString('base64');
+    const pdf = await issuedInvoicePdf(db, invoice);
+    const pdfBase64 = pdf.toString('base64');
     const filename = `Facture_${cleanText(invoice.invoice_number).replace(/\s+/g, '_')}.pdf`;
     const mailResponse = await fetch('https://api.resend.com/emails', {
         method: 'POST',

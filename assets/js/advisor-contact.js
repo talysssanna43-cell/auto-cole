@@ -14,10 +14,20 @@
         dateInput.min = today.toISOString().slice(0, 10);
     }
 
+    const subject = form.querySelector('[name="subject"]');
+    const offerConsent = form.querySelector('[name="prospect_offer_consent"]');
+    function updateOfferConsent() {
+        if (!offerConsent || !subject) return;
+        offerConsent.disabled = !['Inscription', 'Tarifs', 'CPF ou financement'].includes(subject.value);
+        if (offerConsent.disabled) offerConsent.checked = false;
+    }
+    subject?.addEventListener('change', updateOfferConsent);
+    updateOfferConsent();
+
     function setFeedback(message, type = 'info') {
         if (!feedback) return;
         feedback.textContent = message || '';
-        feedback.style.color = type === 'error' ? '#dc2626' : type === 'success' ? '#16a34a' : '#e91e63';
+        feedback.style.color = type === 'error' ? '#dc2626' : type === 'success' ? '#16a34a' : '#f00078';
     }
 
     function openModal() {
@@ -49,6 +59,8 @@
 
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
+        const terms=form.querySelector('[name="form_terms_accepted"]');
+        if(terms && !terms.checked){terms.reportValidity?.();return;}
         const submitButton = form.querySelector('button[type="submit"]');
         const originalText = submitButton?.innerHTML || '';
         if (submitButton) {
@@ -58,6 +70,12 @@
         setFeedback('Envoi de la demande...');
 
         const data = Object.fromEntries(new FormData(form).entries());
+        data.prospect_followup_consent = false;
+        data.prospect_offer_consent = offerConsent?.checked === true && !offerConsent.disabled;
+        if (terms) {
+            data.form_terms_accepted = terms.checked === true;
+            data.form_consent_version = 'breteuil-public-consent-v1-20261117';
+        }
 
         try {
             const response = await fetch('/.netlify/functions/advisor-contact', {
@@ -77,6 +95,7 @@
                 setFeedback("Demande enregistrée. Un conseiller prendra le temps d'échanger avec toi et reviendra vers toi au plus proche du créneau choisi.", 'info');
             }
             form.reset();
+            updateOfferConsent();
             if (modal) setTimeout(closeModal, 4200);
         } catch (error) {
             console.error('advisor-contact:', error);

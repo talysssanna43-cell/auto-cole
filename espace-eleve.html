@@ -1,13 +1,20 @@
-?<!DOCTYPE html>
-<html lang="fr">
+<!DOCTYPE html>
+<html lang="fr" data-app-render="pending">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <meta name="robots" content="noindex,nofollow,noarchive">
     <title>Espace élève - Auto-Ecole Breteuil</title>
     <meta name="description" content="Consulte ton solde de conduite, tes prochaines séances et tes statistiques personnelles.">
     <link rel="stylesheet" href="assets/css/style.css?v=2">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/student-journey.css?v=20261125-mes-forfaits">
+    <link rel="stylesheet" href="assets/css/lesson-feedback.css?v=20261207">
+    <link rel="stylesheet" href="assets/css/student-portal.css?v=20261207-verification-classique">
+    <link rel="stylesheet" href="assets/css/contract-early-start-request.css?v=20261205">
+    <link rel="stylesheet" href="assets/css/student-driving-log.css?v=1">
+    <link rel="stylesheet" href="assets/css/pack-finish.css?v=20261102-editable-exam">
     <style>
         .student-dashboard {
             padding: 4rem 1rem;
@@ -95,6 +102,29 @@
             margin: 1rem 0 1.5rem;
             color: var(--text-light);
         }
+        .booking-payment-notice {
+            margin: 1rem 0;
+            padding: 1rem;
+            border: 1px solid #f5f5f7;
+            border-radius: 14px;
+            background: #f5f5f7;
+            color: #f00078;
+        }
+        .booking-payment-notice p {
+            margin: .25rem 0 .75rem;
+            color: inherit;
+        }
+        .booking-payment-notice-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: .5rem 1rem;
+        }
+        .booking-payment-notice-actions a,
+        .booking-payment-notice-actions button {
+            color: inherit;
+            font-weight: 700;
+        }
         .slot-picker {
             margin-top: 1.5rem;
             padding: 1.5rem;
@@ -111,6 +141,7 @@
         }
         .slot-grid {
             margin-top: 1.5rem;
+            padding-bottom: 20px;
             overflow-x: auto;
             -webkit-overflow-scrolling: touch;
             width: 100%;
@@ -122,7 +153,7 @@
             border-collapse: collapse;
             background: white;
             border-radius: 12px;
-            overflow: hidden;
+            overflow: visible;
             box-shadow: 0 2px 8px rgba(0,0,0,0.08);
         }
         
@@ -161,13 +192,35 @@
         }
         
         .time-cell {
-            padding: 1rem;
+            position: relative;
+            padding: 0 0.5rem;
             font-weight: 600;
             text-align: center;
             background: #f8f9fa;
             color: #495057;
             border-right: 1px solid #e0e0e0;
             font-size: 0.9rem;
+        }
+        .time-cell .time-boundary-start,
+        .time-cell .time-boundary-end,
+        .time-cell .time-boundary-end-gap {
+            position: absolute;
+            left: 4px;
+            right: 4px;
+            z-index: 1;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+        .time-cell .time-boundary-start {
+            top: 0;
+            transform: translateY(-50%);
+        }
+        .time-cell .time-boundary-end {
+            bottom: 0;
+            transform: translateY(50%);
+        }
+        .time-cell .time-boundary-end-gap {
+            bottom: 18px;
         }
         
         .slot-cell {
@@ -224,6 +277,17 @@
             color: #e65100;
             font-weight: 600;
         }
+
+        .planning-slot.planning-pause {
+            background: #eceff2;
+            border-color: #8793a1;
+            color: #526174;
+            cursor: default;
+            opacity: 1;
+        }
+        .planning-slot.planning-pause .slot-label,
+        .planning-slot.planning-pause .slot-status { color: #526174; }
+        .planning-slot.planning-pause:hover { transform: none; box-shadow: none; }
 
         .planning-slot.is-unavailable {
             background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%);
@@ -333,7 +397,7 @@
             
             .time-cell {
                 min-width: 80px;
-                padding: 0.75rem 0.5rem;
+                padding: 0 0.5rem;
             }
             
             .planning-slot {
@@ -389,7 +453,7 @@
             display: block;
         }
         .coach-avatar.female {
-            background: linear-gradient(135deg, #ffb3c1, #ffc1d4);
+            background: linear-gradient(135deg, #ffb3c1, #f5f5f7);
         }
         .coach-avatar.male {
             background: linear-gradient(135deg, #2b7de9, #5ac8fa);
@@ -477,7 +541,7 @@
         }
         
         .slot-card {
-            border: 1px solid rgba(233,30,99,0.25);
+            border: 1px solid rgba(28,28,36,0.25);
             border-radius: 18px;
             padding: 1rem 1.25rem;
             background: #fff;
@@ -498,7 +562,7 @@
         }
         .slot-card:not(.is-booked):hover {
             transform: translateY(-4px);
-            box-shadow: 0 18px 35px rgba(233,30,99,0.12);
+            box-shadow: 0 18px 35px rgba(28,28,36,0.12);
         }
         .slot-card .slot-day {
             font-weight: 600;
@@ -520,8 +584,8 @@
         }
         .slot-card.is-selected {
             border-color: var(--primary-dark);
-            background: rgba(233,30,99,0.08);
-            box-shadow: 0 18px 35px rgba(233,30,99,0.2);
+            background: rgba(28,28,36,0.08);
+            box-shadow: 0 18px 35px rgba(28,28,36,0.2);
         }
         .calendar-wrapper {
             border: 1px solid rgba(0,0,0,0.08);
@@ -557,13 +621,13 @@
             padding: 2.5rem;
             margin-top: 3rem;
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
-            border: 2px solid rgba(233, 30, 99, 0.1);
+            border: 2px solid rgba(28,28,36,0.1);
         }
         .confirmation-header {
             text-align: center;
             margin-bottom: 2.5rem;
             padding-bottom: 2rem;
-            border-bottom: 2px solid rgba(233, 30, 99, 0.1);
+            border-bottom: 2px solid rgba(28,28,36,0.1);
         }
         .confirmation-header i {
             font-size: 3rem;
@@ -595,6 +659,7 @@
         .form-field.full-width {
             grid-column: 1 / -1;
         }
+        #bookingCourseCountField[hidden] { display: none; }
         .form-field label {
             font-weight: 600;
             margin-bottom: 0.75rem;
@@ -625,7 +690,7 @@
         .form-field textarea:focus {
             outline: none;
             border-color: var(--primary-color);
-            box-shadow: 0 0 0 4px rgba(233, 30, 99, 0.1);
+            box-shadow: 0 0 0 4px rgba(28,28,36,0.1);
         }
         .form-field textarea {
             min-height: 100px;
@@ -638,7 +703,7 @@
             justify-content: center;
         }
         .btn-confirm {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #e91e63 100%);
+            background: linear-gradient(135deg, var(--primary-color) 0%, #f00078 100%);
             color: white;
             border: none;
             padding: 1.25rem 3rem;
@@ -650,11 +715,11 @@
             align-items: center;
             gap: 0.75rem;
             transition: all 0.3s ease;
-            box-shadow: 0 8px 20px rgba(233, 30, 99, 0.3);
+            box-shadow: 0 8px 20px rgba(28,28,36,0.3);
         }
         .btn-confirm:hover {
             transform: translateY(-3px);
-            box-shadow: 0 12px 30px rgba(233, 30, 99, 0.4);
+            box-shadow: 0 12px 30px rgba(240,0,120,0.4);
         }
         .btn-confirm:active {
             transform: translateY(-1px);
@@ -745,7 +810,7 @@
         }
         .btn-close-notification {
             width: 100%;
-            background: linear-gradient(135deg, var(--primary-color) 0%, #e91e63 100%);
+            background: linear-gradient(135deg, var(--primary-color) 0%, #f00078 100%);
             color: white;
             border: none;
             padding: 1rem 2rem;
@@ -761,7 +826,7 @@
         }
         .btn-close-notification:hover {
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(233, 30, 99, 0.3);
+            box-shadow: 0 8px 20px rgba(28,28,36,0.3);
         }
         .form-feedback.info {
             color: var(--primary-dark);
@@ -826,8 +891,20 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="assets/css/button-shapes.css?v=1">
+    <link rel="stylesheet" href="assets/css/student-home.css?v=20261201-accueil-aligne">
+    <link rel="stylesheet" href="assets/css/student-friday-code.css?v=20261204-annulation">
+    <link rel="stylesheet" href="assets/css/student-space-simple.css?v=20261104-simple">
+    <link rel="stylesheet" href="assets/css/student-code-simple.css?v=20261201-espace-eleve">
+    <link rel="stylesheet" href="assets/css/student-support-simple.css?v=20261104-contact">
+    <link rel="stylesheet" href="assets/css/student-space-theme.css?v=20261111-cash-echeance">
+    <link rel="stylesheet" href="assets/css/student-space-app.css?v=20261104-message-button">
+    <link rel="stylesheet" href="assets/css/student-planning.css?v=20261201-creneaux-equipe">
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-f82356897192.css">
 </head>
 <body>
+    <div class="app-opening"><p role="status">Ouverture de ton espace…</p><a href="">Recharger la page</a></div>
+
     <nav class="navbar" id="navbar">
         <div class="container">
             <div class="nav-wrapper">
@@ -891,10 +968,13 @@
             <!-- Navigation Tabs -->
             <div class="tabs-navigation">
                 <button class="tab-btn active" data-tab="sessions">
-                    <i class="fas fa-calendar-check"></i> Mes séances
+                    <i class="fas fa-calendar-check"></i> Conduite
                 </button>
                 <button class="tab-btn" data-tab="invoices">
                     <i class="fas fa-file-invoice"></i> Mes factures
+                </button>
+                <button class="tab-btn" data-tab="evaluation">
+                    <i class="fas fa-clipboard-check"></i> Mon évaluation de départ
                 </button>
                 <button class="tab-btn" data-tab="driving-log" id="drivingLogTabBtn" style="display: none;">
                     <i class="fas fa-book"></i> Carnet de bord
@@ -903,7 +983,7 @@
                     <i class="fas fa-clock"></i> Mes disponibilités
                 </button>
                 <button class="tab-btn referral-btn" onclick="openReferralModal()" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%); color: white; font-weight: 600; position: relative; overflow: hidden; border-radius: 25px;">
-                    <i class="fas fa-gift"></i> Parraine &amp; gagne <strong>1h gratuite</strong> !
+                    <i class="fas fa-gift"></i> Parraine &amp; gagne !
                     <span class="referral-pulse"></span>
                 </button>
             </div>
@@ -912,11 +992,12 @@
             <div class="tab-content active" id="sessionsTab">
                 <div class="sessions-panel">
                     <div class="panel-header" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
-                        <h2>Mes séances de conduite</h2>
+                        <h2>Conduite</h2>
                         <button class="btn-secondary" type="button" onclick="document.getElementById('bookingPanel').scrollIntoView({ behavior: 'smooth', block: 'start' });">
                             <i class="fas fa-calendar-plus"></i> Planifier un nouveau cours
                         </button>
                     </div>
+                    <p>Les cours commencent au <strong>métro Saint-Barnabé</strong> pour éviter de perdre du temps de conduite dans les embouteillages du centre-ville.</p>
                 <div class="table-responsive">
                     <table class="sessions-table" id="sessionsTable">
                         <thead>
@@ -941,63 +1022,44 @@
                 </div>
             </div>
 
+            <section class="booking-payment-notice" id="studentPaymentBookingNotice" aria-labelledby="studentPaymentBookingTitle" tabindex="-1" hidden>
+                <strong id="studentPaymentBookingTitle">Réservations en pause</strong>
+                <p data-payment-booking-message></p>
+                <div class="booking-payment-notice-actions">
+                    <a href="tel:+33491533698">Appeler le 04 91 53 36 98</a>
+                    <button type="button" class="btn-secondary" data-payment-booking-recheck>Vérifier à nouveau</button>
+                </div>
+            </section>
+            <section class="booking-payment-notice" id="studentTransferCancellationNotice" aria-labelledby="studentTransferCancellationTitle" role="status" hidden>
+                <strong id="studentTransferCancellationTitle">Créneau libéré</strong>
+                <p data-transfer-cancellation-detail></p>
+            </section>
+
             <div class="booking-panel" id="bookingPanel">
                 <h2>Planifier une nouvelle séance</h2>
-                <p>Choisis un créneau proposé ci-dessous, il sera automatiquement ajouté au formulaire de confirmation. Les créneaux déjà réservés ou passés sont grisés.</p>
+                <p>Choisis le jour puis l’heure de ton cours.</p>
+                <section id="studentBookingEarlyStart" data-post-signature-early-start tabindex="-1" aria-label="Début des cours" hidden></section>
 
                 <div class="slot-picker" id="slotPicker">
-                    <h3>Choisis ton moniteur</h3>
-                    <p class="slot-note">Sélectionne un moniteur pour voir ses disponibilités et verrouiller ton créneau.</p>
-                    
-                    <!-- Navigation de semaine -->
-                    <div class="week-navigation">
-                        <div class="week-label">
-                            <i class="fas fa-calendar-week"></i>
-                            <span id="weekLabel">Chargement...</span>
+                    <section class="student-planner-calendar" aria-label="Choisir le jour et l’heure du cours">
+                        <div class="student-planner-calendar-header">
+                            <h3>Choisis une date</h3>
+                            <div class="student-planner-week">
+                                <button type="button" id="prevMonthBtn" onclick="changeStudentPlanningMonth(-1)" aria-label="Mois précédent">
+                                    <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                                </button>
+                                <span id="weekLabel" aria-live="polite">Chargement…</span>
+                                <button type="button" id="nextMonthBtn" onclick="changeStudentPlanningMonth(1)" aria-label="Mois suivant">
+                                    <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                                </button>
+                            </div>
                         </div>
-                        <div class="week-nav-buttons">
-                            <button type="button" id="prevWeekBtn" onclick="goToPreviousWeek()" class="week-nav-btn">
-                                <i class="fas fa-chevron-left"></i>
-                                <span class="btn-text">Semaine précédente</span>
-                            </button>
-                            <button type="button" id="nextWeekBtn" onclick="goToNextWeek()" class="week-nav-btn">
-                                <span class="btn-text">Semaine suivante</span>
-                                <i class="fas fa-chevron-right"></i>
-                            </button>
-                        </div>
-                    </div>
-                    
-                    <div class="instructor-toggle" id="instructorToggle">
-                        <!-- Daho disponible à partir de mai 2026 -->
-                        <button type="button" class="coach-card" data-instructor-key="daho" id="dahoCard">
-                            <span class="coach-avatar male">
-                                <img src="assets/Daho.png" alt="Avatar de Daho" loading="lazy">
-                            </span>
-                            <span class="coach-meta">
-                                <span class="coach-name">Daho</span>
-                            </span>
-                        </button>
-                        <button type="button" class="coach-card is-active" data-instructor-key="nail" id="nailCard">
-                            <span class="coach-avatar female">
-                                <img src="assets/Nail.png" alt="Avatar de Nail" loading="lazy">
-                            </span>
-                            <span class="coach-meta">
-                                <span class="coach-name">Nail</span>
-                            </span>
-                        </button>
-                    </div>
-                    <div class="slot-grid" id="slotGrid">
-                        <p style="grid-column: 1 / -1; color: var(--text-light);">Chargement des créneaux...</p>
-                    </div>
+                        <div id="studentDayPlanning" aria-busy="true"><p class="planning-feedback" role="status">Chargement des créneaux…</p></div>
+                    </section>
                 </div>
 
-                <div class="confirmation-section">
-                    <div class="confirmation-header">
-                        <i class="fas fa-check-circle"></i>
-                        <h3>Confirmation de ta réservation</h3>
-                        <p>Vérifie ou ajuste les informations avant de valider ta séance.</p>
-                    </div>
-
+                <details class="confirmation-section student-planner-disclosure" id="studentBookingConfirmation" hidden>
+                    <summary>Vérifier et confirmer la réservation</summary>
                     <form id="bookingForm" class="modern-booking-form">
                         <div class="booking-form-grid">
                             <div class="form-field">
@@ -1005,26 +1067,30 @@
                                     <i class="fas fa-calendar-day"></i>
                                     Date souhaitée *
                                 </label>
-                                <input type="date" id="bookingDate" name="date" required>
+                                <input type="date" id="bookingDate" name="date" readonly>
                             </div>
                             <div class="form-field">
-                                <label for="bookingInstructor">
+                                <span class="booking-review-label">
                                     <i class="fas fa-user-tie"></i>
-                                    Moniteur *
-                                </label>
-                                <select id="bookingInstructor" name="instructor" required>
-                                    <option value="">Choisis un moniteur</option>
-                                    <!-- Les moniteurs seront chargés dynamiquement depuis Supabase -->
-                                </select>
+                                    Moniteur attribué
+                                </span>
+                                <output id="studentBookingInstructorName" class="booking-review-value"></output>
+                                <input type="hidden" id="bookingInstructor" name="instructor">
                             </div>
                             <div class="form-field">
-                                <label for="bookingStart">
+                                <span class="booking-review-label">
                                     <i class="fas fa-clock"></i>
-                                    Créneau horaire *
-                                </label>
-                                <select id="bookingStart" name="start" required disabled>
-                                    <option value="">Choisis d'abord un moniteur</option>
+                                    Horaire choisi
+                                </span>
+                                <output id="studentBookingTime" class="booking-review-value"></output>
+                                <input type="hidden" id="bookingStart" name="start">
+                            </div>
+                            <div class="form-field" id="bookingCourseCountField" hidden>
+                                <label for="bookingCourseCount"><i class="fas fa-hourglass-half"></i> Nombre de cours *</label>
+                                <select id="bookingCourseCount" name="course_count" disabled>
+                                    <option value="">Choisis un créneau disponible</option>
                                 </select>
+                                <small id="bookingCourseRange" aria-live="polite">Jusqu’à 3 cours consécutifs (2 h 15).</small>
                             </div>
                             <div class="form-field">
                                 <label for="bookingStatus">
@@ -1045,6 +1111,7 @@
                                 <textarea id="bookingNotes" name="notes" placeholder="Point de rendez-vous, remarques..." rows="3"></textarea>
                             </div>
                         </div>
+                        <p class="booking-weekly-rule">Hors forfait accéléré : 4 cours maximum par semaine, du lundi au dimanche.</p>
                         <div class="booking-form-actions">
                             <button type="submit" class="btn-confirm">
                                 <i class="fas fa-check"></i>
@@ -1053,18 +1120,18 @@
                         </div>
                         <p class="form-feedback" id="bookingFeedback" aria-live="polite"></p>
                     </form>
-                </div>
+                </details>
             </div>
 
                 <!-- Section disponibilités pour désistements -->
-                <div class="booking-panel" id="availabilityPanel" style="margin-top: 3rem; background: linear-gradient(135deg, #fff9fb 0%, #fff 100%); display: none;">
+                <div class="booking-panel" id="availabilityPanel" style="margin-top: 3rem; background: linear-gradient(135deg, #f5f5f7 0%, #fff 100%); display: none;">
                     <h2><i class="fas fa-bell"></i> Liste d'attente pour les désistements</h2>
                     <p style="color: var(--text-light); margin-bottom: 1.5rem;">
                         Tu souhaites être contacté(e) en priorité si un créneau se libère suite à un désistement ? 
                         Configure tes disponibilités ci-dessous et nous te contacterons dès qu'un créneau correspondant se libère !
                     </p>
 
-                    <div style="background: #fff; border-radius: 16px; padding: 2rem; border: 2px solid rgba(233,30,99,0.1);">
+                    <div style="background: #fff; border-radius: 16px; padding: 2rem; border: 2px solid rgba(28,28,36,0.1);">
                         <div style="margin-bottom: 2rem;">
                             <label style="display: flex; align-items: center; gap: 1rem; cursor: pointer; font-size: 1.1rem;">
                                 <input type="checkbox" id="wantsCancellationNotif" style="width: 20px; height: 20px; cursor: pointer;">
@@ -1238,9 +1305,23 @@
                 </div>
 
                 <div class="cta-area">
-                    <button onclick="openExamResultModal()" style="padding: 1rem 2rem; background: linear-gradient(135deg, #FF6B6B 0%, #FF5252 100%); color: white; border: none; border-radius: 30px; font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3); transition: all 0.3s;">
+                    <button class="student-exam-result-button" onclick="openExamResultModal()" style="padding: 1rem 2rem; background: linear-gradient(135deg, #FF6B6B 0%, #FF5252 100%); color: white; border: none; border-radius: 30px; font-size: 1.1rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3); transition: all 0.3s;">
                         <i class="fas fa-trophy"></i> J'ai passé mon permis !
                     </button>
+                </div>
+            </div>
+
+            <!-- Tab: Mes factures -->
+            <div class="tab-content" id="evaluationTab">
+                <div class="invoices-panel" style="background:#fff;border:1px solid #e4e7ee;border-radius:14px;padding:clamp(1.1rem,3vw,2rem);">
+                    <div class="panel-header">
+                        <h2><i class="fas fa-clipboard-check"></i> Fiche d’évaluation de départ</h2>
+                        <p style="color:var(--text-light);margin-top:.5rem;">Document de référence utilisé avant la formation pratique.</p>
+                    </div>
+                    <div style="padding:1rem 1.1rem;border-left:4px solid #f00078;background:#f5f5f7;color:#f00078;line-height:1.55;margin:1rem 0 1.4rem;">
+                        <strong>À retenir :</strong> cette fiche est une <strong>estimation pédagogique interne</strong>. Elle ne constitue pas une information définitive, ne garantit ni le niveau ni la réussite, et peut être révisée pendant la formation. Le score est complété par l’auto-école, pas par l’élève.
+                    </div>
+                    <div id="studentEvaluationPreview" style="display:grid;gap:.75rem;"></div>
                 </div>
             </div>
 
@@ -1419,7 +1500,7 @@
                         </div>
                     </div>
                     
-                    <div style="background: linear-gradient(135deg, rgba(255, 105, 180, 0.1), rgba(233, 30, 99, 0.1)); padding: 1.5rem; border-radius: 10px; text-align: center; margin-bottom: 1.5rem;">
+                    <div style="background: linear-gradient(135deg, rgba(28,28,36,0.1), rgba(28,28,36,0.1)); padding: 1.5rem; border-radius: 10px; text-align: center; margin-bottom: 1.5rem;">
                         <div style="font-size: 0.9rem; color: var(--text-light); margin-bottom: 0.5rem;">Prix total</div>
                         <div id="extraHoursTotalPrice" style="font-size: 2rem; font-weight: 700; color: var(--primary-color);">0€</div>
                     </div>
@@ -1442,7 +1523,7 @@
         
         .transmission-choice-eleve:has(input:checked) {
             border-color: var(--primary-color);
-            background: rgba(255, 105, 180, 0.05);
+            background: rgba(28,28,36,0.05);
         }
         .modal-overlay.active { display: flex; }
         .modal {
@@ -2026,7 +2107,7 @@
         
         .referral-qr-section {
             background: linear-gradient(135deg, #fff5f7 0%, #fff 100%);
-            border: 2px solid rgba(233,30,99,0.1);
+            border: 2px solid rgba(28,28,36,0.1);
             border-radius: 16px;
             padding: 2rem;
             text-align: center;
@@ -2054,7 +2135,7 @@
         
         .referral-link {
             background: white;
-            border: 2px solid #e91e63;
+            border: 2px solid #f00078;
             border-radius: 8px;
             padding: 1rem;
             margin-top: 1rem;
@@ -2252,7 +2333,7 @@
                     <i class="fas fa-times"></i>
                 </button>
                 <h2><i class="fas fa-gift"></i> Programme de parrainage</h2>
-                <p>Gagne <strong>1h de conduite gratuite</strong> !</p>
+                <p>Une récompense de conduite grâce au parrainage</p>
             </div>
             <div class="referral-modal-body">
                 <div class="referral-steps">
@@ -2273,8 +2354,8 @@
                     <div class="referral-step">
                         <div class="step-number">3</div>
                         <div class="step-content">
-                            <h3>Reçois 1 cours gratuit</h3>
-                            <p>Dès que l'inscription de ton filleul est validée, tu reçois automatiquement <strong>1h de conduite offerte</strong> !</p>
+                            <h3>Reçois ta récompense</h3>
+                            <p>Après validation de l’inscription de ton filleul à un forfait de conduite <strong>et de son paiement</strong>, la récompense confirmée est créditée sur ton compte. Le forfait code seul est exclu.</p>
                         </div>
                     </div>
                 </div>
@@ -2282,13 +2363,13 @@
                 <div class="referral-qr-section">
                     <h3><i class="fas fa-qrcode"></i> Ton QR code de parrainage</h3>
                     <div class="qr-code-box">
-                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=https://autoecolebreteuil.com/inscription.html?ref=ELEVE" alt="QR Code Parrainage">
+                        <img id="referralQrImage" src="" alt="QR code de parrainage personnel" width="200" height="200">
                     </div>
                     <p style="color: #666; font-size: 0.9rem; margin: 0;">Fais scanner ce QR code à tes amis</p>
                     
                     <div class="referral-link">
-                        <input type="text" value="https://autoecolebreteuil.com/inscription.html?ref=ELEVE" readonly id="referralLinkInput">
-                        <button class="copy-link-btn" onclick="copyReferralLink()">
+                        <input type="text" value="Chargement..." readonly id="referralLinkInput">
+                        <button class="copy-link-btn" type="button" onclick="copyReferralLink(event)">
                             <i class="fas fa-copy"></i> Copier
                         </button>
                     </div>
@@ -2483,6 +2564,12 @@
                         <p style="font-size: 0.8rem; color: #666; margin-top: 0.4rem;">Ajoute la fiche si tu l'as deja recue. Format PDF uniquement.</p>
                     </div>
 
+                    <div id="examInsuranceConsent" hidden style="margin: 1rem 0;">
+                        <label style="display: flex; align-items: flex-start; gap: .65rem; padding: .8rem; border-radius: 8px; background: #f5f5f5; line-height: 1.45;">
+                            <input type="checkbox" name="insuranceEmailOptIn" style="margin: .2rem 0 0; flex: none; accent-color: #f00078;">
+                            <span>Je souhaite recevoir un e-mail de Breteuil pour demander des devis d’assurance auto auprès de ses partenaires (facultatif).</span>
+                        </label>
+                    </div>
                     <button type="submit" class="btn-primary btn-block" style="padding: 1rem; font-size: 1.1rem;">
                         <i class="fas fa-paper-plane"></i> Envoyer mon résultat
                     </button>
@@ -2491,22 +2578,57 @@
         </div>
     </div>
 
-    <script src="https://js.stripe.com/v3/"></script>
-    <script src="https://unpkg.com/@supabase/supabase-js@2.43.4/dist/umd/supabase.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-    <script src="assets/js/supabaseClient.js?v=6"></script>
-    <script src="assets/js/page-auth-guard.js" data-roles="student"></script>
+    <script src="assets/vendor/supabase/supabase-2.43.4.js"></script>
+    <script src="assets/js/supabaseClient.js?v=20261008-front-reactivity"></script>
+    <script src="assets/js/page-auth-guard.js?v=20261112-signalements" data-roles="student"></script>
     <script src="assets/js/espace-eleve-exam-check.js"></script>
-    <script src="assets/js/espace-eleve.js?v=92"></script>
-    <script src="assets/js/buy-hours.js?v=2"></script>
-    <script src="assets/js/student-profile-upgrade.js?v=10"></script>
-    <script src="assets/js/exam-result.js?v=3"></script>
-    <script src="assets/js/support-ticket.js?v=7"></script>
+    <script src="assets/js/driving-log-model.js?v=1"></script>
+    <script src="assets/js/student-driving-log.js?v=20261008-front-reactivity"></script>
+    <link rel="stylesheet" href="assets/css/pack-invoices.css?v=20261207-decompte">
+    <script src="assets/js/pack-invoices.js?v=20261207-decompte"></script>
+    <script src="assets/js/lesson-schedule.js?v=20261112-schedule-refresh"></script>
+    <script src="assets/js/contract-early-start-request.js?v=20261205"></script>
+    <script src="assets/js/espace-eleve.js?v=20261205-demande-apres-signature"></script>
+    <script src="assets/js/legal-acceptance.js?v=20261121-cgv"></script>
+    <script src="assets/js/driving-credit-ui.js?v=20261007-driving-credit"></script>
+    <script src="assets/js/buy-hours.js?v=20261007-driving-credit"></script>
+    <script src="assets/js/student-document-file.js?v=20261016-document-storage"></script>
+    <script src="assets/js/student-profile-upgrade.js?v=20261125-etat-dossier"></script>
+    <script src="assets/js/exam-result.js?v=20261126-assurance-auto"></script>
     
     <script>
-        function openReferralModal() {
+        async function loadReferralModalData() {
+            const token = window.authSession?.getToken?.();
+            if (!token) throw new Error('AUTH_REQUIRED');
+            const request = async (method) => {
+                const response = await fetch('/.netlify/functions/student-referrals', {
+                    method,
+                    headers: { Authorization: `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                const payload = await response.json().catch(() => ({}));
+                if (!response.ok || !payload.ok) throw new Error(payload.error || 'REFERRAL_FAILED');
+                return payload;
+            };
+            let referral = await request('GET');
+            if (!referral.code) referral = await request('POST');
+            const link = `${window.location.origin}/inscription.html?ref=${encodeURIComponent(referral.code)}`;
+            const input = document.getElementById('referralLinkInput');
+            const image = document.getElementById('referralQrImage');
+            input.value = link;
+            image.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(link)}&color=e91e63&bgcolor=ffffff`;
+            image.alt = `QR code de parrainage ${referral.code}`;
+        }
+
+        async function openReferralModal() {
             document.getElementById('referralModal').classList.add('active');
             document.body.style.overflow = 'hidden';
+            try {
+                await loadReferralModalData();
+            } catch (error) {
+                document.getElementById('referralLinkInput').value = 'Lien indisponible pour le moment';
+                document.getElementById('referralQrImage').removeAttribute('src');
+            }
         }
         
         function closeReferralModal() {
@@ -2514,8 +2636,9 @@
             document.body.style.overflow = '';
         }
         
-        function copyReferralLink() {
+        function copyReferralLink(event) {
             const input = document.getElementById('referralLinkInput');
+            if (!input.value.startsWith('http')) return;
             input.select();
             document.execCommand('copy');
             
@@ -2724,9 +2847,9 @@
         }
 
         .student-action-button:last-child {
-            color: #c73f68 !important;
-            border-color: #ffd5e0 !important;
-            background: linear-gradient(135deg, #fff4f7, #ffe6ed) !important;
+            color: #f00078 !important;
+            border-color: #f5f5f7 !important;
+            background: linear-gradient(135deg, #f5f5f7, #f5f5f7) !important;
         }
 
         @media (max-width: 900px) {
@@ -2849,13 +2972,13 @@
 
         .premium-quick-link[data-quick-link-index="4"] {
             background: #fff1f4 !important;
-            color: #d44369 !important;
-            border-color: #ffd7e1 !important;
+            color: #f00078 !important;
+            border-color: #f5f5f7 !important;
         }
 
         .premium-quick-link[data-quick-link-index="4"]:hover {
-            background: #ffe2ea !important;
-            color: #b92952 !important;
+            background: #f5f5f7 !important;
+            color: #f00078 !important;
         }
 
         @media (max-width: 840px) {
@@ -2987,7 +3110,7 @@
                     <strong>Mon espace</strong>
                     <button type="button" aria-label="Fermer le menu">&times;</button>
                 </div>
-                <a href="#tab-planning">Mes séances</a>
+                <a href="#tab-planning">Conduite</a>
                 <a href="cours-theorique.html">Préparation permis</a>
                 <a href="#tab-factures">Mes factures</a>
                 <a href="#tab-carnet">Carnet de bord</a>
@@ -3099,12 +3222,12 @@
                 padding: 14px 13px;
                 border: 0;
                 border-radius: 12px;
-                background: #ed1675;
+                background: #f00078;
                 color: #fff;
                 font: inherit;
                 font-weight: 750;
                 cursor: pointer;
-                box-shadow: 0 10px 24px rgba(237, 22, 117, .2);
+                box-shadow: 0 10px 24px rgba(28,28,36,0.2);
             }
         }
     </style>
@@ -3204,9 +3327,23 @@
     <style>
         .student-invoices-hidden { display: none !important; }
     </style>
-    <script src="assets/js/student-driving-prep.js?v=2"></script>
-    <script src="assets/js/text-encoding-fix.js?v=2"></script>
+    <script src="assets/js/student-driving-prep.js?v=20261006-performance"></script>
+    <link rel="stylesheet" href="assets/css/lesson-guidance.css?v=20261028-supplemental">
+    <script src="assets/js/lesson-guidance-ui.js?v=20261124-bilan-hors-seance"></script>
+    <script src="assets/js/evaluation-provisional.js?v=20261006-provisional"></script>
+    <script src="assets/js/evaluation-display.js?v=20261023-initial"></script>
+    <script src="assets/js/evaluation-initial.js?v=20261023-initial"></script>
+    <script src="assets/js/pack-finish-ui.js?v=20261202-examen-blanc-cours"></script>
+    <script src="assets/js/student-driving-navigation.js?v=20261104-chat"></script>
+    <script src="assets/js/student-journey.js?v=20261204-annulation-vendredi"></script>
+    <script src="assets/js/student-friday-code.js?v=20261204-annulation"></script>
+    <script src="assets/js/lesson-feedback.js?v=20261207"></script>
+    <script src="assets/js/permit-questions-core.js?v=2"></script>
+    <script src="assets/js/code-b-data.js?v=3"></script>
+    <script src="assets/js/code-b-core.js?v=3"></script>
+    <script src="assets/js/weekly-availability.js?v=20261011-pauses"></script>
+    <script src="assets/js/student-support-simple.js?v=20261104-refine2"></script>
+    <script src="assets/js/student-portal.js?v=20261207-verification-classique"></script>
+    <script src="assets/js/text-encoding-fix.js?v=20261006-performance"></script>
 </body>
 </html>
-
-

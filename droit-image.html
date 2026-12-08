@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow,noarchive">
+    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+    <title>Ton autorisation d’image et de voix · Auto-École Breteuil</title>
+    <link rel="stylesheet" href="assets/css/image-consent.css">
+    <script src="assets/js/image-consent.js" defer></script>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-1bb6a0aeeb2e.css">
+</head>
+<body>
+    <header class="consent-header">
+        <div class="brand"><img src="assets/logo.png" alt="" width="56" height="56"><span>Auto-École<br><strong>Breteuil</strong></span></div>
+        <span class="private-label">Document personnel</span>
+    </header>
+    <main id="main" class="consent-main">
+        <p class="eyebrow">TON IMAGE, TON CHOIX</p>
+        <h1>Ton autorisation<br>d’image et de voix</h1>
+        <p class="lead">Tout est déjà rempli. Prends connaissance de la fiche, puis choisis librement ta réponse.</p>
+        <p id="previewBanner" class="notice" hidden>Aperçu avec une personne fictive. Aucune réponse n’est envoyée ou enregistrée.</p>
+        <p id="pageMessage" class="notice" role="status" aria-live="polite">Chargement de ta fiche…</p>
+        <button id="retryButton" class="button secondary" type="button" hidden>Réessayer</button>
+        <div id="consentContent" hidden>
+            <section class="summary" aria-labelledby="summaryTitle">
+                <div><p class="eyebrow">AUTORISATION PRÉREMPLIE</p><h2 id="summaryTitle">Ta fiche</h2></div>
+                <dl class="identity"><div><dt>Personne concernée</dt><dd id="personName"></dd></div><div><dt>Date de naissance</dt><dd id="personBirthDate"></dd></div><div id="recipientRow" hidden><dt>Réponse demandée à</dt><dd id="recipientName"></dd></div><div><dt>Référence</dt><dd id="requestReference"></dd></div></dl>
+                <p id="consentState" class="state"></p>
+                <button id="downloadButton" class="button secondary" type="button">Télécharger ma fiche PDF</button>
+            </section>
+            <article id="consentDocument" class="document" aria-labelledby="documentTitle">
+                <div class="document-heading"><span class="document-mark">BRETEUIL</span><p>Autorisation d’utilisation de l’image et de la voix</p></div>
+                <h2 id="documentTitle">Ce que tu autorises</h2>
+                <p id="projectDescription"></p>
+                <dl class="document-details"><div><dt>Finalité</dt><dd id="documentPurpose"></dd></div><div><dt>Contenus concernés</dt><dd id="documentContent"></dd></div><div id="capturePeriodRow" hidden><dt>Période de prise de vue</dt><dd id="capturePeriod"></dd></div><div><dt>Durée de diffusion</dt><dd id="publicationPeriod"></dd></div></dl>
+                <h3>Les supports prévus</h3>
+                <ul id="supportList" class="support-list"></ul>
+                <p id="distributionNotice"></p>
+                <div id="documentSections"></div>
+                <p id="documentVersion" class="document-version"></p>
+            </article>
+            <section id="decisionSection" class="decision" aria-labelledby="decisionTitle" hidden>
+                <h2 id="decisionTitle">Tu es libre de choisir</h2>
+                <p>Ton accord est facultatif. Un refus ou un retrait n’a aucune conséquence sur ta formation ni sur ton accès aux cours.</p>
+                <p id="minorNotice" class="notice" hidden></p>
+                <form id="consentForm">
+                    <label class="agreement" for="consentRead"><input id="consentRead" type="checkbox" name="consent_read"><span id="agreementText">J’ai lu cette fiche et j’accepte l’utilisation de mon image et de ma voix dans les conditions indiquées ci-dessus.</span></label>
+                    <div class="actions"><button id="acceptButton" class="button primary" type="submit" disabled>J’accepte</button><button id="declineButton" class="button secondary" type="button">Je refuse</button></div>
+                </form>
+            </section>
+            <section id="withdrawSection" class="decision" aria-labelledby="withdrawTitle" hidden>
+                <h2 id="withdrawTitle">Tu peux changer d’avis</h2>
+                <p>Le retrait est transmis à l’Auto-École Breteuil pour arrêter les nouvelles utilisations et retirer les contenus qu’elle contrôle. Il ne rend pas illicites les utilisations antérieures à ton retrait.</p>
+                <button id="withdrawButton" class="button secondary" type="button">Retirer mon accord</button>
+            </section>
+        </div>
+        <noscript><p class="notice">Active JavaScript pour consulter ta fiche personnelle et enregistrer ta réponse. Tu peux aussi contacter directement l’Auto-École Breteuil.</p></noscript>
+    </main>
+    <footer class="consent-footer"><strong>Auto-École Breteuil</strong><span>1A rue Édouard Delanglade · 13006 Marseille</span><a href="tel:+33491533698">04 91 53 36 98</a><a href="mailto:breteuilautoecole@gmail.com">breteuilautoecole@gmail.com</a><p>Ne partage pas ton lien personnel.</p></footer>
+</body>
+</html>

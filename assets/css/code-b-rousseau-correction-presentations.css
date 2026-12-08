@@ -1,0 +1,2 @@
+/* Local correction frames; the adapter observes child content height. */
+.integrated-correction-frame{display:block;width:100%;min-height:160px;border:0;background:#101821}

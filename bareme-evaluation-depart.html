@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Barème de l’évaluation de départ · Breteuil</title>
+    <style>
+        *{box-sizing:border-box}body{margin:0;background:#f5f7fa;color:#172239;font-family:Arial,sans-serif;line-height:1.5}
+        main{max-width:900px;margin:auto;padding:32px 20px 56px}header,section{background:white;border:1px solid #dde3eb;border-radius:16px;padding:24px;margin-bottom:20px}
+        h1{margin:6px 0 10px;font-size:clamp(26px,4vw,36px)}h2{font-size:21px;margin-top:0}.eyebrow{color:#0071e3;font-weight:bold;margin:0}p{margin:10px 0}a{color:#0071e3}
+        table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:12px;border-bottom:1px solid #dde3eb}th{background:#f5f7fa}td:first-child{width:110px;font-weight:bold}
+        .rules{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rules section{margin:0}.rules strong{color:#0071e3}details{border-top:1px solid #dde3eb;padding:14px 0}summary{cursor:pointer;font-weight:bold}li{padding:7px 0}small{color:#526174}
+        @media(max-width:600px){main{padding:16px 12px}header,section{padding:18px}.rules{grid-template-columns:1fr}td,th{padding:10px 6px}}
+    </style>
+    <link data-mobile-usability rel="stylesheet" href="/assets/performance/mobile-usability-c42611decd51.css">
+</head>
+<body>
+<main>
+    <header><p class="eyebrow">Auto-école Breteuil · Fiche école</p><h1>Le barème de l’évaluation initiale</h1><p>Le questionnaire transmis par l’élève constitue sa fiche initiale. Le PDF reprend ses réponses, ses points et le barème de chaque question.</p><a href="evaluation-depart.html">Retrouver ma fiche initiale →</a></header>
+    <section id="provisoire"><h2>Comment l’estimation est calculée</h2><p>Les points proviennent de l’expérience déclarée, de la connaissance générale des commandes, de la motivation et de l’appréhension. Les questions d’accompagnement sans coefficient valent zéro. Les réponses facultatives de santé ne sont jamais utilisées dans le score.</p><div id="provisionalBands"></div><p>Le barème d’origine est exprimé en heures de 60 minutes. Le nombre de cours de 45 minutes est arrondi au cours supérieur et reste distinct du nombre acheté dans le forfait.</p><p>Pour la boîte automatique, on retire 7 heures à chaque tranche. Si l’élève n’a pas encore choisi sa transmission, les deux estimations sont conservées.</p></section>
+    <section><h2>Les règles par question</h2><p>Le barème apparaît après la transmission de la fiche ; il n’est pas affiché avec les choix pendant que l’élève répond.</p><div id="questionnaireRules"></div></section>
+    <details><summary>Ancienne fiche observée par un enseignant · référence historique</summary><p>Ces critères sont conservés pour comprendre les anciennes fiches enregistrées. Ils ne demandent pas à l’administration de saisir une nouvelle évaluation initiale.</p>
+    <section><h2>Les anciennes appréciations</h2><table><thead><tr><th>Colonne</th><th>Appréciation</th></tr></thead><tbody><tr><td>F</td><td>Faible</td></tr><tr><td>S</td><td>Satisfaisant</td></tr><tr><td>B</td><td>Bien</td></tr></tbody></table><p>Le nombre de points dépend de la ligne. Pour le regard, la fiche distingue <strong>F1, F2 et F3</strong>.</p></section>
+    <div class="rules">
+        <section><h2>Le résultat final</h2><p><strong>Total des points positifs − total des points négatifs.</strong></p><p>Exemple : +10 − 14 = <strong>−4 points</strong>. Chaque rubrique possède aussi son total.</p></section>
+        <section><h2>Les heures proposées sur une ancienne fiche</h2><p>L’estimation d’origine et les observations du moniteur restent conservées dans le dossier.</p></section>
+    </div>
+    <section style="margin-top:20px"><h2>Les points par rubrique</h2><p>Ouvre une rubrique pour voir les coefficients de la fiche.</p><div id="criteria"></div><small>Les rubriques non applicables sont exclues du calcul. Le résultat de départ n’est pas une validation pour l’examen.</small></section>
+    </details>
+</main>
+<script src="assets/js/evaluation-paper-rubric.js?v=20261005-paper"></script>
+<script src="assets/js/evaluation-provisional.js?v=20261006-provisional"></script>
+<script src="assets/js/evaluation-display.js?v=20261023-initial"></script>
+<script src="assets/js/evaluation-initial.js?v=20261023-initial"></script>
+<script src="assets/js/evaluation-bareme.js?v=20261023-initial"></script>
+</body>
+</html>

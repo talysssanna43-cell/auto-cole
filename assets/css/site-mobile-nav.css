@@ -1,0 +1,233 @@
+/* Consistent public navigation on phones, for both page header templates. */
+@media (max-width: 768px) {
+    /* Older fixed headers left a spacer after the shared header became sticky. */
+    html[data-site-mobile-navigation="true"] body:has(.navbar.site-unified-navigation) {
+        padding-top: 0 !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .container,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-container {
+        padding-inline: 14px;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-wrapper,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-nav-inner {
+        min-height: 78px;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .logo,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-brand {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 0;
+        gap: 7px;
+        font-size: clamp(1rem, 5.5vw, 1.25rem);
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .logo img,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-brand img {
+        height: 28px;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .mobile-menu-toggle,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-formation-menu-toggle {
+        display: flex !important;
+        flex: 0 0 44px;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        margin-left: auto;
+        padding: 6px;
+        border: 0 !important;
+        border-radius: 0;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: #1a1a2e;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-formation-menu-toggle i {
+        display: none;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-formation-menu-toggle::before {
+        display: block;
+        width: 31px;
+        height: 27px;
+        border-radius: 2px;
+        background: linear-gradient(to bottom, #1a1a2e 0 3px, transparent 3px 12px, #1a1a2e 12px 15px, transparent 15px 24px, #1a1a2e 24px 27px);
+        content: "";
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .mobile-menu-toggle span {
+        width: 31px;
+        height: 3px;
+        background: #1a1a2e;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links {
+        display: none !important;
+        position: fixed !important;
+        inset: 78px 0 0 !important;
+        z-index: 1100;
+        width: 100vw !important;
+        height: calc(100vh - 78px) !important;
+        height: calc(100dvh - 78px) !important;
+        max-height: none !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+        gap: 0 !important;
+        margin: 0 !important;
+        padding: 24px 8px 104px !important;
+        overflow-x: hidden;
+        overflow-y: auto;
+        border: 0 !important;
+        border-radius: 0 !important;
+        background: #fff !important;
+        box-shadow: none !important;
+        transform: none !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu.active,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links.is-mobile-open {
+        display: flex !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > li,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > a,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > .site-training-menu {
+        display: block;
+        width: 100%;
+        margin: 0 0 12px !important;
+        padding: 0 0 2px !important;
+        border: 0;
+        border-bottom: 2px solid #dedfe2;
+        list-style: none;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > li:last-of-type,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > a:last-of-type {
+        border-bottom: 0;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > li > a,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > a,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > .site-training-menu > .site-training-trigger,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > .site-training-menu > .site-training-trigger {
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-start;
+        width: 100% !important;
+        min-height: 73px !important;
+        padding: 16px 26px !important;
+        border-radius: 6px !important;
+        background: #f7f8fa !important;
+        color: #1a1a2e !important;
+        font-family: Poppins, sans-serif;
+        font-size: clamp(19px, 5.5vw, 27px) !important;
+        font-weight: 500 !important;
+        line-height: 1.25;
+        text-align: left;
+        text-decoration: none;
+        white-space: normal !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > a {
+        margin-bottom: 14px !important;
+        border-bottom: 0;
+        box-shadow: 0 12px 0 -10px #dedfe2;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > a:last-of-type {
+        box-shadow: none;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > .site-training-menu > .site-training-trigger,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links > .site-training-menu > .site-training-trigger {
+        justify-content: space-between;
+        border-radius: 999px !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .site-training-panel,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-training-panel {
+        position: static;
+        width: 100%;
+        max-height: min(54dvh, 450px);
+        margin: 6px 0 0;
+        overflow-y: auto;
+        border: 1px solid #e7e8ec;
+        border-radius: 8px;
+        background: #fff;
+        box-shadow: none;
+        transform: none;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > .site-training-menu:not(.is-open) .site-training-panel,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-training-menu:not(.is-open) .site-training-panel {
+        display: none;
+    }
+
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu > .site-training-menu.is-open .site-training-panel,
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-training-menu.is-open .site-training-panel {
+        display: block;
+        opacity: 1;
+        visibility: visible;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-nav-actions,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-actions {
+        display: none !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .formation-links.site-enhanced-links.is-mobile-open .site-mobile-nav-actions,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu.active ~ .nav-actions {
+        display: flex !important;
+        position: fixed !important;
+        inset: auto 0 0 !important;
+        z-index: 1200;
+        align-items: center;
+        gap: 8px;
+        width: 100%;
+        margin: 0 !important;
+        padding: 10px 8px max(10px, env(safe-area-inset-bottom)) !important;
+        border: 0;
+        border-top: 1px solid #e5e6e9;
+        border-radius: 0;
+        background: #fff;
+        box-shadow: 0 -4px 14px #1a1a2e0b;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-mobile-nav-actions > a,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu.active ~ .nav-actions > a {
+        display: flex !important;
+        flex: 1 1 0;
+        align-items: center;
+        justify-content: center;
+        min-width: 0 !important;
+        min-height: 60px !important;
+        margin: 0;
+        padding: 10px 8px !important;
+        border-radius: 22px !important;
+        font: 700 clamp(13px, 3.7vw, 17px)/1.2 Poppins, sans-serif !important;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-mobile-nav-actions > a:first-child,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu.active ~ .nav-actions > a:first-child {
+        border: 2px solid #f00078 !important;
+        background: #fff !important;
+        color: #f00078 !important;
+    }
+
+    html[data-site-mobile-navigation="true"] .formation-nav.site-unified-navigation .site-mobile-nav-actions > a:last-child,
+    html[data-site-mobile-navigation="true"] .navbar.site-unified-navigation .nav-menu.active ~ .nav-actions > a:last-child {
+        border: 2px solid #f00078 !important;
+        background: linear-gradient(135deg, #f00078, #f00078) !important;
+        color: #fff !important;
+        box-shadow: 0 3px 7px #1a1a2e24;
+    }
+}

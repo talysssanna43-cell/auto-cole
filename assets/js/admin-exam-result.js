@@ -139,9 +139,9 @@ function showManualInstructorSelection(instructorHours = {}) {
     const instructorDisplay = document.getElementById('adminExamInstructorDisplay');
     const instructorInput = document.getElementById('adminExamInstructor');
     
-    const instructors = Object.keys(instructorHours).length > 0 
-        ? Object.keys(instructorHours) 
-        : ['Daho', 'Sammy', 'Nail'];
+    const instructors = Object.keys(instructorHours).length > 0
+        ? Object.keys(instructorHours).filter(name => name.trim().toLowerCase() !== 'daho')
+        : ['Sammy', 'Nail'];
     
     let html = '<label style="display: block; font-weight: 600; margin-bottom: 6px;">Selectionne le moniteur :</label>';
     html += '<select id="manualInstructorSelect" onchange="document.getElementById(\'adminExamInstructor\').value = this.value" required style="width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 8px; font-size: 0.95rem;">';

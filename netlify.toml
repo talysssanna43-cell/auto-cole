@@ -2,11 +2,75 @@
   command = "npm run build"
   publish = "."
 
+# Preserve the .html links used by canonical URLs, sitemaps and redirects.
+[build.processing.html]
+  pretty_urls = false
+
 [functions]
   directory = "netlify/functions"
+  included_files = ["node_modules/pdfkit/js/data/*.afm"]
+
+[functions."public-seo-settings"]
+  included_files = ["netlify/functions/_lib/seo-page-paths.json"]
+
+[functions."admin-seo-settings"]
+  included_files = ["netlify/functions/_lib/seo-page-paths.json"]
+
+[functions."admin-contracts"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."student-classic-contract-switch"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."student-evaluation-intake"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."student-contract-decision"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."representative-contract-signature"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."admin-student-contract"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."process-contract-signature-emails"]
+  schedule = "*/5 * * * *"
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "netlify/templates/*.pdf", "netlify/templates/*.json", "netlify/templates/breteuil-school-stamp-20261021-v1.png", "netlify/templates/breteuil-school-stamp-20261114-v2.png"]
+
+[functions."process-minor-contract-invitations"]
+  schedule = "*/5 * * * *"
+
+[functions."process-signed-contract-deliveries"]
+  schedule = "*/5 * * * *"
+  included_files = ["assets/legal/cgv-breteuil-*.pdf"]
+
+[functions."process-chat-message-emails"]
+  schedule = "*/5 * * * *"
+
+[functions."process-instructor-break-change-emails"]
+  schedule = "*/5 * * * *"
+
+[functions."pack-finish"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm"]
+
+[functions."admin-image-consent"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "assets/logo.png"]
+
+[functions."image-consent-pdf"]
+  included_files = ["node_modules/pdfkit/js/data/*.afm", "assets/logo.png"]
+
+[functions."purge-image-consents"]
+  schedule = "37 3 * * *"
 
 [functions."process-installments"]
   schedule = "15 5 * * *"
+
+[functions."release-unpaid-bank-transfer-lessons"]
+  schedule = "* * * * *"
+
+[functions."process-agency-installment-not-received-emails"]
+  schedule = "* * * * *"
 
 [functions."process-payment-emails"]
   schedule = "*/15 * * * *"
@@ -17,15 +81,192 @@
 [functions."process-exam-result-requests"]
   schedule = "17 9 * * *"
 
+[functions."process-exam-scheduled-emails"]
+  schedule = "*/10 * * * *"
+
+[functions."process-exam-question-reminders"]
+  schedule = "*/15 * * * *"
+
+[functions."process-satisfaction-invitations"]
+  schedule = "12,27,42,57 * * * *"
+
+[functions."process-review-reminders"]
+  schedule = "17 * * * *"
+
+[functions."process-auto-insurance-invitations"]
+  schedule = "10 7,8,10,13,16,18 * * *"
+
+[functions."process-auto-insurance-partner-notifications"]
+  schedule = "25 7-18 * * *"
+
+[[headers]]
+  for = "/assurance-auto-desinscription.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/satisfaction.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/avis-relances.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+
 [functions."process-driving-prep-reminders"]
   schedule = "*/15 * * * *"
+
+[functions."process-recruitment-receipts"]
+  schedule = "*/5 * * * *"
+
+[functions."process-prospect-followups"]
+  schedule = "*/5 * * * *"
+
+[functions."process-prospect-offers"]
+  schedule = "*/5 * * * *"
+
+[functions."process-code-customer-offers"]
+  schedule = "0 8,12,16 * * *"
+
+[functions."process-partner-lead-emails"]
+  schedule = "*/5 * * * *"
+
+[functions."process-contact-checkins"]
+  schedule = "*/15 * * * *"
+
+[[headers]]
+  for = "/contact-suivi.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+
+[[headers]]
+  for = "/droit-image.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+
+[[headers]]
+  for = "/signer-contrat-representant*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+[[headers]]
+  for = "/activation-partenaire*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cache-Control = "no-store"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+
+[functions."process-final-report-reminders"]
+  schedule = "* * * * *"
+
+[functions."process-lesson-report-warnings"]
+  schedule = "* * * * *"
+
+[functions."purge-student-evaluation-needs"]
+  schedule = "0 3 * * *"
+
+[functions."prepare-funded-training-due"]
+  schedule = "23 5 * * *"
+
+[functions."process-driving-credit-checkouts"]
+  schedule = "19 * * * *"
 
 [dev]
   port = 8888
   publish = "."
   autoLaunch = false
+  command = "node scripts/dev-static-server.js"
+  targetPort = 3998
+  framework = "#custom"
 
 # Technical source files must never be served by the public site.
+# The Rousseau corpus is marked local_only and is reserved for local review.
+[[redirects]]
+  from = "/code-b-rousseau-local.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/code-b-rousseau.html"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/data/code-b-rousseau-local.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/data/code-b-rousseau-local-manifest.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/data/code-b-rousseau-local-test-report.json"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/images/code-b-rousseau-local/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/audio/code-b-rousseau-local/*"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/js/code-b-rousseau-local.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/js/code-b-rousseau-local-core.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/js/code-b-rousseau-sequence.js"
+  to = "/404.html"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/assets/css/code-b-rousseau-local.css"
+  to = "/404.html"
+  status = 404
+  force = true
+
 [[redirects]]
   from = "/api/*"
   to = "/404.html"
@@ -158,6 +399,182 @@
   status = 302
   force = true
 
+# Keep one crawlable URL per public page. Netlify otherwise serves both the
+# extensionless path and the canonical .html path with a 200 response.
+[[redirects]]
+  from = "/conseils-permis"
+  to = "/conseils-permis.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/apres-echec-examen-pratique-permis-b-marseille"
+  to = "/apres-echec-examen-pratique-permis-b-marseille.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/quel-pack-permis-b-choisir-marseille"
+  to = "/quel-pack-permis-b-choisir-marseille.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/eviter-erreurs-examen-pratique-permis-b-marseille"
+  to = "/eviter-erreurs-examen-pratique-permis-b-marseille.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-pas-cher-marseille"
+  to = "/permis-pas-cher-marseille.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/boite-automatique-ou-manuelle"
+  to = "/boite-automatique-ou-manuelle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-b"
+  to = "/permis-b.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-boite-manuelle"
+  to = "/permis-boite-manuelle.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-boite-automatique"
+  to = "/permis-boite-automatique.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-accelere"
+  to = "/permis-accelere.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/permis-intensif"
+  to = "/permis-intensif.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cgv"
+  to = "/cgv.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/confidentialite"
+  to = "/confidentialite.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/mentions-legales"
+  to = "/mentions-legales.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/resiliation"
+  to = "/resiliation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/retractation"
+  to = "/retractation.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/conduite-accompagnee"
+  to = "/conduite-accompagnee.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/code"
+  to = "/code.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tarifs"
+  to = "/tarifs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/financement-permis"
+  to = "/financement-permis.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/forfait-second-chance"
+  to = "/tarifs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/forfait-second-chance.html"
+  to = "/tarifs.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/avis"
+  to = "/avis.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/qui-sommes-nous"
+  to = "/qui-sommes-nous.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/contact"
+  to = "/contact.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/devis"
+  to = "/devis.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/recrutement"
+  to = "/recrutement.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/conseiller"
+  to = "/conseiller.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/connexion"
+  to = "/connexion.html"
+  status = 301
+  force = true
+
 [[redirects]]
   from = "/migrate-*"
   to = "/404.html"
@@ -255,6 +672,17 @@
   [headers.values]
     Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
 
+# These asset names include a content hash; changed content receives a new URL.
+[[headers]]
+  for = "/assets/performance/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/vendor/supabase/supabase-2.43.4.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
 # Private and transactional screens must never appear in search results.
 [[headers]]
   for = "/admin-*"
@@ -269,7 +697,7 @@
     Cache-Control = "private, no-store"
 
 [[headers]]
-  for = "/connexion*"
+  for = "/connexion-*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
 
@@ -287,6 +715,7 @@
   for = "/inscription*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow, noarchive"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
 
 [[headers]]
   for = "/reservation.html"

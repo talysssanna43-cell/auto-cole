@@ -1,0 +1,36 @@
+[data-driving-log-nav][hidden] { display: none !important; }
+.driving-journal { max-width: 1120px; margin: 0 auto; color: #191919; }
+.driving-journal .sj-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.driving-journal h1 { font-size: 28px; }
+.driving-journal h2 { font-size: 21px; margin: 0 0 18px; }
+.dl-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0; padding: 24px 0; border-block: 1px solid #e6e6e6; }
+.dl-totals dt, .dl-trip dt { color: #646464; font-size: 14px; }
+.dl-totals dd { color: #f00078; font-size: 30px; font-weight: 700; margin: 8px 0 0; }
+.dl-totals small { font-size: 15px; font-weight: 500; }
+.dl-goal { padding: 20px 0; }
+.dl-goal > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.dl-goal progress { width: 100%; height: 12px; accent-color: #f00078; margin-top: 12px; }
+.dl-entry, .dl-history { padding: 24px 0; border-bottom: 1px solid #e6e6e6; }
+.dl-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 20px; }
+.dl-fields label { display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 600; min-width: 0; }
+.dl-fields input, .dl-fields select, .dl-fields textarea { box-sizing: border-box; width: 100%; min-width: 0; background: #fff; border: 1px solid #bcbcbc; border-radius: 6px; color: #191919; padding: 11px; font: inherit; font-weight: 400; }
+.dl-fields :is(input, select, textarea):focus-visible { outline: 2px solid #f00078; outline-offset: 2px; }
+.dl-notes { grid-column: span 2; }
+.dl-feedback { min-height: 24px; color: #343434; }
+.dl-feedback.error { color: #f00078; }
+#dlTrips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.dl-trip { border: 1px solid #ddd; border-radius: 8px; padding: 20px; background: #fff; min-width: 0; overflow-wrap: anywhere; }
+.dl-trip header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dl-trip h3 { font-size: 18px; margin: 14px 0; }
+.dl-trip dl { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; }
+.dl-trip dd { margin: 3px 0 0; }
+.dl-trip p { white-space: pre-wrap; }
+.dl-empty { grid-column: 1 / -1; }
+@media (max-width: 650px) {
+    .dl-fields, #dlTrips { grid-template-columns: 1fr; }
+    .dl-notes { grid-column: auto; }
+    .dl-totals { gap: 12px; grid-template-columns: 1fr; }
+    .dl-totals > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .dl-totals dd { font-size: 24px; text-align: right; }
+    .driving-journal h1 { font-size: 24px; }
+}
