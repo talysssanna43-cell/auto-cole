@@ -339,7 +339,7 @@ test('paid browser forms pause before charging, then submit proof and retain a s
    fetch:async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,json:async()=>replies.shift()}}});
   vm.runInContext(read('assets/js/inscription.js'),ctx);
   vm.runInContext(read('assets/js/stripe-installments-payment.js'),ctx);
-  const radio=document.querySelector('input[name="pack"]');radio.checked=true;
+  const radio=document.querySelector('input[name="pack"]');radio.checked=true;radio.setAttribute('checked','');
   const mandate=document.getElementById('installmentsMandate');mandate.checked=true;
   ctx.syntheticStripe={confirmCardPayment:async()=>{charges++;return {paymentIntent:{id:'pi_synthetic',status:'succeeded'}}}};
   vm.runInContext("stripe=syntheticStripe; getSelectedPurchaseDetails=()=>({amountCents:79900,packId:'tarif-chill-20',packLabel:'Chill',hours:20,transmission:'manual'}); window.getSelectedPurchaseDetails=getSelectedPurchaseDetails; window.getRegistrationDiscoveryData=()=>({}); window.getContractRegistrationDetails=()=>({});",ctx);
@@ -353,4 +353,31 @@ test('paid browser forms pause before charging, then submit proof and retain a s
   assert.equal(calls[1].email_verification.code,'123456');
   assert.equal(window.registrationEmailProofPayload().registration_email_authorization,'synthetic-retry');
  }
+});
+
+test('PayPal form confirms mailbox before loading its SDK and reuses the already prepared order',async()=>{
+ const {parseHTML}=require('linkedom'),{window,document}=parseHTML(read('inscription.html'));
+ const calls=[];let sdk=0,buttonOptions;
+ window.location={search:'',protocol:'http:'};
+ const replies=[{verification_required:true,challenge_id:'abcdefghijklmnopqrstuvwx'},
+  {orderId:'5O190127TN364715T',registration_email_authorization:'paypal-retry'}];
+ window.paypal={FUNDING:{PAYLATER:'paylater'},Buttons:options=>{buttonOptions=options;return {isEligible:()=>true,render:async()=>{}}}};
+ const append=document.head.appendChild.bind(document.head);
+ document.head.appendChild=node=>{sdk++;const result=append(node);queueMicrotask(()=>node.onload());return result};
+ const ctx=vm.createContext({window,document,URLSearchParams,URL,console:{log(){},error(){}},alert(){},setTimeout,clearTimeout,
+  fetch:async(url,options)=>{
+   if(url.endsWith('paypal-config'))return {ok:true,json:async()=>({enabled:true,clientId:'synthetic',mode:'sandbox'})};
+   calls.push(JSON.parse(options.body));return {ok:true,json:async()=>replies.shift()};
+  }});
+ vm.runInContext(read('assets/js/inscription.js'),ctx);
+ vm.runInContext(read('assets/js/paypal-registration.js'),ctx);
+ window.getRegistrationDiscoveryData=()=>({});window.getContractRegistrationDetails=()=>({});
+ const purchase={amountCents:79900,packId:'tarif-chill-20',packLabel:'Chill',hours:20,transmission:'manual'};
+ await window.preparePayPalRegistration(registrationBody,{},purchase);
+ assert.equal(sdk,0);assert.ok(document.getElementById('registrationEmailCode'));
+ document.getElementById('registrationEmailCode').value='123456';
+ await window.preparePayPalRegistration(registrationBody,{},purchase);
+ assert.equal(sdk,1);assert.equal(calls[1].email_verification.code,'123456');
+ window.getSelectedPurchaseDetails=()=>purchase;
+ assert.equal(await buttonOptions.createOrder(),'5O190127TN364715T');assert.equal(calls.length,2);
 });
