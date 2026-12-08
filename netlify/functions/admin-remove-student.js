@@ -1,7 +1,7 @@
 const crypto=require('node:crypto');
 const {getEnv,getSupabaseAdmin,getBearerToken,verifySession,assertSessionActive}=require('./_lib/auth');
 const {response,handleOptions,parseJsonBody}=require('./_lib/http');
-function sign(value){return crypto.createHmac('sha256',getEnv('SUPABASE_JWT_SECRET')).update(value).digest('base64url');}
+function sign(value){return crypto.createHmac('sha256',(getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET'))).update(value).digest('base64url');}
 function ticket(info,actor){const body=Buffer.from(JSON.stringify({id:info.id,email:info.email,revision:info.revision,actor,exp:Date.now()+10*60*1000})).toString('base64url');return body+'.'+sign(body);}
 function readTicket(value,actor){
  const [body,signature,...rest]=String(value||'').split('.');

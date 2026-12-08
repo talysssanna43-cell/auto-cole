@@ -305,8 +305,8 @@ test('every admin server endpoint checks an active session for its allowed roles
 test('image consent requires a signed active admin session before reading a pupil or preparing an invitation', async (t) => {
     const auth = require('../netlify/functions/_lib/auth');
     const { createHandler } = require('../netlify/functions/admin-image-consent')._test;
-    const envBefore = { SUPABASE_JWT_SECRET: process.env.SUPABASE_JWT_SECRET, ADMIN_EMAIL: process.env.ADMIN_EMAIL };
-    process.env.SUPABASE_JWT_SECRET = 'synthetic-image-consent-auth-test-secret-at-least-32-characters';
+    const envBefore = { APP_SESSION_SECRET: process.env.APP_SESSION_SECRET, ADMIN_EMAIL: process.env.ADMIN_EMAIL };
+    process.env.APP_SESSION_SECRET = 'synthetic-image-consent-auth-test-secret-at-least-32-characters';
     process.env.ADMIN_EMAIL = 'other-configured-admin@example.invalid';
     t.after(() => {
         for (const [name, value] of Object.entries(envBefore)) {

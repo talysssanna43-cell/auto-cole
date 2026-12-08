@@ -16,22 +16,27 @@ function studentName(student) {
 
 async function searchUsers(supabase, pattern, includePhone = true, emails = null) {
     const fields = includePhone ? 'email,prenom,nom,telephone' : 'email,prenom,nom';
-    const batches = emails ? Array.from({ length: Math.ceil(emails.length / 200) }, (_, i) => emails.slice(i * 200, i * 200 + 200)) : [null];
+    const allowed = emails ? new Set(emails.map(value => String(value).trim().toLowerCase())) : null;
     const rows = [];
-    for (const batch of batches) {
+    for (let from = 0; from < 10000; from += 100) {
         const query = columns => {
-            let request = supabase.from('users').select(columns + ',account_deleted_at');
-            if (batch) request = request.in('email', batch);
-            return request.or(`nom.ilike.${pattern},prenom.ilike.${pattern},email.ilike.${pattern}`)
-                .order('nom', { ascending: true }).limit(10);
+            const request = supabase.from('users').select(columns + ',account_deleted_at')
+                .or(`nom.ilike.${pattern},prenom.ilike.${pattern},email.ilike.${pattern}`)
+                .order('nom', { ascending: true }).order('email', { ascending: true });
+            return allowed ? request.range(from, from + 99) : request.limit(10);
         };
         let result = await query(fields + ',genre');
         if (result.error && /genre/i.test(result.error.message || '')) result = await query(fields);
         if (result.error) return result;
-        rows.push(...(result.data || []));
+        // Authorization precedes the result limit and uses the same canonical
+        // email comparison as login. A case-sensitive IN filter loses older
+        // mixed-case profiles; all matching pages remain server-side.
+        rows.push(...(result.data || []).filter(row => !allowed ||
+            (!row.account_deleted_at && allowed.has(String(row.email || '').trim().toLowerCase()))));
+        if (!allowed || rows.length >= 10 || !result.data || result.data.length < 100)
+            return { data: rows.slice(0, 10), error: null };
     }
-    rows.sort((a, b) => String(a.nom || '').localeCompare(String(b.nom || ''), 'fr'));
-    return { data: rows.slice(0, 10), error: null };
+    throw new Error('STUDENT_SEARCH_TOO_LARGE');
 }
 
 exports.handler = async (event) => {

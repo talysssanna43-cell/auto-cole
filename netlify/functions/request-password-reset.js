@@ -16,8 +16,7 @@ function getSiteOrigin(event) {
     }
     const configured = getEnv('URL', ['SITE_URL']);
     if (configured) return configured.replace(/\/$/, '');
-    const origin = event.headers.origin || '';
-    return /^https?:\/\//i.test(origin) ? origin.replace(/\/$/, '') : 'https://autoecolebreteuil.com';
+    return 'https://autoecolebreteuil.com';
 }
 
 async function sendResetEmail(email, name, link) {
@@ -81,6 +80,13 @@ exports.handler = async (event) => {
                 .maybeSingle();
             if (instructorResult.error) throw instructorResult.error;
             user = instructorResult.data;
+        }
+        if (!user) {
+            const pending = await supabase.from('pending_registrations')
+                .select('user_email,profile').ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
+                .limit(1).maybeSingle();
+            if (pending.error) throw pending.error;
+            if (pending.data) user = { email: pending.data.user_email, prenom: pending.data.profile?.prenom || '' };
         }
         if (!user) return genericSuccess;
 

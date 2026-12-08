@@ -23,7 +23,7 @@ function makeInvitationToken(row) {
         || !EMAIL.test(row?.representative_email || '') || (permanent ? !UUID.test(row?.contract_id || '') : !/^[1-9]\d{0,11}$/.test(version))) {
         throw Error('INVALID_MINOR_INVITATION');
     }
-    const secret = getEnv('SUPABASE_JWT_SECRET');
+    const secret = (getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET'));
     if (secret.length < 32) throw Error('SESSION_SECRET_NOT_CONFIGURED');
     const key = createHmac('sha256', secret).update(`autoecole-breteuil:minor-contract-invitation:${permanent ? 'v2' : 'v1'}`).digest();
     // Retain the exact encoding of the links already in recipients' inboxes.
@@ -114,7 +114,7 @@ async function sendMinorSignatureInvitation(db, {
 } = {}) {
     if (requestId && !UUID.test(requestId)) throw Error('INVALID_MINOR_INVITATION');
     if (sendNow === sendResendEmail && (!from || !getEnv('RESEND_API_KEY'))) throw Error('EMAIL_NOT_CONFIGURED');
-    if (getEnv('SUPABASE_JWT_SECRET').length < 32) throw Error('SESSION_SECRET_NOT_CONFIGURED');
+    if ((getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET')).length < 32) throw Error('SESSION_SECRET_NOT_CONFIGURED');
     verifyInvitationOrigin(baseUrl);
     const summary = { claimed: 0, sent: 0, failed: 0, pending: 0, results: [] };
     const maximum = requestId ? 1 : Math.max(1, Math.min(MAX_BATCH, Number.isInteger(limit) ? limit : MAX_BATCH));

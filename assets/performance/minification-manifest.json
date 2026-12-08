@@ -537,11 +537,11 @@
     },
     {
       "source": "/assets/js/supabaseClient.js",
-      "sourceHash": "dcc6c3f4d9aae1962faf75f30ea970a05f6d40a4354915dd827b6d02b12320dc",
-      "target": "/assets/performance/min-6bd2dc350cb0/supabaseClient.js",
-      "outputHash": "6bd2dc350cb002c6bbf6c87f603fb7a8e54048bb8f979f121d2115cfb68e64c8",
-      "sourceBytes": 5587,
-      "outputBytes": 3639
+      "sourceHash": "c5237505f597460087091ceff39c0a7de79db765c40352f331b19cffd7a67981",
+      "target": "/assets/performance/min-bed81dfad360/supabaseClient.js",
+      "outputHash": "bed81dfad36016a77d2d01349fe60f88e52581e45e5396b745e33003396fc9b2",
+      "sourceBytes": 7986,
+      "outputBytes": 5365
     },
     {
       "source": "/assets/css/forms.css",
@@ -633,27 +633,27 @@
     },
     {
       "source": "/assets/js/stripe-installments-payment.js",
-      "sourceHash": "30914329b997d265133e41b3d092f0b3f45e472a7a08c7999940769bed5a5db2",
-      "target": "/assets/performance/min-cde863f4166f/stripe-installments-payment.js",
-      "outputHash": "cde863f4166f1ddcd8077e70e0c03c5b4445339016d376c95b67de788ddddcf8",
-      "sourceBytes": 5625,
-      "outputBytes": 3766
+      "sourceHash": "faddd3c8b0a9177b20106c0bc59a0e9d91bae0b8a12d878ece09a3c181b222d2",
+      "target": "/assets/performance/min-7e2cf43959af/stripe-installments-payment.js",
+      "outputHash": "7e2cf43959af8e0a7c242a7821714ab8700571d33c72634bd6de3aafba0d2e6c",
+      "sourceBytes": 5842,
+      "outputBytes": 3938
     },
     {
       "source": "/assets/js/paypal-registration.js",
-      "sourceHash": "54917804a06a6e47b4dd4e9e0740feb8b72486ffe306d531620610b0aef081dc",
-      "target": "/assets/performance/min-e63e47ff4a0b/paypal-registration.js",
-      "outputHash": "e63e47ff4a0bf755fc56c5fc0077ea6dec69abf1931a17f804592f25ede51149",
-      "sourceBytes": 8362,
-      "outputBytes": 6266
+      "sourceHash": "17fb03025237bdb7bce9e916fe85b0d8e6076d52f1eca27d4f3928bffcb62cda",
+      "target": "/assets/performance/min-ff7bddbf0695/paypal-registration.js",
+      "outputHash": "ff7bddbf069514ce3b365c78e2f7f03a246ff504969266a2e970ee06badb4590",
+      "sourceBytes": 8645,
+      "outputBytes": 6472
     },
     {
       "source": "/assets/js/inscription.js",
-      "sourceHash": "a82ed2704983a8cc50c5b7c616867a0a5181e94dd888f33c8956dc2a50bc0536",
-      "target": "/assets/performance/min-39d7c0ed95c8/inscription.js",
-      "outputHash": "39d7c0ed95c86c52c7cba48b89458f483aefec16f71d0cc342c5acde5162f6a5",
-      "sourceBytes": 167975,
-      "outputBytes": 125935
+      "sourceHash": "e7f3e9123263f3eff1fbb3c71c47627826f7ee2b4350aae67f434a9cdfbf1031",
+      "target": "/assets/performance/min-94a368b3a0c8/inscription.js",
+      "outputHash": "94a368b3a0c82d20db702a5b7da7c9e4b99f391b3584ddebf227aac102c28499",
+      "sourceBytes": 169060,
+      "outputBytes": 126845
     },
     {
       "source": "/assets/js/registration-draft.js",

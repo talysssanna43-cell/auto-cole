@@ -133,13 +133,13 @@ async function resolveRecognition(args, message) {
 }
 
 // The existing unique token_hash constraint reserves at most three attempts,
-// across function instances and renewed recognition tokens, without a migration.
+// across function instances, calls and renewed recognition tokens.
 // The hash contains no readable date of birth and the rows cannot be sessions.
 async function reserveBirthdateAttempt(supabase, callId, email) {
     for (let slot = 0; slot < MAX_BIRTHDATE_ATTEMPTS; slot += 1) {
         const { error } = await supabase.from('password_reset_tokens').insert({
             user_email: email,
-            token_hash: sessionHash(callId, `birthdate-attempt:${email}:${slot}`),
+            token_hash: sessionHash('birthdate-account-budget', `birthdate-attempt:${new Date().toISOString().slice(0, 10)}:${normalizeEmail(email)}:${slot}`),
             expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
             used_at: new Date().toISOString()
         });
@@ -331,7 +331,8 @@ async function sendCodeByEmail(student, code) {
 async function identifyStudent(args, message, event) {
     const callId = callIdFrom(message);
     if (!callId) return { ok: false, error: 'CALL_CONTEXT_REQUIRED', message: "La verification n'est disponible que pendant un appel." };
-    const rate = await consumeRateLimit(event || { headers: {} }, { scope: 'vapi-student-identify', identifier: callId, limit: 6, windowMs: 30 * 60 * 1000 });
+    const contact = phoneDigits(args.telephone || args.phone || callerPhoneFrom(message)) || normalizeEmail(args.email) || 'unknown';
+    const rate = await consumeRateLimit(event || { headers: {} }, { scope: 'vapi-student-identify', identifier: contact, limit: 6, windowMs: 30 * 60 * 1000 });
     if (!rate.allowed) return { ok: false, error: 'TOO_MANY_ATTEMPTS', message: "Trop de recherches ont ete effectuees. Recueille la demande precise pour la transmettre a l'equipe." };
 
     const supabase = auth.getSupabaseAdmin();
@@ -398,18 +399,18 @@ async function identifyStudent(args, message, event) {
     });
     if (error) throw error;
     return {
-        ok: true, identityToken, officialIdentity: officialIdentity(uniqueStudent),
+        ok: true, identityToken,
         matchedBy: match.matchedBy, contactMismatch: match.contactMismatch,
         verificationLevel: 'recognized', personalInfoAuthorized: false, expiresInMinutes: 10,
-        recoveryAction: 'CONFIRM_NAME_THEN_BIRTHDATE',
-        message: "Demande si tu parles bien a la personne dont le nom et le prenom officiels sont renvoyes. Si elle confirme et demande une information sur son compte, demande sa date de naissance puis appelle verifier_date_naissance. La reconnaissance du telephone seule n'autorise aucune information de compte. Aucun code n'a ete envoye."
+        recoveryAction: 'ASK_DECLARED_NAME_THEN_BIRTHDATE',
+        message: "Demande a l'appelant de donner son nom et son prenom, sans proposer une identite du dossier. Si une information personnelle est necessaire, demande sa date de naissance puis appelle verifier_date_naissance. Aucun nom officiel ni information de compte ne peut etre communique avant une verification reussie. Aucun code n'a ete envoye."
     };
 }
 
 async function verifyBirthdate(args, message) {
     if (args.identityConfirmed !== true) return {
         ok: false, error: 'IDENTITY_CONFIRMATION_REQUIRED',
-        message: "Demande d'abord a l'appelant de confirmer explicitement le nom et le prenom reconnus. N'accepte pas une reponse negative."
+        message: "Recueille d'abord le nom et le prenom declares par l'appelant. Ne propose aucune identite issue du dossier."
     };
     const resolved = await resolveRecognition(args, message);
     const { supabase, record, callId, email } = resolved;
@@ -455,7 +456,7 @@ async function verifyBirthdate(args, message) {
 
 async function requestVerificationCode(args, message, event) {
     if (args.identityConfirmed !== true) return { ok: false, error: 'IDENTITY_CONFIRMATION_REQUIRED',
-        message: "Fais confirmer explicitement le nom et le prenom reconnus avant de demander un code." };
+        message: "Recueille le nom et le prenom declares avant de demander un code, sans proposer une identite du dossier." };
     const callId = callIdFrom(message);
     const resolved = args.sessionToken ? await authorizeStudent(args, message) : await resolveRecognition(args, message);
     const { supabase, email } = resolved;

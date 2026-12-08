@@ -7,6 +7,7 @@ const { assertRegistrationDiscoveryStorage, registrationDiscoveryResponse } = re
 const { validateRegistration } = require('./create-payment-intent');
 const { enabled, request, blocksLocalLivePayment } = require('./_lib/paypal-checkout');
 const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
+const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 const clean = (value, max = 200) => String(value || '').replace(/[<>]/g, '').trim().slice(0, max);
 const email = (value) => String(value || '').trim().toLowerCase();
@@ -30,6 +31,8 @@ exports.handler = async (event) => {
         return response(400, { error: 'INVALID_PURCHASE' });
     }
 
+    const rateFailure = await checkoutRateLimit(event, customerEmail);
+    if (rateFailure) return rateFailure;
     try {
         const db = getSupabaseAdmin();
         if (isExpressPack(packId) && !await require('./_lib/express-approval').checkApproval(db, payload, packId, customerEmail)) {
@@ -49,6 +52,7 @@ exports.handler = async (event) => {
         if (existingUser || await hasPartnerMemberEmail(db, customerEmail)) return response(409, { error: 'ACCOUNT_EXISTS' });
         const { data: attempts, error: attemptsError } = await db.from('pending_registrations')
             .select('stripe_payment_intent_id,profile,pack,amount,expires_at')
+            .is('superseded_at', null)
             .ilike('user_email', customerEmail.replace(/[\\%_]/g, '\\$&'));
         if (attemptsError) throw attemptsError;
         if ((attempts || []).length) {
@@ -57,13 +61,18 @@ exports.handler = async (event) => {
                 && verifyPassword(payload.registration.password, attempts[0].profile?.password_hash)
                 && /^[A-Z0-9]{10,25}$/.test(attempts[0].stripe_payment_intent_id || '')
                 && new Date(attempts[0].expires_at).getTime() > Date.now();
-            if (!same) return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
+            if (!same) {
+                const remaining = await require('./_lib/release-pending-paypal').releasePendingPayPal(db, attempts,
+                    payload.registration.password, verifyPassword, request);
+                if (remaining.length) return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
+            } else {
             const oldOrder = await request(`/v2/checkout/orders/${attempts[0].stripe_payment_intent_id}`);
             if (oldOrder.status === 'COMPLETED') return response(409, { error: 'PAYMENT_ALREADY_PROCESSING' });
             if (['CREATED', 'SAVED', 'APPROVED'].includes(oldOrder.status)) {
                 return response(200, { orderId: oldOrder.id });
             }
-            return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
+            if (oldOrder.status !== 'VOIDED') return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
+            }
         }
         const packLabel = clean(payload.packLabel || packId);
         const order = await request('/v2/checkout/orders', 'POST', {
@@ -75,7 +84,7 @@ exports.handler = async (event) => {
             application_context: { brand_name: 'Auto-Ecole Breteuil', locale: 'fr-FR', user_action: 'PAY_NOW' }
         });
         if (!/^[A-Z0-9]{10,25}$/.test(order.id || '')) throw new Error('INVALID_PAYPAL_ORDER');
-        const { error: insertError } = await db.from('pending_registrations').insert({
+        await require('./_lib/pending-registration').replacePendingRegistration(db, {
             stripe_payment_intent_id: order.id,
             user_email: customerEmail,
             profile: { ...registration, ...(isExpressPack(packId) ? { express_request_id: String(payload.expressRequest || '') } : {}),
@@ -89,10 +98,11 @@ exports.handler = async (event) => {
             transmission_type: transmission,
             amount: amount / 100,
             expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-        });
-        if (insertError) throw insertError;
+        }, attempts?.[0] || null);
         return response(200, { orderId: order.id });
     } catch (error) {
+        if (['REGISTRATION_ALREADY_STARTED', 'PAYMENT_ALREADY_PROCESSING'].includes(error.code))
+            return response(409, { error: error.code });
         if (error.message === 'EMAIL_ALREADY_USED') return response(409, { error: 'ACCOUNT_EXISTS' });
         const frameworkFailure = require('./_lib/contract-framework-errors').contractFrameworkFailure(error);
         if (frameworkFailure) return response(409, frameworkFailure);

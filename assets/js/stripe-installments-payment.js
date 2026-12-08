@@ -65,10 +65,12 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
             })
         });
         
-        const { clientSecret, message } = await paymentIntentResponse.json();
+        const { clientSecret, message, error: paymentErrorCode } = await paymentIntentResponse.json();
         
         if (!clientSecret) {
-            throw new Error(message || 'Impossible de créer le paiement');
+            const failure = new Error(message || 'Impossible de créer le paiement');
+            failure.code = paymentErrorCode;
+            throw failure;
         }
         
         const cardholderName = document.getElementById('installmentsCardholderName').value.trim();
@@ -111,6 +113,7 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
         console.error('Erreur paiement Stripe installments:', error);
         feedback.className = 'payment-feedback error';
         feedback.textContent = `❌ Erreur : ${error.message}`;
+        if (error.code === 'REGISTRATION_ALREADY_STARTED') window.appendRegistrationRecoveryLink?.(feedback);
         submitButton.disabled = false;
         submitButton.innerHTML = originalButtonText;
         return null;

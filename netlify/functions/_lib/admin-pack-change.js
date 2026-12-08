@@ -261,7 +261,7 @@ function proposal(context, input) {
         invoice_snapshot: archivedSources.map(row => ({ id: row.id, amount: Number(row.amount), pack_total_cents: row.pack_total_cents || null })) };
 }
 function key() {
-    const secret = getEnv('SUPABASE_JWT_SECRET');
+    const secret = (getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET'));
     if (secret.length < 32) fail('QUOTE_SIGNING_UNAVAILABLE');
     return secret;
 }

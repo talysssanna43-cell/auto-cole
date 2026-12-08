@@ -3,7 +3,7 @@ const { getEnv } = require('./auth');
 const { isExpressPack } = require('./catalog');
 
 function approvalToken(ticket) {
-    const secret = getEnv('SUPABASE_JWT_SECRET');
+    const secret = (getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET'));
     if (!secret || secret.length < 32) throw new Error('SESSION_SECRET_NOT_CONFIGURED');
     return crypto.createHmac('sha256', secret).update(JSON.stringify([
         'express-approval-v1', ticket.id, ticket.user_email, ticket.metadata.pack_id,

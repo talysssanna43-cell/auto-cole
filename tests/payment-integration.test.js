@@ -19,7 +19,7 @@ function endpoint(options = {}) {
     }, customers: { async create(values) { calls.push(['customer-create', values]); return { id: 'cus_fixture' }; }, async del(id) { calls.push(['customer-delete', id]); } } };
     function query(table) {
         const call = ['db', table, 'select'], chain = {};
-        for (const method of ['select', 'ilike', 'eq', 'maybeSingle', 'upsert', 'insert', 'delete']) chain[method] = (...args) => {
+        for (const method of ['select', 'ilike', 'is', 'eq', 'maybeSingle', 'upsert', 'insert', 'delete']) chain[method] = (...args) => {
             if (['upsert', 'insert', 'delete'].includes(method)) call[2] = method;
             call.push([method, ...args]); return chain;
         };
@@ -35,11 +35,12 @@ function endpoint(options = {}) {
     const context = vm.createContext({ console: { error() {} }, exports: {}, Date: RequestDate, require(id) {
         if (id === 'stripe') return function Stripe() { return stripe; };
         if (id === './_lib/auth') return {
-            getEnv: () => options.live ? 'sk_live_fixture_not_a_key' : 'sk_test_fixture_not_a_key', getSupabaseAdmin: () => ({ from: query }), hashPassword: () => 'hashed',
+            getEnv: () => options.live ? 'sk_live_fixture_not_a_key' : 'sk_test_fixture_not_a_key', getSupabaseAdmin: () => ({ from: query, rpc: async (name, args) => { calls.push(['rpc', name, args]); return { data: true, error: null }; } }), hashPassword: () => 'hashed',
             verifyPassword: () => !options.wrongPassword, getBearerToken: () => '', assertSessionActive: async () => {},
             verifySession() { if (options.unauthorized) throw new Error('AUTH_REQUIRED'); return { email: 'a_b@example.test' }; }
         };
         if (id === './_lib/http') return { handleOptions: () => null, parseJsonBody: e => JSON.parse(e.body), response: (statusCode, data) => ({ statusCode, data }) };
+        if (id === './_lib/checkout-rate-limit') return { checkoutRateLimit: async () => options.rateDenied ? { statusCode: 429, data: { error: 'TOO_MANY_ATTEMPTS' } } : null };
         if (id === './_lib/express-approval') return { checkApproval: async () => options.approved === true };
         return sourceRequire(id);
     } });
@@ -55,14 +56,20 @@ test('Localhost: les cles Stripe reelles ne peuvent pas declencher de paiement',
     assert.equal(api.calls.length, 0);
 });
 
+test('checkout denial happens before password hashing, database writes and Stripe allocation', async () => {
+    const api = endpoint({ rateDenied: true });
+    assert.equal((await api.request()).statusCode, 429);
+    assert.equal(api.calls.length, 0);
+});
+
 test('Stripe uses the seasonal total for both installments and keeps it in the contract snapshot', async () => {
     const start = '2026-11-30T23:00:00Z';
     const offer = { packId: 'tarif-accelere-20', hours: 20, amount: 92597, installments: 2, installmentConsent: true };
     const api = endpoint({ now: start });
     assert.equal((await api.request(offer)).statusCode, 200);
     assert.equal(api.calls.find(call => call[0] === 'create')[1].amount, 46299);
-    const pending = api.calls.find(call => call[0] === 'db' && call[1] === 'pending_registrations' && call[2] === 'upsert');
-    const { contract_purchase_snapshot: snapshot } = pending.find(call => Array.isArray(call) && call[0] === 'upsert')[1].profile;
+    const pending = api.calls.find(call => call[0] === 'rpc' && call[1] === 'replace_pending_registration')[2].p_registration;
+    const { contract_purchase_snapshot: snapshot } = pending.profile;
     assert.equal(snapshot.base_amount_cents, 89900);
     assert.equal(snapshot.total_due_cents, 92597);
     assert.equal(snapshot.installment_fee_cents, 2697);
@@ -125,7 +132,7 @@ test('Express: neuf inscriptions avec le bon paiement et le bon nombre de cours 
         assert.equal(intent.metadata.hours, String(hours));
         assert.equal(intent.metadata.transmission, transmission);
         assert.equal(intent.metadata.installments_count, '');
-        const pending = api.calls.find(c => c[0] === 'db' && c[1] === 'pending_registrations' && c[2] === 'upsert').find(c => Array.isArray(c) && c[0] === 'upsert')[1];
+        const pending = api.calls.find(c => c[0] === 'rpc' && c[1] === 'replace_pending_registration')[2].p_registration;
         assert.equal(pending.hours_purchased, hours);
         assert.equal(pending.lesson_unit_minutes, 45);
         assert.equal(pending.profile.code_obtained, true);

@@ -529,7 +529,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const packParam = normalizePackId(urlParams.get('pack'));
     const isAdminMode = urlParams.get('admin') === 'true';
-    const referralCode = urlParams.get('ref');
+    const referralCode = normalizeRegistrationReferralCode(urlParams.get('ref'));
     
     console.log('URL params:', { packParam, isAdminMode, referralCode });
 
@@ -3093,10 +3093,12 @@ async function processStripePayment(formData, documents = {}) {
             })
         });
         
-        const { clientSecret, message } = await paymentIntentResponse.json();
+        const { clientSecret, message, error: paymentErrorCode } = await paymentIntentResponse.json();
         
         if (!clientSecret) {
-            throw new Error(message || 'Impossible de créer le paiement');
+            const failure = new Error(message || 'Impossible de créer le paiement');
+            failure.code = paymentErrorCode;
+            throw failure;
         }
         
         const cardholderName = document.getElementById('cardholderName').value.trim();
@@ -3138,6 +3140,7 @@ async function processStripePayment(formData, documents = {}) {
         console.error('Erreur paiement Stripe:', error);
         feedback.className = 'payment-feedback error';
         feedback.textContent = '✗ ' + (error.message || 'Erreur lors du paiement');
+        if (error.code === 'REGISTRATION_ALREADY_STARTED') window.appendRegistrationRecoveryLink(feedback);
         submitButton.disabled = false;
         submitButton.innerHTML = originalButtonText;
         return null;
@@ -3255,7 +3258,16 @@ function updateHeuresPrice() {
 }
 
 // Afficher un message de bienvenue pour le parrainage
+function normalizeRegistrationReferralCode(value) {
+    const text = String(value || '').trim().toUpperCase();
+    const modern = /^BRET\s*-?\s*([A-F0-9]{8})$/.exec(text);
+    if (modern) return `BRET-${modern[1]}`;
+    return /^[A-Z0-9]{1,16}$/.test(text) ? text : null;
+}
+
 function showReferralWelcome(code) {
+    code = normalizeRegistrationReferralCode(code);
+    if (!code) return;
     const step1 = document.getElementById('step1');
     if (!step1) return;
     
@@ -3272,13 +3284,22 @@ function showReferralWelcome(code) {
         <div style="font-size: 2rem; margin-bottom: 0.5rem;">🎁</div>
         <h3 style="color: var(--primary-color); margin-bottom: 0.5rem;">Bienvenue !</h3>
         <p style="color: #666; margin: 0;">
-            Tu as été parrainé avec le code <strong>${code}</strong><br>
+            Tu as été parrainé avec le code <strong data-referral-code></strong><br>
             Ton parrain recevra 1h de conduite gratuite dès que tu auras payé ton forfait !
         </p>
     `;
     
+    welcomeMessage.querySelector('[data-referral-code]').textContent = code;
     step1.insertBefore(welcomeMessage, step1.firstChild);
 }
 
 // Traiter le parrainage après paiement validé
 // Paid referral credits and confirmations are handled exclusively by the server.
+window.appendRegistrationRecoveryLink = function (element) {
+    if (!element || element.querySelector('[data-registration-recovery]')) return;
+    const link = document.createElement('a');
+    link.href = 'reset-password.html';
+    link.dataset.registrationRecovery = 'true';
+    link.textContent = ' Reprendre mon inscription par e-mail';
+    element.appendChild(link);
+};

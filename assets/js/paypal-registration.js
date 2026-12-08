@@ -28,7 +28,9 @@
                 EXPRESS_APPROVAL_REQUIRED: 'Le Permis Express nécessite un lien personnel approuvé.',
                 PAYMENT_NOT_COMPLETED: 'PayPal n’a pas encore confirmé le paiement.'
             };
-            throw new Error(known[result.error] || 'Le paiement PayPal n’a pas pu être confirmé. Réessaie ou contacte l’auto-école.');
+            const error = new Error(known[result.error] || 'Le paiement PayPal n’a pas pu être confirmé. Réessaie ou contacte l’auto-école.');
+            error.code = result.error;
+            throw error;
         }
         return result;
     }
@@ -122,7 +124,7 @@
             },
             onApprove: async (data) => finalize(data.orderID),
             onCancel: () => message('Paiement PayPal annulé. Aucun dossier élève n’a été créé.'),
-            onError: () => {
+            onError: (error) => {
                 if (priceChanged) {
                     prepared = null;
                     container()?.replaceChildren();
@@ -130,6 +132,8 @@
                     return;
                 }
                 message('PayPal n’a pas pu terminer le paiement. Réessaie ou contacte l’auto-école.', 'error');
+                if (error?.code === 'REGISTRATION_ALREADY_STARTED' || /inscription.*commenc/i.test(String(error?.message || error)))
+                    window.appendRegistrationRecoveryLink?.(feedback());
             }
         });
         if (!buttons.isEligible()) throw new Error('PayPal ne propose pas le paiement en plusieurs fois pour cet achat.');

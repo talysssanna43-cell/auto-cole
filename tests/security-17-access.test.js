@@ -119,3 +119,22 @@ test('self-reported results require a matching examination before any write, ema
 });
 
 module.exports = { database };
+
+test('assigned mixed-case addresses remain searchable after unrelated matching pages, without returning those pupils', async () => {
+    const teacher = { id: 'teacher', email: 'teacher@example.invalid', prenom: 'Camille', nom: 'Test', is_active: true };
+    const db = database({ instructors: [teacher], slots: [{ id: 'lesson', instructor_id: teacher.id,
+        reservations: [{ email: 'own@example.invalid', status: 'done' }] }], users: [
+        ...Array.from({ length: 100 }, (_, i) => ({ email: `other${i}@example.invalid`, prenom: 'Camille', nom: 'Other' })),
+        { email: 'Own@Example.Invalid', prenom: 'Camille', nom: 'Zebra' }
+    ] });
+    const file = path.join(__dirname, '../netlify/functions/search-students.js'), original = createRequire(file);
+    const context = { exports: {}, console: { error() {} }, require(name) {
+        if (name === './_lib/auth') return { getSupabaseAdmin: () => db, getBearerToken: () => '',
+            verifySession: () => ({ email: teacher.email, app_role: 'instructor' }), assertSessionActive: async () => {} };
+        return original(name);
+    } };
+    vm.runInNewContext(fs.readFileSync(file, 'utf8'), context);
+    const response = await context.exports.handler({ httpMethod: 'GET', headers: {}, queryStringParameters: { q: 'Camille' } });
+    assert.equal(response.statusCode, 200);
+    assert.deepEqual(JSON.parse(response.body).students.map(row => row.email), ['own@example.invalid']);
+});

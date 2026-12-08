@@ -23,10 +23,15 @@ function getSupabaseAdmin() {
 }
 
 function getJwtSecret() {
-    const secret = getEnv('SUPABASE_JWT_SECRET');
+    const secret = getEnv('APP_SESSION_SECRET');
     if (!secret || secret.length < 32) {
         throw new Error('SESSION_SECRET_NOT_CONFIGURED');
     }
+    if (secret === getEnv('SUPABASE_JWT_SECRET')) throw new Error('SESSION_SECRET_MUST_BE_INDEPENDENT');
+    const serviceKey = getEnv('SUPABASE_SERVICE_ROLE_KEY', ['SUPABASE_SERVICE_KEY']);
+    const parts = serviceKey.split('.');
+    if (parts.length === 3 && crypto.createHmac('sha256', secret).update(`${parts[0]}.${parts[1]}`).digest('base64url') === parts[2])
+        throw new Error('SESSION_SECRET_MUST_BE_INDEPENDENT');
     return secret;
 }
 
@@ -43,8 +48,7 @@ function signSession(profile, remember = false) {
     const expiresIn = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 12;
     const header = { alg: 'HS256', typ: 'JWT' };
     const payload = {
-        aud: 'authenticated',
-        role: 'authenticated',
+        aud: 'breteuil-app',
         iss: TOKEN_ISSUER,
         iat: now,
         exp: now + expiresIn,
@@ -81,7 +85,7 @@ function verifySession(token, allowedRoles = []) {
 
     const payload = JSON.parse(decodeBase64Url(parts[1]));
     const now = Math.floor(Date.now() / 1000);
-    if (payload.iss !== TOKEN_ISSUER || payload.exp <= now) throw new Error('SESSION_EXPIRED');
+    if (payload.iss !== TOKEN_ISSUER || payload.aud !== 'breteuil-app' || payload.exp <= now) throw new Error('SESSION_EXPIRED');
     if (allowedRoles.length && !allowedRoles.includes(payload.app_role)) throw new Error('FORBIDDEN');
     return payload;
 }

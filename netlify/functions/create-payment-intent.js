@@ -10,6 +10,7 @@ const { assertContractRegistrationDetails, isCategoryBRegistration, studentRegis
 const { buildContractPurchaseSnapshot } = require('./_lib/contract-purchase-snapshot');
 const { normalizeRegistrationNeph } = require('./_lib/registration-neph');
 const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
+const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 function normalizeEmail(value) {
     return String(value || '').trim().toLowerCase();
@@ -96,6 +97,8 @@ exports.handler = async (event) => {
         return response(400, { message: 'L’autorisation de prélèvement des échéances est requise.' });
     }
     if (!customerEmail) return response(400, { message: 'Adresse e-mail manquante.' });
+    const rateFailure = await checkoutRateLimit(event, customerEmail);
+    if (rateFailure) return rateFailure;
     if (!acceptedTerms(payload)) return response(400, { error: 'TERMS_ACCEPTANCE_REQUIRED', message: 'Consulte et accepte les CGV avant de payer. Recharge la page si leur version a changé.' });
 
     if (installmentSchedule && source !== 'registration') {
@@ -106,6 +109,7 @@ exports.handler = async (event) => {
     let stripe = null;
     let stripeCustomer = null;
     let paymentIntent = null;
+    let previousRegistration = null;
     try {
         if (isExpressPack(packId) && !await require('./_lib/express-approval').checkApproval(getSupabaseAdmin(), payload, packId, customerEmail)) {
             return response(403, { error: 'EXPRESS_APPROVAL_REQUIRED', message: 'Envoyez une demande Express. Le paiement est reserve au lien personnel transmis apres acceptation par l’agence.' });
@@ -136,17 +140,22 @@ exports.handler = async (event) => {
                 });
             }
 
-            const { data: previousAttempts, error: previousError } = await supabase
+            const { data: activeAttempts, error: previousError } = await supabase
                 .from('pending_registrations')
-                .select('stripe_payment_intent_id,profile')
+                .select('stripe_payment_intent_id,profile,expires_at')
+                .is('superseded_at', null)
                 .ilike('user_email', customerEmail.replace(/[\\%_]/g, '\\$&'));
             if (previousError) throw previousError;
-            if ((previousAttempts || []).some(previous => !verifyPassword(payload.registration.password, previous.profile?.password_hash))) {
+            if ((activeAttempts || []).length > 1) return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
+            previousRegistration = activeAttempts?.[0] || null;
+            if ((activeAttempts || []).some(previous => !verifyPassword(payload.registration.password, previous.profile?.password_hash))) {
                 return response(409, {
                     error: 'REGISTRATION_ALREADY_STARTED',
                     message: 'Une inscription est déjà commencée. Reprends avec le même mot de passe ou contacte l’auto-école.'
                 });
             }
+            const previousAttempts = await require('./_lib/release-pending-paypal').releasePendingPayPal(supabase, activeAttempts || [],
+                payload.registration.password, verifyPassword, require('./_lib/paypal-checkout').request);
             const previousIntents = [];
             for (const previous of previousAttempts || []) {
                 if (!/^pi_[a-z0-9_]+$/i.test(previous.stripe_payment_intent_id || '')) {
@@ -171,10 +180,6 @@ exports.handler = async (event) => {
                     .delete()
                     .eq('initial_payment_intent_id', previous.stripe_payment_intent_id);
                 if (planDeleteError) throw planDeleteError;
-                const { error: registrationDeleteError } = await supabase.from('pending_registrations')
-                    .delete()
-                    .eq('stripe_payment_intent_id', previous.stripe_payment_intent_id);
-                if (registrationDeleteError) throw registrationDeleteError;
             }
         } else {
             const session = verifySession(getBearerToken(event), ['student']);
@@ -237,7 +242,7 @@ exports.handler = async (event) => {
 
         if (registration) {
             const supabase = getSupabaseAdmin();
-            const { error } = await supabase.from('pending_registrations').upsert({
+            await require('./_lib/pending-registration').replacePendingRegistration(supabase, {
                 stripe_payment_intent_id: paymentIntent.id,
                 user_email: customerEmail,
                 profile: { ...registration, legal_acceptance: { ...termsMetadata(), accepted_at: new Date().toISOString() },
@@ -250,10 +255,7 @@ exports.handler = async (event) => {
                 transmission_type: transmission,
                 amount: requestedAmount / 100,
                 expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-            }, { onConflict: 'stripe_payment_intent_id' });
-            if (error) {
-                throw error;
-            }
+            }, previousRegistration);
 
             if (installmentSchedule) {
                 const { error: planError } = await supabase.from('installment_plans').insert({
@@ -309,6 +311,10 @@ exports.handler = async (event) => {
             }
         }
         if (stripeCustomer?.id) await stripe?.customers.del(stripeCustomer.id).catch(() => {});
+        if (['REGISTRATION_ALREADY_STARTED', 'PAYMENT_ALREADY_PROCESSING'].includes(error.code))
+            return response(409, { error: error.code, message: error.code === 'REGISTRATION_ALREADY_STARTED'
+                ? 'Une inscription est déjà commencée. Utilise Mot de passe oublié avec cette adresse pour reprendre ton inscription.'
+                : 'Un paiement est déjà validé ou en cours de traitement.' });
         if (error.message === 'EMAIL_ALREADY_USED') return response(409, {
             error: 'ACCOUNT_EXISTS',
             message: 'Un compte existe déjà avec cette adresse e-mail. Connecte-toi ou contacte l’auto-école.'

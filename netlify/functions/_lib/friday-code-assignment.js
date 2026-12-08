@@ -11,7 +11,7 @@ function validFriday(week) {
 }
 
 function sign(id, week) {
-    const secret = getEnv('SUPABASE_JWT_SECRET');
+    const secret = (getEnv('SUPABASE_JWT_SECRET') || getEnv('APP_SESSION_SECRET'));
     if (secret.length < 32) throw Error('SESSION_SECRET_NOT_CONFIGURED');
     return createHmac('sha256', secret).update(`friday-code-assignment:v1:${id}:${week}`).digest();
 }

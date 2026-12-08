@@ -28,7 +28,46 @@ function clearStoredAuth() {
 }
 
 function createSupabaseClient() {
-    return supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+    const privateTables = new Set(['users', 'instructors', 'slots', 'reservations', 'driving_exam_dates',
+        'exam_results', 'inscription_notifications', 'referrals', 'instructor_bonuses']);
+    const publicFrom = client.from.bind(client);
+    client.from = table => {
+        if (!privateTables.has(table)) return publicFrom(table);
+        const payload = { table, action: 'select', filters: [], order: [] };
+        let pending;
+        const query = {};
+        query.select = value => { payload.select = value || '*'; return query; };
+        for (const action of ['update', 'insert', 'delete']) query[action] = values => {
+            payload.action = action;
+            if (values !== undefined) payload.values = values;
+            return query;
+        };
+        for (const method of ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is', 'in', 'like', 'ilike', 'or'])
+            query[method] = (...args) => { payload.filters.push([method, ...args]); return query; };
+        query.order = (column, options = {}) => { payload.order.push({ column, ascending: options.ascending !== false }); return query; };
+        query.limit = count => { payload.limit = count; return query; };
+        query.range = (from, to) => { payload.range = [from, to]; return query; };
+        query.single = () => { payload.single = 'one'; return query; };
+        query.maybeSingle = () => { payload.single = 'maybe'; return query; };
+        query.then = (resolve, reject) => {
+            if (!pending) pending = (async () => {
+                const token = readStoredValue(AUTH_TOKEN_KEY);
+                if (!token) return { data: null, error: { code: 'AUTH_REQUIRED' } };
+                try {
+                    const result = await fetch('/.netlify/functions/private-data', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                        body: JSON.stringify(payload), cache: 'no-store'
+                    });
+                    const value = await result.json();
+                    return result.ok ? value : { data: null, error: value.error || { code: 'PRIVATE_QUERY_FAILED' } };
+                } catch { return { data: null, error: { code: 'PRIVATE_QUERY_UNAVAILABLE' } }; }
+            })();
+            return pending.then(resolve, reject);
+        };
+        return query;
+    };
+    return client;
 }
 
 window.setSupabaseAccessToken = function setSupabaseAccessToken(token) {

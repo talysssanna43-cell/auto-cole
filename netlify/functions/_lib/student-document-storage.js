@@ -23,7 +23,7 @@ function parseStorageReference(value) {
     return match ? { path: `${match[1]}/${match[2]}/${match[3]}`, userId: match[1], key: match[2], uploadId: match[3] } : null;
 }
 function settings(options = {}) {
-    const secret = options.secret || process.env.SUPABASE_JWT_SECRET;
+    const secret = options.secret || (process.env.SUPABASE_JWT_SECRET || process.env.APP_SESSION_SECRET);
     if (typeof secret !== 'string' || secret.length < 32) throw fail('SESSION_SECRET_NOT_CONFIGURED');
     const instant = typeof options.now === 'function' ? options.now() : options.now ?? Date.now();
     return { secret, now: Math.floor(Number(instant) / 1000) };

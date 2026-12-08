@@ -87,7 +87,7 @@ function buildAssistantConfig() {
             type: 'function',
             function: {
                 name: 'identifier_eleve',
-                description: "Recherche le numero de telephone dans la base, sans envoyer de code. Sans telephone fourni, utilise le numero appelant disponible. Un dossier unique renvoie seulement officialIdentity et identityToken pour confirmer le nom/prenom puis verifier la date de naissance. Numero inconnu: recueillir l'identite declaree et transmettre la demande. Numero partage: demander l'email exact. Lire ok et recoveryAction; une reconnaissance n'autorise aucune consultation du compte.",
+                description: "Recherche le numero de telephone dans la base, sans envoyer de code. Sans telephone fourni, utilise le numero appelant disponible. Un dossier unique renvoie seulement identityToken; recueillir le nom/prenom declare puis verifier la date de naissance sans reveler le nom officiel. Numero inconnu: recueillir l'identite declaree et transmettre la demande. Numero partage: demander l'email exact. Lire ok et recoveryAction; une reconnaissance n'autorise aucune consultation du compte.",
                 parameters: {
                     type: 'object',
                     properties: {
@@ -106,12 +106,12 @@ function buildAssistantConfig() {
             type: 'function',
             function: {
                 name: 'verifier_date_naissance',
-                description: "Compare strictement la date de naissance dictee au dossier correspondant a identityToken, apres confirmation orale du nom et prenom. Ne renvoie jamais la date attendue. En cas de succes, ouvre une session de consultation seulement: pas de reservation ni de modification avec ce jeton.",
+                description: "Compare strictement la date de naissance dictee au dossier correspondant a identityToken, apres recueil du nom et prenom declares. Ne renvoie jamais la date attendue. En cas de succes, ouvre une session de consultation seulement: pas de reservation ni de modification avec ce jeton.",
                 parameters: {
                     type: 'object',
                     properties: {
                         identityToken: { type: 'string', description: "Jeton secret renvoye par identifier_eleve pour cet appel. Ne jamais le prononcer." },
-                        identityConfirmed: { type: 'boolean', description: "True seulement apres confirmation explicite du nom et prenom proposes." },
+                        identityConfirmed: { type: 'boolean', description: "True seulement apres recueil du nom et prenom declares, sans proposer le nom officiel." },
                         dateNaissance: { type: 'string', description: "Date complete dictee par l'eleve, AAAA-MM-JJ ou JJ/MM/AAAA. Ne jamais proposer ou deviner la date." }
                     },
                     required: ['identityToken', 'identityConfirmed', 'dateNaissance'],
@@ -130,7 +130,7 @@ function buildAssistantConfig() {
                     properties: {
                         identityToken: { type: 'string', description: "Jeton de reconnaissance renvoye par identifier_eleve si aucune session n'est encore ouverte." },
                         sessionToken: { type: 'string', description: "Jeton de consultation renvoye par verifier_date_naissance, si deja verifie." },
-                        identityConfirmed: { type: 'boolean', description: "True uniquement apres confirmation orale du nom et prenom." }
+                        identityConfirmed: { type: 'boolean', description: "True uniquement apres recueil du nom et prenom declares." }
                     },
                     required: ['identityConfirmed'],
                     additionalProperties: false
