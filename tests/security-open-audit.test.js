@@ -220,7 +220,7 @@ test('type checks preserve real PDF, PNG and RTF and reject mismatched or active
  const encode=(mime,bytes)=>'data:'+mime+';base64,'+Buffer.from(bytes).toString('base64');
  const {PDFDocument}=require('pdf-lib'),doc=await PDFDocument.create();doc.addPage();
  assert.equal(check(encode('application/pdf',await doc.save())).extension,'pdf');
- assert.equal(check(encode('image/png',fs.readFileSync(path.join(root,'assets/favicon.png')))).extension,'png');
+ assert.equal(check(encode('image/png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRVoAAAAASUVORK5CYII=','base64'))).extension,'png');
  assert.equal(check(encode('text/rtf','{\\rtf1\\ansi CV de candidature}')).extension,'rtf');
  assert.throws(()=>check(encode('text/rtf','{\\rtf1{\\object{\\objdata 1234}}}')),/INVALID_DOCUMENT/);
  assert.throws(()=>check(encode('image/webp','%PDF-1.7\n%%EOF')),/INVALID_DOCUMENT/);

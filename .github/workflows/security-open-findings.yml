@@ -46,3 +46,7 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
       - name: Test attack boundaries, ordinary flows and concurrent writes
         run: node --test tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js
+      - name: Record production dependency advisories
+        if: always()
+        continue-on-error: true
+        run: npm audit --omit=dev --json
