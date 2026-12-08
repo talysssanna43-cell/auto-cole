@@ -9,12 +9,14 @@ function proofHash(email, challenge, code) {
     return crypto.createHmac('sha256', secret).update('registration-email:' + email + ':' + challenge + ':' + code).digest('hex');
 }
 async function verifyRegistrationEmail(db, event, body, email) {
+    const ingress = await consumeRateLimit(event,{scope:'registration-email-ingress',limit:30,windowMs:1800000});
+    if (!ingress.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'});
     const proof = body.email_verification;
     if (proof) {
-        const rate = await consumeRateLimit(event, { scope:'registration-email-verify',identifier:email,limit:5,windowMs:1800000 });
-        if (!rate.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'});
         if (!/^[A-Za-z0-9_-]{24}$/.test(String(proof.challenge_id || '')) || !/^\d{6}$/.test(String(proof.code || '')))
             return response(400,{ok:false,error:'EMAIL_VERIFICATION_REQUIRED'});
+        const rate = await consumeRateLimit(event,{scope:'registration-email-verify',identifier:proof.challenge_id,limit:5,windowMs:1800000});
+        if (!rate.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'});
         const hash = proofHash(email, proof.challenge_id, proof.code);
         const { data,error } = await db.from('password_reset_tokens').update({used_at:new Date().toISOString()})
             .eq('user_email',email).eq('token_hash',hash).is('used_at',null).gt('expires_at',new Date().toISOString())
@@ -23,7 +25,7 @@ async function verifyRegistrationEmail(db, event, body, email) {
         if (!data) return response(400,{ok:false,error:'EMAIL_VERIFICATION_REQUIRED'});
         return null;
     }
-    const rate = await consumeRateLimit(event,{scope:'registration-email-send',identifier:email,limit:3,windowMs:1800000});
+    const rate = await consumeRateLimit(event,{scope:'registration-email-send',limit:10,windowMs:1800000});
     if (!rate.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'});
     const apiKey=getEnv('RESEND_API_KEY'),from=getEnv('RESEND_FROM_EMAIL');
     if (!apiKey || !from) throw new Error('EMAIL_VERIFICATION_UNAVAILABLE');

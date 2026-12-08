@@ -124,9 +124,8 @@ exports.handler = async (event) => {
 
     const email = normalizeEmail(body.email);
     const limit = await consumeRateLimit(event, {
-        scope: 'registration-request',
-        identifier: email,
-        limit: 12,
+        scope: 'registration-request-ingress',
+        limit: 60,
         windowMs: 60 * 60 * 1000
     });
     if (!limit.allowed) {
@@ -244,6 +243,8 @@ exports.handler = async (event) => {
             const verification = await require('./_lib/registration-email-verification').verifyRegistrationEmail(supabase, event, body, email);
             if (verification) return verification;
         }
+        const verifiedLimit = await consumeRateLimit(event,{scope:'registration-request',identifier:email,limit:12,windowMs:3600000});
+        if (!verifiedLimit.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'});
         if (await hasPartnerMemberEmail(supabase, email)) return response(409, { ok: false, error: 'ACCOUNT_EXISTS' });
         let data;
         try {

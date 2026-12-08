@@ -131,6 +131,8 @@ exports.handler = async (event) => {
             await assertRegistrationDiscoveryStorage(supabase, registration);
             emailProof = await verifyPaidRegistrationEmail(supabase, event, payload, customerEmail);
             if (emailProof.response) return emailProof.response;
+            const verifiedRateFailure = await checkoutRateLimit(event, customerEmail, {verified:true});
+            if (verifiedRateFailure) return verifiedRateFailure;
             registration.registration_email_verified_at = emailProof.verifiedAt;
             const { data: existingUser, error: existingUserError } = await supabase
                 .from('users')
@@ -190,6 +192,8 @@ exports.handler = async (event) => {
             const session = verifySession(getBearerToken(event), ['student']);
             await assertSessionActive(session, getSupabaseAdmin());
             if (normalizeEmail(session.email) !== customerEmail) return response(403, { message: 'Compte de paiement incorrect.' });
+            const verifiedRateFailure = await checkoutRateLimit(event, customerEmail, {verified:true});
+            if (verifiedRateFailure) return verifiedRateFailure;
             const topup = packId === 'heures-conduite' || packId.startsWith('heure-conduite');
             if (hours > 0 && !topup) return response(409, { error: 'USE_PACK_RENEWAL', message: 'Pour un nouveau pack, utilise le renouvellement dans ton profil. Ton ancien contrat sera conserve.' });
             const supabase = getSupabaseAdmin();

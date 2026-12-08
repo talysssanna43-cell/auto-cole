@@ -1,5 +1,6 @@
 // File-type validation, not a malware verdict. All supported formats retain their real extension.
 const { inflateRawSync } = require('node:zlib');
+const { safeOfficeXml } = require('./recruitment-office-xml');
 const TYPES = { 'application/pdf':'pdf','application/msword':'doc',
  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
  'application/rtf':'rtf','text/rtf':'rtf','image/png':'png','image/jpeg':'jpg','image/jpg':'jpg','image/webp':'webp' };
@@ -22,14 +23,14 @@ function docx(bytes) {
         if(total>12000000||local+30>offset||bytes.readUInt32LE(local)!==0x04034b50)return false;
         const start=local+30+bytes.readUInt16LE(local+26)+bytes.readUInt16LE(local+28);
         if(start+packed>offset)return false;
-        if(name==='word/document.xml'||name==='[Content_Types].xml'){
+        if(/\.(?:xml|rels)$/i.test(name)){
             const input=bytes.subarray(start,start+packed);
             const xml=(method===8?inflateRawSync(input,{maxOutputLength:4000000}):input);
             if(xml.length!==unpacked)return false;
             const text=xml.toString('utf8');
-            if(/<!DOCTYPE|<!ENTITY/i.test(text))return false;
+            if(/<!DOCTYPE|<!ENTITY/i.test(text)||!safeOfficeXml(text))return false;
             if(name==='word/document.xml')document=/<(?:\w+:)?document\b/.test(text);
-            else types=/<(?:\w+:)?Types\b/.test(text)&&/wordprocessingml\.document\.main\+xml/.test(text)&&!/macroEnabled/i.test(text);
+            else if(name==='[Content_Types].xml') types=/<(?:\w+:)?Types\b/.test(text)&&/wordprocessingml\.document\.main\+xml/.test(text)&&!/macroEnabled/i.test(text);
         }
         at+=46+length+extra+comment;
     }
@@ -61,6 +62,7 @@ function legacyDoc(bytes) {
             const length=dir.readUInt16LE(at+64);
             if(![1,2,5].includes(type)||length<2||length>64||length%2||dir.readUInt16LE(at+length-2)!==0)return false;
             const name=dir.toString('utf16le',at,at+length-2);
+            if(name.includes('\0'))return false;
             // Inspect every allocated directory entry, including disconnected entries.
             if(/vba|macro|^_?project(?:wm)?$|^objectpool$|^mbd|^package$|activex|^\x01ole(?:10native)?$/i.test(name))return false;
             if(type===5){if(root||name!=='Root Entry')return false;root=true;}

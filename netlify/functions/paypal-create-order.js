@@ -50,6 +50,8 @@ exports.handler = async (event) => {
         await assertRegistrationDiscoveryStorage(db, registration);
             emailProof = await verifyPaidRegistrationEmail(db, event, payload, customerEmail);
             if (emailProof.response) return emailProof.response;
+            const verifiedRateFailure = await checkoutRateLimit(event, customerEmail, {verified:true});
+            if (verifiedRateFailure) return verifiedRateFailure;
             registration.registration_email_verified_at = emailProof.verifiedAt;
         const { data: existingUser, error: userError } = await db.from('users').select('id')
             .ilike('email', customerEmail.replace(/[\\%_]/g, '\\$&')).maybeSingle();

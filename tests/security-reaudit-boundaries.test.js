@@ -247,12 +247,12 @@ test('referral welcome accepts historical and modern codes while URL markup neve
     assert.deepEqual([...document.querySelectorAll('strong')].map(node => node.textContent), ['OLD123', 'BRET-AABB0011']);
     assert.equal(document.querySelector('img,script'), null);
 });
-test('Stripe and PayPal share a canonical account quota before any checkout allocation', async () => {
+test('Stripe and PayPal share a verified account quota before any provider allocation', async () => {
     const { checkoutRateLimit } = require('../netlify/functions/_lib/checkout-rate-limit');
     const event = { headers: { 'x-nf-client-connection-ip': '192.0.2.178' } };
     const email = `checkout-${process.pid}@example.invalid`;
-    for (let i = 0; i < 6; i++) assert.equal(await checkoutRateLimit(event, i % 2 ? email.toUpperCase() : ` ${email} `), null);
-    assert.equal((await checkoutRateLimit(event, email)).statusCode, 429);
-    assert.equal((await checkoutRateLimit({ headers: { 'x-nf-client-connection-ip': '192.0.2.179' } }, email)).statusCode, 429);
-    assert.equal(await checkoutRateLimit(event, `other-${process.pid}@example.invalid`), null);
+    for (let i = 0; i < 6; i++) assert.equal(await checkoutRateLimit(event, i % 2 ? email.toUpperCase() : ` ${email} `, {verified:true}), null);
+    assert.equal((await checkoutRateLimit(event, email, {verified:true})).statusCode, 429);
+    assert.equal((await checkoutRateLimit({ headers: { 'x-nf-client-connection-ip': '192.0.2.179' } }, email, {verified:true})).statusCode, 429);
+    assert.equal(await checkoutRateLimit(event, `other-${process.pid}@example.invalid`, {verified:true}), null);
 });

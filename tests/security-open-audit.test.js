@@ -315,6 +315,45 @@ function compoundDoc(extraName) {
  entry(1024,'Root Entry',5);entry(1152,'WordDocument',2);
  if(extraName)entry(1280,extraName,1);return b;
 }
+function cvDocx(relationships='') {
+ const parts={'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
+ 'word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Curriculum vitae</w:t></w:r></w:p></w:body></w:document>'};
+ if(relationships)parts['word/_rels/document.xml.rels']=relationships;
+ const locals=[],central=[];let offset=0;
+ for(const [name,value] of Object.entries(parts)){
+  const n=Buffer.from(name),b=Buffer.from(value);let crc=0xffffffff;
+  for(const byte of b){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
+  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50);h.writeUInt16LE(20,4);h.writeUInt32LE(crc,14);h.writeUInt32LE(b.length,18);h.writeUInt32LE(b.length,22);h.writeUInt16LE(n.length,26);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(b.length,20);c.writeUInt32LE(b.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);
+  locals.push(h,n,b);central.push(c,n);offset+=h.length+n.length+b.length;
+ }
+ const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(Object.keys(parts).length,8);end.writeUInt16LE(Object.keys(parts).length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
+ return 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'+Buffer.concat([...locals,cd,end]).toString('base64');
+}
+test('DOCX rejects external templates/resources after XML entity decoding and retains ordinary portfolio links',()=>{
+ const {validateRecruitmentDocument}=require('../netlify/functions/_lib/recruitment-document');
+ const rel=(type,target,mode='External')=>'<r:Relationships xmlns:r="http://schemas.openxmlformats.org/package/2006/relationships"><r:Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'" TargetMode="'+mode+'"/></r:Relationships>';
+ assert.equal(validateRecruitmentDocument(cvDocx()).extension,'docx');
+ assert.equal(validateRecruitmentDocument(cvDocx(rel('hyperlink','https://example.invalid/portfolio'))).extension,'docx');
+ for(const xml of [rel('attachedTemplate','https://example.invalid/template.dotm'),rel('image','https://example.invalid/image.png'),rel('attachedTemplate','https://example.invalid/','Ext&#x65;rnal'),rel('hyperlink','file://example.invalid/share')])
+  assert.throws(()=>validateRecruitmentDocument(cvDocx(xml)),/INVALID_DOCUMENT/);
+});
+test('unverified callers cannot exhaust another address checkout or email-proof budget',async()=>{
+ const {checkoutRateLimit}=require('../netlify/functions/_lib/checkout-rate-limit');
+ const attacker={headers:{'x-nf-client-connection-ip':'192.0.2.210'}},victim={headers:{'x-nf-client-connection-ip':'192.0.2.211'}},email='quota@example.invalid';
+ for(let i=0;i<30;i++)assert.equal(await checkoutRateLimit(attacker,email),null);
+ assert.equal((await checkoutRateLimit(attacker,email)).statusCode,429);
+ assert.equal(await checkoutRateLimit(victim,email),null);
+ const db=syntheticDb(),mails=[];
+ const api=load('netlify/functions/_lib/registration-email-verification.js',{
+ './auth':{getEnv:key=>({APP_SESSION_SECRET:'synthetic-session-secret-at-least-32-chars',RESEND_API_KEY:'synthetic',RESEND_FROM_EMAIL:'from@example.invalid'}[key]||'')}
+ },{fetch:async(url,options)=>{mails.push(JSON.parse(options.body));return {ok:true}}});
+ for(let i=0;i<10;i++)assert.equal((await api.verifyRegistrationEmail(db,attacker,{},email)).statusCode,202);
+ assert.equal((await api.verifyRegistrationEmail(db,attacker,{},email)).statusCode,429);
+ for(let i=0;i<6;i++)assert.equal((await api.verifyRegistrationEmail(db,attacker,{email_verification:{}},email)).statusCode,400);
+ const issued=await api.verifyRegistrationEmail(db,victim,{},email),challenge=JSON.parse(issued.body).challenge_id,code=mails.at(-1).html.match(/font-size:28px">(\d{6})</)[1];
+ assert.equal(await api.verifyRegistrationEmail(db,victim,{email_verification:{challenge_id:challenge,code}},email),null);
+});
 test('legacy Word directory blocks macro projects and embedded objects while ordinary DOC is retained',()=>{
  const api=require('../netlify/functions/_lib/recruitment-document');
  const data=b=>'data:application/msword;base64,'+b.toString('base64');
