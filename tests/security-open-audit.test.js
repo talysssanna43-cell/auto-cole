@@ -332,6 +332,8 @@ function cvDocx(relationships='') {
 }
 test('DOCX rejects external templates/resources after XML entity decoding and retains ordinary portfolio links',()=>{
  const {validateRecruitmentDocument}=require('../netlify/functions/_lib/recruitment-document');
+ const {safeOfficeXml}=require('../netlify/functions/_lib/recruitment-office-xml');
+ assert.throws(()=>safeOfficeXml('<n>'.repeat(129)+'</n>'.repeat(129)),/OFFICE_XML_LIMIT/);
  const rel=(type,target,mode='External')=>'<r:Relationships xmlns:r="http://schemas.openxmlformats.org/package/2006/relationships"><r:Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'" TargetMode="'+mode+'"/></r:Relationships>';
  assert.equal(validateRecruitmentDocument(cvDocx()).extension,'docx');
  assert.equal(validateRecruitmentDocument(cvDocx(rel('hyperlink','https://example.invalid/portfolio'))).extension,'docx');

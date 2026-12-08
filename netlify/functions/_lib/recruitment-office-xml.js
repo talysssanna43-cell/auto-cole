@@ -4,11 +4,17 @@ const { SaxesParser } = require('saxes');
 // must have the same meaning here and in the document viewer.
 function safeOfficeXml(text) {
     let safe = true;
+    let depth = 0, nodes = 0;
     const parser = new SaxesParser({ xmlns: true });
-    parser.on('doctype', () => { safe = false; });
+    parser.on('doctype', () => { throw Error('UNSAFE_OFFICE_XML'); });
+    parser.on('opentagstart', () => {
+        if (++depth > 128 || ++nodes > 100000) throw Error('OFFICE_XML_LIMIT');
+    });
+    parser.on('closetag', () => { depth--; });
     parser.on('opentag', tag => {
         if (tag.local !== 'Relationship') return;
         const attrs = tag.attributes;
+        if (Object.keys(attrs).length > 256) throw Error('OFFICE_XML_LIMIT');
         const mode = (attrs.TargetMode?.value || 'Internal').trim();
         if (mode.toLowerCase() !== 'external') return;
         const type = attrs.Type?.value || '';
