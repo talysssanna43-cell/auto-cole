@@ -57,10 +57,10 @@
     },
     {
       "source": "/assets/css/formation-page.css",
-      "sourceHash": "958dd77b2fee4d8264eb52d51311546367287646c1f11ad74388f521781ea4a3",
+      "sourceHash": "df32e3fbb730f65314d0120690e024f152fc9232d6040c652616a1a943820d2b",
       "target": "/assets/performance/min-102883b389a9/formation-page.css",
       "outputHash": "102883b389a9ad03b8037778cdfd244e5343f0e96c345c5f70945336647c2700",
-      "sourceBytes": 13366,
+      "sourceBytes": 12803,
       "outputBytes": 9824
     },
     {
@@ -113,18 +113,18 @@
     },
     {
       "source": "/assets/css/eco-tariff-cards.css",
-      "sourceHash": "1aac0c61df06405b4f1ed68d5838e845f1709e38d63caecb14f36534e4e0c2e8",
+      "sourceHash": "27f2170c8e6de1578115ca0b7afb276753a93d8001e6c20052aa38b78579dd42",
       "target": "/assets/performance/min-0f007752c070/eco-tariff-cards.css",
       "outputHash": "0f007752c070afc6d28da042c264947f808a6b42008d5d805579842608e020e7",
-      "sourceBytes": 22334,
+      "sourceBytes": 21702,
       "outputBytes": 14460
     },
     {
       "source": "/assets/css/pack-discounts.css",
-      "sourceHash": "5e940c554c3fbbad6f97c7ba120c7bfc31c55ede7c41bddb4c502728c9f70b3a",
+      "sourceHash": "176bbc6c015b1874f851aec0db3b578e69b5acdb84b45cdb346e1f1204a48bdc",
       "target": "/assets/performance/min-da9b47b57976/pack-discounts.css",
       "outputHash": "da9b47b57976dcf0c42e96a53420e4d2b724923d5b1a51fc7e32508cf955198b",
-      "sourceBytes": 2863,
+      "sourceBytes": 2750,
       "outputBytes": 2194
     },
     {
@@ -169,10 +169,10 @@
     },
     {
       "source": "/assets/js/seasonal-pack-offer.js",
-      "sourceHash": "221ef1d29fae51d7ef90f4b046df3e97ac2ff55c0bb255e9b7f80b062ee1fe8a",
+      "sourceHash": "df459fde28b914f4833589acd0c0a936d12a1acad7369c648163ff28c387081f",
       "target": "/assets/performance/min-19e3462290a5/seasonal-pack-offer.js",
       "outputHash": "19e3462290a567eb2317614dcf05655bf6c5464f42477c8c1a3581d3641c5a3e",
-      "sourceBytes": 4651,
+      "sourceBytes": 4650,
       "outputBytes": 3490
     },
     {
@@ -193,10 +193,10 @@
     },
     {
       "source": "/assets/js/pack-discounts.js",
-      "sourceHash": "f21da3e2ee06a3d52528d3d650c393b2c1540f94f7657c0b8a452d99609103b7",
+      "sourceHash": "31fe1c9846a304fd70d3c8e70a487ce344240ff01aebc171ba21933486f4e46c",
       "target": "/assets/performance/min-80e4ac3f68a0/pack-discounts.js",
       "outputHash": "80e4ac3f68a0ca3ec36e7b4640e4183ebc1cd01e137f7d9f87f16890e785c9e3",
-      "sourceBytes": 2782,
+      "sourceBytes": 2731,
       "outputBytes": 2072
     },
     {
@@ -249,34 +249,34 @@
     },
     {
       "source": "/assets/css/home-newyear.css",
-      "sourceHash": "369944a53eea3b950ab2a94f2365bae32a43dd2f4b17b16bd6b9e01c5302acd5",
+      "sourceHash": "2538d964fffb796128834c369f39f42cf64785f841d19d91d533d4e5137c8ca2",
       "target": "/assets/performance/min-b14d33e7d465/home-newyear.css",
       "outputHash": "b14d33e7d465773d67403bf57f3b9f5db648705ae7fec7e4125268731d061a21",
-      "sourceBytes": 10780,
+      "sourceBytes": 10423,
       "outputBytes": 8647
     },
     {
       "source": "/assets/css/home-valentine.css",
-      "sourceHash": "e4cf46c02863ea9e1e8a4023b7c06ca40af48dd53026cc3eef9b11bdc86541d0",
+      "sourceHash": "c67a928012ff5a8c69f442c1724d7ca59ec8dcfdbbdf0ff126279f624580b29e",
       "target": "/assets/performance/min-4e30bd3f83e3/home-valentine.css",
       "outputHash": "4e30bd3f83e36dc8ed66c4cf35b1e15471985abb6c16cbacf3bcc3d6d3fa5137",
-      "sourceBytes": 8815,
+      "sourceBytes": 8515,
       "outputBytes": 7085
     },
     {
       "source": "/assets/css/home-easter.css",
-      "sourceHash": "cf128fd254d9d769562efd46b7b4d08cd2abdb232359c54c7f95752f54a8b72f",
+      "sourceHash": "040257a56c1999a6b481e67fe8e6ed9a6fb98c12f3396e622ec9a62d34bb7e43",
       "target": "/assets/performance/min-5881682d66e8/home-easter.css",
       "outputHash": "5881682d66e8da58cb403baa66af1b5b4c36bd1064d60c01fc8a92c6f9697297",
-      "sourceBytes": 8817,
+      "sourceBytes": 8512,
       "outputBytes": 7056
     },
     {
       "source": "/assets/css/home-halloween.css",
-      "sourceHash": "b4589e973c95a2715716f2ccf0662911103f94438f1c6d6180f5b06f3b076957",
+      "sourceHash": "0fda0e6d3c9626fbec5c7244bdd9cab0e45d113871ea98d2b152fb7cd411051d",
       "target": "/assets/performance/min-f108951a6645/home-halloween.css",
       "outputHash": "f108951a6645c371bb470d24c2a0c63d85ae08a9753a580d7c667365e3a8a243",
-      "sourceBytes": 9245,
+      "sourceBytes": 8943,
       "outputBytes": 7489
     },
     {
@@ -441,10 +441,10 @@
     },
     {
       "source": "/assets/js/main.js",
-      "sourceHash": "ad48511be4f12ae9d46152c5bdc3b631e2f3547f23e1987932ef214f8f1f1a88",
+      "sourceHash": "47bbb98c17ba06c9d3bbbe7f0e2a97e8e9dbcce9e420fb425ff335a333242e41",
       "target": "/assets/performance/min-169bfe00a914/main.js",
       "outputHash": "169bfe00a91461b8581ccb573c25b710e96292de9b7c2a14a8610197e7ff84ce",
-      "sourceBytes": 11419,
+      "sourceBytes": 11106,
       "outputBytes": 6581
     },
     {
@@ -545,18 +545,18 @@
     },
     {
       "source": "/assets/css/forms.css",
-      "sourceHash": "958c8db5e2c570d2f0ac5a6635657a3de5d98bae2aa5a80c604178e0f94d108e",
+      "sourceHash": "7afbe6cc0ebc2ba08c9df91d81920d27377dcf40f4a65aabae384d7b78558121",
       "target": "/assets/performance/min-f0838c32d52a/forms.css",
       "outputHash": "f0838c32d52a0af363f5bf9e41dfb0941ae3a8a9cd5dfbce778d9c90eec64712",
-      "sourceBytes": 23363,
+      "sourceBytes": 22319,
       "outputBytes": 17410
     },
     {
       "source": "/assets/css/contact.css",
-      "sourceHash": "7d041b3ca3f0fe2ab0a8cbd4afb445aff52ec0f2a9293c3ddd858c53db116892",
+      "sourceHash": "fda58927395e69e977db3226db1dcdbc51bf150112f4eab963fea2d1b7b60adf",
       "target": "/assets/performance/min-f81f2afd640b/contact.css",
       "outputHash": "f81f2afd640b735fabcf5bc0a85b958379bacd3d281ca133bfb9babf6ca85059",
-      "sourceBytes": 7583,
+      "sourceBytes": 7242,
       "outputBytes": 5715
     },
     {
@@ -649,11 +649,11 @@
     },
     {
       "source": "/assets/js/inscription.js",
-      "sourceHash": "e7f3e9123263f3eff1fbb3c71c47627826f7ee2b4350aae67f434a9cdfbf1031",
-      "target": "/assets/performance/min-94a368b3a0c8/inscription.js",
-      "outputHash": "94a368b3a0c82d20db702a5b7da7c9e4b99f391b3584ddebf227aac102c28499",
-      "sourceBytes": 169060,
-      "outputBytes": 126845
+      "sourceHash": "6dbd8f7cfeda8277203ebdf24a5dd4862cdd0aa2256f1dec7ef0b843ff235228",
+      "target": "/assets/performance/min-6e3d6180d27a/inscription.js",
+      "outputHash": "6e3d6180d27a3e1923a0b337ed0ac8fde3d25eb07a562d806133255f0f5d197d",
+      "sourceBytes": 168132,
+      "outputBytes": 128569
     },
     {
       "source": "/assets/js/registration-draft.js",
@@ -681,11 +681,11 @@
     },
     {
       "source": "/assets/js/reset-password.js",
-      "sourceHash": "a36287c98afd29f97cb2c545075dcb76a3821a1f4afa9b62f5fac7cd5924a14f",
-      "target": "/assets/performance/min-ab023c3e1982/reset-password.js",
-      "outputHash": "ab023c3e1982cb6f61f0f7cc5a247b8545cd569421a50d37e0ea7eea64ab9527",
-      "sourceBytes": 5306,
-      "outputBytes": 4011
+      "sourceHash": "8fa76ea0a969f8c610279b1e401f346ed07acf2074a6f094a04e4fa46ec9be41",
+      "target": "/assets/performance/min-adcf366dbb99/reset-password.js",
+      "outputHash": "adcf366dbb99542afe75c46d4ebed6a1d919ada43dc357771397e0134deb0b24",
+      "sourceBytes": 5772,
+      "outputBytes": 4412
     }
   ]
 }
