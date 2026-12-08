@@ -286,7 +286,7 @@ test('both paid providers stop before account lookup and provider allocation unt
    stripe:Stripe,
    './_lib/auth':{getEnv:()=> 'sk_test_synthetic',getSupabaseAdmin:()=>db,hashPassword:()=> 'synthetic-hash'},
    './_lib/checkout-rate-limit':{checkoutRateLimit:async()=>null},
-   './_lib/registration-discovery':{assertRegistrationDiscoveryStorage:async()=>{},registrationDiscoveryResponse:()=>null},
+   './_lib/registration-discovery':{normalizeRegistrationDiscovery:()=>({}),assertRegistrationDiscoveryStorage:async()=>{},registrationDiscoveryResponse:()=>null},
    './_lib/contract-registration-details':{isCategoryBRegistration:()=>false,assertContractRegistrationDetails:()=>({}),studentRegistrationQualification:x=>x},
    './_lib/professional-training-contract':{assertStandardCheckoutAllowed:()=>{}},
    './_lib/registration-neph':{normalizeRegistrationNeph:()=>null},

@@ -62,7 +62,7 @@ function legacyDoc(bytes) {
             if(![1,2,5].includes(type)||length<2||length>64||length%2||dir.readUInt16LE(at+length-2)!==0)return false;
             const name=dir.toString('utf16le',at,at+length-2);
             // Inspect every allocated directory entry, including disconnected entries.
-            if(/vba|macro|^_?project(?:wm)?$|^objectpool$|^mbd|^package$|activex|^\\x01ole(?:10native)?$/i.test(name))return false;
+            if(/vba|macro|^_?project(?:wm)?$|^objectpool$|^mbd|^package$|activex|^\x01ole(?:10native)?$/i.test(name))return false;
             if(type===5){if(root||name!=='Root Entry')return false;root=true;}
             if(type===2&&name==='WordDocument')word=true;
         }
