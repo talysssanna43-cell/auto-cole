@@ -335,7 +335,7 @@ test('DOCX rejects external templates/resources after XML entity decoding and re
  const rel=(type,target,mode='External')=>'<r:Relationships xmlns:r="http://schemas.openxmlformats.org/package/2006/relationships"><r:Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'" TargetMode="'+mode+'"/></r:Relationships>';
  assert.equal(validateRecruitmentDocument(cvDocx()).extension,'docx');
  assert.equal(validateRecruitmentDocument(cvDocx(rel('hyperlink','https://example.invalid/portfolio'))).extension,'docx');
- for(const xml of [rel('attachedTemplate','https://example.invalid/template.dotm'),rel('image','https://example.invalid/image.png'),rel('attachedTemplate','https://example.invalid/','Ext&#x65;rnal'),rel('hyperlink','file://example.invalid/share')])
+ for(const xml of [rel('attachedTemplate','https://example.invalid/template.dotm'),rel('image','https://example.invalid/image.png'),rel('attachedTemplate','https://example.invalid/','Ext&#x65;rnal'),rel('attachedTemplate','https://example.invalid/',' External '),rel('hyperlink','file://example.invalid/share')])
   assert.throws(()=>validateRecruitmentDocument(cvDocx(xml)),/INVALID_DOCUMENT/);
 });
 test('unverified callers cannot exhaust another address checkout or email-proof budget',async()=>{

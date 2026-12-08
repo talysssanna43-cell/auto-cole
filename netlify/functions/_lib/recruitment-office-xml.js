@@ -9,7 +9,7 @@ function safeOfficeXml(text) {
     parser.on('opentag', tag => {
         if (tag.local !== 'Relationship') return;
         const attrs = tag.attributes;
-        const mode = attrs.TargetMode?.value || 'Internal';
+        const mode = (attrs.TargetMode?.value || 'Internal').trim();
         if (mode.toLowerCase() !== 'external') return;
         const type = attrs.Type?.value || '';
         const target = attrs.Target?.value || '';
