@@ -9,11 +9,17 @@ const SECRET = /password|passwd|credential|secret|token|hash|salt|api_key/i;
 const FILTERS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is', 'in', 'like', 'ilike']);
 const OWN_COLUMNS = {
     users: 'id,email,prenom,nom,telephone,forfait,hours_goal,hours_completed,hours_completed_initial,lesson_unit_minutes,transmission_type',
-    reservations: 'id,email,status,slot_id,lesson_contract_id,slots(id,start_at,end_at,instructor,instructor_id,status)',
+    reservations: 'id,email,status,slot_id,lesson_contract_id,created_at,slots(id,start_at,end_at,instructor,instructor_id,status)',
     driving_exam_dates: 'id,student_email,exam_date,instructor,location,result',
     exam_results: 'id,student_email,exam_date,result,instructor',
     instructors: 'id,prenom,nom,is_active'
 };
+const OWN_FILTERS = Object.fromEntries(Object.entries(OWN_COLUMNS).filter(([table]) => table !== 'reservations')
+    .map(([table, columns]) => [table, new Set(columns.split(','))]));
+OWN_FILTERS.reservations = new Set(['id', 'email', 'status', 'slot_id', 'lesson_contract_id', 'created_at',
+    'slots.id', 'slots.start_at', 'slots.end_at', 'slots.instructor', 'slots.instructor_id', 'slots.status']);
+const SECRETARY_SLOT_FILTERS = new Set(['id', 'start_at', 'end_at', 'instructor', 'instructor_id', 'status',
+    'transmission_type', 'date', 'start_time', 'end_time']);
 function invalid() { throw new Error('INVALID_PRIVATE_QUERY'); }
 function safeColumn(value) {
     return typeof value === 'string' && /^[a-z_][a-z0-9_]*(\.[a-z_][a-z0-9_]*)?$/i.test(value)
@@ -37,16 +43,16 @@ function validScalar(value) {
     return value === null || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value))
         || (typeof value === 'string' && value.length <= 2000);
 }
-function validateFilters(filters) {
+function validateFilters(filters, allowedColumns = null) {
     if (!Array.isArray(filters) || filters.length > 25) invalid();
     for (const [method, column, value] of filters) {
         if (method === 'or') {
             if (typeof column !== 'string' || column.length > 1200) invalid();
             for (const clause of column.split(',')) {
                 const match = /^([a-z_][a-z0-9_]*)\.(eq|neq|ilike|like|is)\.([^(),]+)$/i.exec(clause);
-                if (!match || !safeColumn(match[1])) invalid();
+                if (!match || !safeColumn(match[1]) || allowedColumns && !allowedColumns.has(match[1])) invalid();
             }
-        } else if (!FILTERS.has(method) || !safeColumn(column)
+        } else if (!FILTERS.has(method) || !safeColumn(column) || allowedColumns && !allowedColumns.has(column)
             || (method === 'in' ? !Array.isArray(value) || value.length > 200 || !value.every(validScalar) : !validScalar(value))) invalid();
     }
 }
@@ -107,6 +113,8 @@ exports.handler = async event => {
             if (action !== 'select' || !OWN_COLUMNS[body.table] || session.app_role === 'instructor' && body.table !== 'instructors') throw new Error('FORBIDDEN');
             projection = OWN_COLUMNS[body.table];
         } else if (action !== 'select') validateWrite({ ...body, action, filters });
+        const allowedColumns = admin ? null : secretary ? SECRETARY_SLOT_FILTERS : OWN_FILTERS[body.table];
+        if (allowedColumns) validateFilters(filters, allowedColumns);
         if (examDelete && (admin || secretary)) {
             const id = filters.find(([op, key]) => op === 'eq' && key === 'id')?.[2];
             if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) invalid();
@@ -127,7 +135,7 @@ exports.handler = async event => {
         }
         if (action === 'update' && body.table === 'slots') query = query.in('status', ['available', 'indisponible']);
         for (const order of body.order || []) {
-            if (!safeColumn(order.column)) invalid();
+            if (!safeColumn(order.column) || allowedColumns && !allowedColumns.has(order.column)) invalid();
             query = query.order(order.column, { ascending: order.ascending !== false });
         }
         const limit = Math.max(1, Math.min(1000, Math.floor(Number(body.limit) || 1000)));

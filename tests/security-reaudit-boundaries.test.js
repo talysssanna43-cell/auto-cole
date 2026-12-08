@@ -82,6 +82,23 @@ test('student joins force a credential-free projection and an escaped server-own
     assert.deepEqual(api.calls.find(row => row[0] === 'ilike'), ['ilike', 'email', 'Own\\_\\%@Example.Invalid']);
     assert.ok(api.calls.some(row => row[0] === 'eq' && row[2] === 'other@example.invalid'), 'caller filter can only narrow server ownership');
 });
+
+test('hidden team notes cannot be probed by a pupil through predicates, OR clauses or ordering', async () => {
+    for (const body of [
+        { filters: [['ilike', 'notes_admin', '%STAFF-ONLY%']] },
+        { filters: [['or', 'notes_admin.ilike.%STAFF-ONLY%']] },
+        { order: [{ column: 'notes_admin' }] },
+        { filters: [['eq', 'is_admin', true]] }
+    ]) {
+        const api = endpoint('student', [{ id: 'own-id', prenom: 'Camille' }]);
+        assert.equal((await api.request({ table: 'users', select: 'id,prenom', ...body })).statusCode, 400);
+    }
+    const allowed = endpoint('student', [{ id: 'own-id', prenom: 'Camille' }]);
+    assert.equal((await allowed.request({ table: 'users', filters: [['ilike', 'prenom', 'Cam%']], order: [{ column: 'prenom' }] })).statusCode, 200);
+    const reservations = endpoint('student');
+    assert.equal((await reservations.request({ table: 'reservations', filters: [['gte', 'slots.start_at', '2027-01-01']],
+        order: [{ column: 'created_at' }] })).statusCode, 200);
+});
 test('admin selectors, aliases, filter and joined relation tricks cannot extract credentials', async () => {
     for (const body of [
         { select: 'alias:password_hash' }, { select: 'instructors(password)' }, { select: 'profile->>password_hash' },
