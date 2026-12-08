@@ -10,6 +10,7 @@ const { assertContractRegistrationDetails, isCategoryBRegistration, studentRegis
 const { buildContractPurchaseSnapshot } = require('./_lib/contract-purchase-snapshot');
 const { normalizeRegistrationNeph } = require('./_lib/registration-neph');
 const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
+const { verifyPaidRegistrationEmail } = require('./_lib/paid-registration-email');
 const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 function normalizeEmail(value) {
@@ -104,6 +105,7 @@ exports.handler = async (event) => {
     if (installmentSchedule && source !== 'registration') {
         return response(400, { message: 'Le paiement fractionné est réservé à l’inscription.' });
     }
+    let emailProof = null;
     let registration = null;
     let contractMetadata = {};
     let stripe = null;
@@ -127,6 +129,9 @@ exports.handler = async (event) => {
             }
             const supabase = getSupabaseAdmin();
             await assertRegistrationDiscoveryStorage(supabase, registration);
+            emailProof = await verifyPaidRegistrationEmail(supabase, event, payload, customerEmail);
+            if (emailProof.response) return emailProof.response;
+            registration.registration_email_verified_at = emailProof.verifiedAt;
             const { data: existingUser, error: existingUserError } = await supabase
                 .from('users')
                 .select('id')
@@ -280,6 +285,7 @@ exports.handler = async (event) => {
 
         return response(200, {
             clientSecret: paymentIntent.client_secret,
+            ...(emailProof ? { registration_email_authorization: emailProof.authorization } : {}),
             amountCharged: chargedAmount,
             totalAmount: requestedAmount,
             installments: installmentSchedule?.installmentCount || null

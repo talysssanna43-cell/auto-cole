@@ -256,3 +256,74 @@ test('Google repeated pagination tokens terminate provider work',async()=>{
   const result=await api.handler({httpMethod:'GET',headers:{}});assert.equal(result.statusCode,200);assert.equal(pages,2);
  }finally{names.forEach((n,i)=>before[i]===undefined?delete process.env[n]:process.env[n]=before[i])}
 });
+
+test('paid mailbox authorization is short-lived, bound to email/password, and never accepts a forged grant',async()=>{
+ let proofs=0,allow=true;
+ const api=load('netlify/functions/_lib/paid-registration-email.js',{
+ './auth':{getEnv:()=> 'synthetic-session-secret-at-least-32-chars'},
+ './registration-email-verification':{verifyRegistrationEmail:async()=>{proofs++;return allow?null:{statusCode:202}}}
+ });
+ const body={registration:{password:'Synthetic123!'}},email='paid@example.invalid';
+ const first=await api.verifyPaidRegistrationEmail({}, {}, body,email);
+ assert.ok(first.verifiedAt);assert.ok(first.authorization);assert.equal(proofs,1);
+ allow=false;
+ const retry={...body,registration_email_authorization:first.authorization};
+ assert.equal((await api.verifyPaidRegistrationEmail({}, {}, retry,email)).authorization,first.authorization);
+ assert.equal(proofs,1);
+ for(const [request,address] of [[retry,'other@example.invalid'],[{...retry,registration:{password:'Other123!'}},email],
+ [{...retry,registration_email_authorization:first.authorization.slice(0,-1)+'z'},email],
+ [{...retry,registration_email_authorization:'0'+first.authorization.slice(1)},email]]) {
+  assert.equal((await api.verifyPaidRegistrationEmail({}, {}, request,address)).response.statusCode,202);
+ }
+});
+test('both paid providers stop before account lookup and provider allocation until mailbox proof',async()=>{
+ const legal=require('../netlify/functions/_lib/legal-acceptance');
+ for(const name of ['create-payment-intent','paypal-create-order']){
+  let providers=0;
+  const db={from(){throw Error('account lookup before proof')}},
+   Stripe=class{constructor(){this.paymentIntents={create:async()=>{providers++}}}};
+  const api=load('netlify/functions/'+name+'.js',{
+   stripe:Stripe,
+   './_lib/auth':{getEnv:()=> 'sk_test_synthetic',getSupabaseAdmin:()=>db,hashPassword:()=> 'synthetic-hash'},
+   './_lib/checkout-rate-limit':{checkoutRateLimit:async()=>null},
+   './_lib/registration-discovery':{assertRegistrationDiscoveryStorage:async()=>{},registrationDiscoveryResponse:()=>null},
+   './_lib/contract-registration-details':{isCategoryBRegistration:()=>false,assertContractRegistrationDetails:()=>({}),studentRegistrationQualification:x=>x},
+   './_lib/professional-training-contract':{assertStandardCheckoutAllowed:()=>{}},
+   './_lib/registration-neph':{normalizeRegistrationNeph:()=>null},
+   './_lib/paid-registration-email':{verifyPaidRegistrationEmail:async()=>({response:{statusCode:202}})},
+   './create-payment-intent':{validateRegistration:()=>({})},
+   './_lib/paypal-checkout':{enabled:()=>true,blocksLocalLivePayment:()=>false,request:async()=>{providers++}},
+   './_lib/catalog':{getPurchaseBaseAmount:()=>79900,buildContractPurchaseSnapshot:()=>({}),normalizeTransmission:()=> 'manual',
+     validatePurchase:()=>true,isExpressPack:()=>false,getInstallmentSchedule:()=>null},
+   './_lib/contract-purchase-snapshot':{buildContractPurchaseSnapshot:()=>({})}
+  });
+  // Stripe's own validator is exercised with normal normalized fields.
+  const result=await api.handler({httpMethod:'POST',headers:{},body:JSON.stringify({source:'registration',amount:79900,
+   customerEmail:'paid@example.invalid',packId:'tarif-chill-20',cgvAccepted:true,cgvVersion:legal.TERMS_VERSION,
+   registration:{email:'paid@example.invalid',prenom:'Camille',nom:'Exemple',telephone:'0612345678',password:'Synthetic123!'}})});
+  assert.equal(result.statusCode,202,name);assert.equal(providers,0);
+ }
+});
+function compoundDoc(extraName) {
+ const b=Buffer.alloc(1536);Buffer.from('d0cf11e0a1b11ae1','hex').copy(b);
+ b.writeUInt16LE(3,26);b.writeUInt16LE(0xfffe,28);b.writeUInt16LE(9,30);b.writeUInt16LE(6,32);
+ b.writeUInt32LE(1,44);b.writeUInt32LE(1,48);b.writeUInt32LE(0xfffffffe,60);b.writeUInt32LE(0xfffffffe,68);
+ for(let i=0;i<109;i++)b.writeUInt32LE(0xffffffff,76+i*4);b.writeUInt32LE(0,76);
+ for(let i=512;i<1024;i+=4)b.writeUInt32LE(0xffffffff,i);
+ b.writeUInt32LE(0xfffffffd,512);b.writeUInt32LE(0xfffffffe,516);
+ function entry(at,name,type){const n=Buffer.from(name+'\0','utf16le');n.copy(b,at);b.writeUInt16LE(n.length,at+64);b[at+66]=type;}
+ entry(1024,'Root Entry',5);entry(1152,'WordDocument',2);
+ if(extraName)entry(1280,extraName,1);return b;
+}
+test('legacy Word directory blocks macro projects and embedded objects while ordinary DOC is retained',()=>{
+ const api=require('../netlify/functions/_lib/recruitment-document');
+ const data=b=>'data:application/msword;base64,'+b.toString('base64');
+ assert.equal(api.validateRecruitmentDocument(data(compoundDoc())).extension,'doc');
+ for(const name of ['Macros','VBA','_VBA_PROJECT_CUR','PROJECT','ObjectPool','MBD123','Package','\x01Ole10Native']){
+  assert.throws(()=>api.validateRecruitmentDocument(data(compoundDoc(name))),/INVALID_DOCUMENT/,name);
+ }
+ const cycle=compoundDoc();cycle.writeUInt32LE(1,516);
+ assert.throws(()=>api.validateRecruitmentDocument(data(cycle)),/INVALID_DOCUMENT/);
+ const forged=Buffer.alloc(1536);Buffer.from('d0cf11e0a1b11ae1','hex').copy(forged);Buffer.from('WordDocument','utf16le').copy(forged,600);
+ assert.throws(()=>api.validateRecruitmentDocument(data(forged)),/INVALID_DOCUMENT/);
+});

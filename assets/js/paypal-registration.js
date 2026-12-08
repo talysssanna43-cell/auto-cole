@@ -20,6 +20,7 @@
             body: JSON.stringify(body)
         });
         const result = await reply.json().catch(() => ({}));
+        if (result.error === 'EMAIL_VERIFICATION_REQUIRED') return result;
         if (!reply.ok) {
             const known = {
                 ACCOUNT_EXISTS: 'Un compte existe déjà avec cette adresse e-mail.',
@@ -73,10 +74,9 @@
     }
 
     window.preparePayPalRegistration = async (formData, documents, purchase) => {
-        const paypal = await loadSdk();
-        if (!paypal.FUNDING?.PAYLATER) throw new Error('Le paiement en plusieurs fois PayPal n’est pas proposé pour cet achat.');
         prepared = {
             source: 'registration',
+            ...window.registrationEmailProofPayload(),
             expressRequest: new URLSearchParams(window.location.search).get('expressRequest'),
             expressToken: new URLSearchParams(window.location.search).get('expressToken'),
             cgvAccepted: document.getElementById('cgv')?.checked === true,
@@ -110,6 +110,10 @@
                 documents
             }
         };
+        const order = await call('paypal-create-order', prepared);
+        if (window.handleRegistrationEmailResponse(order)) { prepared = null; return; }
+        const paypal = await loadSdk();
+        if (!paypal.FUNDING?.PAYLATER) throw new Error('Le paiement en plusieurs fois PayPal n’est pas proposé pour cet achat.');
         const snapshot = prepared;
         let priceChanged = false;
         const buttons = paypal.Buttons({
@@ -121,8 +125,7 @@
                     priceChanged = true;
                     throw new Error('Le tarif du forfait a changé.');
                 }
-                const result = await call('paypal-create-order', snapshot);
-                return result.orderId;
+                return order.orderId;
             },
             onApprove: async (data) => finalize(data.orderID),
             onCancel: () => message('Paiement PayPal annulé. Aucun dossier élève n’a été créé.'),

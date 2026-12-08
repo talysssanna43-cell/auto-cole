@@ -35,11 +35,47 @@ function docx(bytes) {
     }
     return at===offset+size&&document&&types;
 }
+function legacyDoc(bytes) {
+    if(bytes.length<1536 || !bytes.subarray(0,8).equals(Buffer.from('d0cf11e0a1b11ae1','hex')) ||
+       bytes.readUInt16LE(28)!==0xfffe) return false;
+    const major=bytes.readUInt16LE(26),shift=bytes.readUInt16LE(30);
+    if(!((major===3&&shift===9)||(major===4&&shift===12)) || bytes.readUInt16LE(32)!==6) return false;
+    const size=2**shift, count=bytes.length/size-1;
+    if(!Number.isInteger(count)||count<2||bytes.readUInt32LE(72)!==0) return false;
+    const fatCount=bytes.readUInt32LE(44);
+    if(!fatCount||fatCount>109||fatCount>count)return false;
+    const fats=[],seenFat=new Set();
+    for(let i=0;i<fatCount;i++){
+        const id=bytes.readUInt32LE(76+i*4);
+        if(id>=count||seenFat.has(id))return false;
+        seenFat.add(id);fats.push(bytes.subarray((id+1)*size,(id+2)*size));
+    }
+    const next=id=>{const n=Math.floor(id/(size/4)),off=id%(size/4)*4;return fats[n]?.readUInt32LE(off);};
+    let sector=bytes.readUInt32LE(48),word=false,root=false;const seen=new Set();
+    while(sector!==0xfffffffe){
+        if(sector>=count||seen.has(sector)||seenFat.has(sector))return false;
+        seen.add(sector);
+        const dir=bytes.subarray((sector+1)*size,(sector+2)*size);
+        for(let at=0;at<size;at+=128){
+            const type=dir[at+66];if(type===0)continue;
+            const length=dir.readUInt16LE(at+64);
+            if(![1,2,5].includes(type)||length<2||length>64||length%2||dir.readUInt16LE(at+length-2)!==0)return false;
+            const name=dir.toString('utf16le',at,at+length-2);
+            // Inspect every allocated directory entry, including disconnected entries.
+            if(/vba|macro|^_?project(?:wm)?$|^objectpool$|^mbd|^package$|activex|^\\x01ole(?:10native)?$/i.test(name))return false;
+            if(type===5){if(root||name!=='Root Entry')return false;root=true;}
+            if(type===2&&name==='WordDocument')word=true;
+        }
+        sector=next(sector);if(sector===undefined)return false;
+    }
+    return root&&word;
+}
+
 function matches(type,bytes){
  const starts=hex=>bytes.subarray(0,hex.length/2).equals(Buffer.from(hex,'hex'));
  if(type==='pdf')return /^%PDF-\d\.\d/.test(bytes.subarray(0,8).toString('ascii'))&&/%%EOF\s*$/.test(bytes.subarray(-1024).toString('ascii'));
  if(type==='rtf')return /^\{\\rtf[1-9]/.test(bytes.subarray(0,8).toString('ascii'))&&/\}\s*$/.test(bytes.subarray(-32).toString('ascii'))&&!/\\(?:object|objdata|objemb)\b/i.test(bytes.toString('latin1'));
- if(type==='doc')return bytes.length>=512&&starts('d0cf11e0a1b11ae1')&&bytes.includes(Buffer.from('WordDocument','utf16le'));
+ if(type==='doc')return legacyDoc(bytes);
  if(type==='docx')return starts('504b0304')&&docx(bytes);
  if(type==='jpg')return bytes.length>=12&&starts('ffd8ff')&&bytes.subarray(-2).equals(Buffer.from('ffd9','hex'));
  if(type==='webp')return bytes.length>=20&&bytes.toString('ascii',0,4)==='RIFF'&&bytes.readUInt32LE(4)+8===bytes.length&&bytes.toString('ascii',8,12)==='WEBP'&&['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16));

@@ -2903,34 +2903,7 @@ async function processPublicRegistration(formData, documents) {
                 })
             });
             const result = await response.json().catch(() => ({}));
-            if (result.verification_required === true) {
-                window.registrationEmailChallenge = result.challenge_id;
-                let group = document.getElementById('registrationEmailVerification');
-                if (!group) {
-                    group = document.createElement('div');
-                    group.id = 'registrationEmailVerification';
-                    group.className = 'form-group';
-                    group.innerHTML = '<label for="registrationEmailCode">Code reçu par e-mail</label><p>Saisis le code à six chiffres reçu à ton adresse pour confirmer l’inscription. Si tu n’as rien reçu, vérifie les spams ou contacte l’agence.</p><input id="registrationEmailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code reçu par e-mail"><button type="button" id="registrationEmailResend">Renvoyer le code</button>';
-                    const button = document.querySelector('#submitBtn') || document.querySelector('button[type="submit"]');
-                    button.parentNode.insertBefore(group, button);
-                    group.querySelector('#registrationEmailResend').addEventListener('click', () => {
-                        window.registrationEmailChallenge = '';
-                        group.querySelector('input').value = '';
-                        group.remove();
-                        restoreRegistrationSubmitButton();
-                        alert('Clique à nouveau sur Confirmer pour demander un nouveau code.');
-                    });
-                }
-                restoreRegistrationSubmitButton();
-                document.getElementById('registrationEmailCode').focus();
-                return false;
-            }
-            if (result.error === 'EMAIL_VERIFICATION_REQUIRED') {
-                restoreRegistrationSubmitButton();
-                document.getElementById('registrationEmailCode')?.focus();
-                alert('Le code est invalide ou expiré. Vérifie les six chiffres ou demande un nouveau code.');
-                return false;
-            }
+            if (window.handleRegistrationEmailResponse(result)) return false;
             if (purchase && result.error === 'REGISTRATION_PRICE_CHANGED') {
                 showUpdatedProfessionalPrice(result.amount_cents, purchase);
                 return false;
@@ -3053,6 +3026,46 @@ function reviewRegistrationPriceBeforePayment(contractReview = false) {
     return false;
 }
 
+
+// Kept in memory only; the server binds this short-lived authorization to email and password.
+window.registrationEmailProofPayload = () => ({
+    ...(window.registrationEmailAuthorization ? {registration_email_authorization:window.registrationEmailAuthorization} : {}),
+    ...(window.registrationEmailChallenge ? {email_verification:{challenge_id:window.registrationEmailChallenge,code:document.getElementById('registrationEmailCode')?.value || ''}} : {})
+});
+window.handleRegistrationEmailResponse = result => {
+            if (result.registration_email_authorization) window.registrationEmailAuthorization = result.registration_email_authorization;
+            if (result.verification_required === true) {
+                window.registrationEmailChallenge = result.challenge_id;
+                let group = document.getElementById('registrationEmailVerification');
+                if (!group) {
+                    group = document.createElement('div');
+                    group.id = 'registrationEmailVerification';
+                    group.className = 'form-group';
+                    group.innerHTML = '<label for="registrationEmailCode">Code reçu par e-mail</label><p>Saisis le code à six chiffres reçu à ton adresse pour confirmer l’inscription. Si tu n’as rien reçu, vérifie les spams ou contacte l’agence.</p><input id="registrationEmailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code reçu par e-mail"><button type="button" id="registrationEmailResend">Renvoyer le code</button>';
+                    const button = document.querySelector('#submitBtn') || document.querySelector('button[type="submit"]');
+                    button.parentNode.insertBefore(group, button);
+                    group.querySelector('#registrationEmailResend').addEventListener('click', () => {
+                        window.registrationEmailChallenge = '';
+                        group.querySelector('input').value = '';
+                        group.remove();
+                        restoreRegistrationSubmitButton();
+                        alert('Clique à nouveau sur Confirmer pour demander un nouveau code.');
+                    });
+                }
+                restoreRegistrationSubmitButton();
+                document.getElementById('registrationEmailCode').focus();
+                return true;
+            }
+            if (result.error === 'EMAIL_VERIFICATION_REQUIRED') {
+                restoreRegistrationSubmitButton();
+                document.getElementById('registrationEmailCode')?.focus();
+                alert('Le code est invalide ou expiré. Vérifie les six chiffres ou demande un nouveau code.');
+                return true;
+            }
+
+    return false;
+};
+
 async function processStripePayment(formData, documents = {}) {
     const feedback = document.getElementById('paymentFeedback');
     const submitButton = document.querySelector('button[type="submit"]');
@@ -3090,6 +3103,7 @@ async function processStripePayment(formData, documents = {}) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 source: 'registration',
+                ...window.registrationEmailProofPayload(),
                 expressRequest: new URLSearchParams(window.location.search).get('expressRequest'),
                 expressToken: new URLSearchParams(window.location.search).get('expressToken'),
                 cgvAccepted: document.getElementById('cgv')?.checked === true,
@@ -3125,7 +3139,9 @@ async function processStripePayment(formData, documents = {}) {
             })
         });
         
-        const { clientSecret, message, error: paymentErrorCode } = await paymentIntentResponse.json();
+        const paymentResult = await paymentIntentResponse.json();
+        if (window.handleRegistrationEmailResponse(paymentResult)) return null;
+        const { clientSecret, message, error: paymentErrorCode } = paymentResult;
         
         if (!clientSecret) {
             const failure = new Error(message || 'Impossible de créer le paiement');

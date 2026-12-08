@@ -31,6 +31,7 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 source: 'registration',
+                ...window.registrationEmailProofPayload(),
                 cgvAccepted: document.getElementById('cgv')?.checked === true,
                 cgvVersion: '2026-11-21',
                 amount: amountInCents,
@@ -65,7 +66,9 @@ async function processStripeInstallmentsPayment(formData, documents = {}) {
             })
         });
         
-        const { clientSecret, message, error: paymentErrorCode } = await paymentIntentResponse.json();
+        const paymentResult = await paymentIntentResponse.json();
+        if (window.handleRegistrationEmailResponse(paymentResult)) return null;
+        const { clientSecret, message, error: paymentErrorCode } = paymentResult;
         
         if (!clientSecret) {
             const failure = new Error(message || 'Impossible de créer le paiement');

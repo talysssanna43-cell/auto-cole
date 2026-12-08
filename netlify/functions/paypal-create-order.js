@@ -7,6 +7,7 @@ const { assertRegistrationDiscoveryStorage, registrationDiscoveryResponse } = re
 const { validateRegistration } = require('./create-payment-intent');
 const { enabled, request, blocksLocalLivePayment } = require('./_lib/paypal-checkout');
 const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
+const { verifyPaidRegistrationEmail } = require('./_lib/paid-registration-email');
 const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 const clean = (value, max = 200) => String(value || '').replace(/[<>]/g, '').trim().slice(0, max);
@@ -31,6 +32,7 @@ exports.handler = async (event) => {
         return response(400, { error: 'INVALID_PURCHASE' });
     }
 
+    let emailProof = null;
     const rateFailure = await checkoutRateLimit(event, customerEmail);
     if (rateFailure) return rateFailure;
     try {
@@ -46,6 +48,9 @@ exports.handler = async (event) => {
         if (!registration) return response(400, { error: 'REGISTRATION_INCOMPLETE' });
         if (isExpressPack(packId) && !isExpressEligible(registration)) return response(400, { error: 'EXPRESS_ELIGIBILITY_REQUIRED' });
         await assertRegistrationDiscoveryStorage(db, registration);
+            emailProof = await verifyPaidRegistrationEmail(db, event, payload, customerEmail);
+            if (emailProof.response) return emailProof.response;
+            registration.registration_email_verified_at = emailProof.verifiedAt;
         const { data: existingUser, error: userError } = await db.from('users').select('id')
             .ilike('email', customerEmail.replace(/[\\%_]/g, '\\$&')).maybeSingle();
         if (userError) throw userError;
@@ -69,7 +74,11 @@ exports.handler = async (event) => {
             const oldOrder = await request(`/v2/checkout/orders/${attempts[0].stripe_payment_intent_id}`);
             if (oldOrder.status === 'COMPLETED') return response(409, { error: 'PAYMENT_ALREADY_PROCESSING' });
             if (['CREATED', 'SAVED', 'APPROVED'].includes(oldOrder.status)) {
-                return response(200, { orderId: oldOrder.id });
+                const { error: proofError } = await db.from('pending_registrations')
+                    .update({profile:{...attempts[0].profile,registration_email_verified_at:emailProof.verifiedAt}})
+                    .eq('stripe_payment_intent_id',oldOrder.id).eq('profile->>password_hash',attempts[0].profile.password_hash).is('superseded_at',null);
+                if (proofError) throw proofError;
+                return response(200, { orderId: oldOrder.id, registration_email_authorization: emailProof.authorization });
             }
             if (oldOrder.status !== 'VOIDED') return response(409, { error: 'REGISTRATION_ALREADY_STARTED' });
             }
@@ -99,7 +108,7 @@ exports.handler = async (event) => {
             amount: amount / 100,
             expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
         }, attempts?.[0] || null);
-        return response(200, { orderId: order.id });
+        return response(200, { orderId: order.id, registration_email_authorization: emailProof.authorization });
     } catch (error) {
         if (['REGISTRATION_ALREADY_STARTED', 'PAYMENT_ALREADY_PROCESSING'].includes(error.code))
             return response(409, { error: error.code });

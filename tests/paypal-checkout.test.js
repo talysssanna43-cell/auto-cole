@@ -21,7 +21,7 @@ function endpoint(name, options = {}) {
     const db = { from(table) {
         calls.push(['table', table]);
         const query = {};
-        for (const method of ['select', 'is', 'eq', 'ilike', 'insert', 'maybeSingle']) query[method] = (...args) => {
+        for (const method of ['select', 'is', 'eq', 'ilike', 'insert', 'update', 'maybeSingle']) query[method] = (...args) => {
             calls.push([method, ...args]);
             return method === 'maybeSingle' ? Promise.resolve({ data: table === 'users' ? null : options.pending ?? pending, error: null }) : query;
         };
@@ -38,6 +38,7 @@ function endpoint(name, options = {}) {
     const context = vm.createContext({ exports: {}, console: { error() {} }, Date: RequestDate, Number, String, Math, RegExp, process,
         require(id) {
             if (id === './_lib/auth') return { getSupabaseAdmin: () => db, verifyPassword: () => true };
+            if (id === './_lib/paid-registration-email') return { verifyPaidRegistrationEmail: async () => ({verifiedAt:'2026-07-01T12:00:00Z',authorization:'synthetic-proof'}) };
             if (id === './_lib/checkout-rate-limit') return { checkoutRateLimit: async () => options.rateDenied ? { statusCode: 429, data: { error: 'TOO_MANY_ATTEMPTS' } } : null };
             if (id === './_lib/http') return { handleOptions: () => null, parseJsonBody: (event) => JSON.parse(event.body),
                 response: (statusCode, data) => ({ statusCode, data }) };
