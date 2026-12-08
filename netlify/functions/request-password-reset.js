@@ -99,7 +99,7 @@ exports.handler = async (event) => {
         });
         if (tokenError) throw tokenError;
 
-        const link = `${getSiteOrigin(event)}/reset-password.html?token=${encodeURIComponent(rawToken)}`;
+        const link = `${getSiteOrigin(event)}/reset-password.html#token=${encodeURIComponent(rawToken)}`;
         await sendResetEmail(user.email, user.prenom, link);
         return genericSuccess;
     } catch (error) {

@@ -70,7 +70,7 @@ async function findAccount(supabase, email) {
         };
     }
 
-    if (!user) {
+    {
         const partnerResult=await supabase.from('partner_organizations')
             .select('id,prenom,nom,email,telephone,password_hash,is_active')
             .ilike('email',email.replace(/[\\%_]/g,'\\$&')).maybeSingle();
@@ -80,13 +80,12 @@ async function findAccount(supabase, email) {
             return { ...partner, email: normalizeEmail(partner.email), role: 'partner',
                 account_table: 'partner_organizations', disabled: partner.is_active !== true };
         }
-        if (partnerResult.error) return null;
+        if (partnerResult.error && !user) return null;
         const { data: member, error: memberError } = await supabase.from('partner_organization_members')
             .select('id,organization_id,prenom,nom,email,telephone,status,password_hash,partner_organizations!inner(is_active)')
             .eq('email', email).in('status', ['pending', 'active']).maybeSingle();
         if (memberError && !['42P01', 'PGRST205'].includes(memberError.code)) throw memberError;
-        if (!member) return null;
-        return {
+        if (member) return {
             id: member.organization_id,
             partner_member_id: member.id,
             prenom: member.prenom,
@@ -99,6 +98,7 @@ async function findAccount(supabase, email) {
         };
     }
 
+    if (!user) return null;
     return {
         id: user.id,
         prenom: user.prenom,
@@ -128,9 +128,9 @@ async function getLatestInscriptionStatus(supabase, email) {
 async function getApprovedLegacyPassword(supabase, email) {
     const { data, error } = await supabase
         .from('inscription_notifications')
-        .select('user_password,status,payment_method')
+        .select('legacy_password_hash,status,payment_method')
         .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
-        .not('user_password', 'is', null)
+        .not('legacy_password_hash', 'is', null)
         .order('created_at', { ascending: false })
         .limit(5);
     if (error) throw error;
@@ -139,7 +139,7 @@ async function getApprovedLegacyPassword(supabase, email) {
         const paymentMethod = String(item.payment_method || '').toLowerCase();
         return status === 'approved' || ['admin', 'cash'].includes(paymentMethod);
     });
-    return row?.user_password ? String(row.user_password) : '';
+    return row?.legacy_password_hash ? String(row.legacy_password_hash) : '';
 }
 
 exports.handler = async (event) => {
@@ -189,7 +189,7 @@ exports.handler = async (event) => {
         // registration history must never resurrect a password after a reset.
         if (!passwordVerified && account?.account_table === 'users' && !account.disabled && !account.password_hash) {
             const legacyPassword = await getApprovedLegacyPassword(supabase, email);
-            if (legacyPassword && password === legacyPassword.trim()) {
+            if (legacyPassword && verifyPassword(password, legacyPassword)) {
                 passwordVerified = true;
                 shouldMigratePassword = true;
             }

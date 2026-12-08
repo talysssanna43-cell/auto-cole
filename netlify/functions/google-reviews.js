@@ -1,3 +1,4 @@
+const { withOutboundDeadline } = require('./_lib/outbound-deadline');
 const { consumeRateLimit } = require('./_lib/rate-limit');
 const fs = require('fs');
 const path = require('path');
@@ -45,13 +46,23 @@ function googleWriteReviewUrl(placeId) {
         : GOOGLE_MAPS_URL;
 }
 
-async function getGoogleAccessToken() {
+let reviewCache;
+let reviewRefresh;
+async function providerFetch(url, options = {}, signal) {
+    if (signal?.aborted) throw new Error('PROVIDER_TIMEOUT');
+    return withOutboundDeadline(async localSignal => {
+        const result = await fetch(url, { ...options, signal: signal ? AbortSignal.any([signal, localSignal]) : localSignal });
+        const payload = await result.json();
+        return { ok: result.ok, json: async () => payload };
+    }, 3000);
+}
+async function getGoogleAccessToken(signal) {
     const clientId = getEnv('GOOGLE_CLIENT_ID');
     const clientSecret = getEnv('GOOGLE_CLIENT_SECRET');
     const refreshToken = getEnv('GOOGLE_REFRESH_TOKEN');
     if (!clientId || !clientSecret || !refreshToken) return null;
 
-    const tokenResponse = await fetch('https://oauth2.googleapis.com/token', {
+    const tokenResponse = await providerFetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -60,7 +71,7 @@ async function getGoogleAccessToken() {
             refresh_token: refreshToken,
             grant_type: 'refresh_token'
         })
-    });
+    }, signal);
     const payload = await tokenResponse.json();
     if (!tokenResponse.ok || !payload.access_token) {
         throw new Error(payload.error_description || payload.error || 'GOOGLE_TOKEN_FAILED');
@@ -83,22 +94,23 @@ function normalizeBusinessReview(review) {
     };
 }
 
-async function listBusinessLocations(accessToken) {
-    const accountsResponse = await fetch('https://mybusinessaccountmanagement.googleapis.com/v1/accounts', {
+async function listBusinessLocations(accessToken, signal) {
+    const accountsResponse = await providerFetch('https://mybusinessaccountmanagement.googleapis.com/v1/accounts', {
         headers: { Authorization: `Bearer ${accessToken}` }
-    });
+    }, signal);
     const accountsPayload = await accountsResponse.json();
     if (!accountsResponse.ok) {
         throw new Error(accountsPayload.error?.message || 'GOOGLE_ACCOUNTS_FAILED');
     }
 
     const accounts = accountsPayload.accounts || [];
+    if (accounts.length > 10) throw new Error('GOOGLE_DISCOVERY_LIMIT');
     const locations = [];
     for (const account of accounts) {
         const accountId = String(account.name || '').replace('accounts/', '');
-        const locationsResponse = await fetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${account.name}/locations?readMask=name,title,storefrontAddress,metadata`, {
+        const locationsResponse = await providerFetch(`https://mybusinessbusinessinformation.googleapis.com/v1/${account.name}/locations?readMask=name,title,storefrontAddress,metadata`, {
             headers: { Authorization: `Bearer ${accessToken}` }
-        });
+        }, signal);
         const locationsPayload = await locationsResponse.json();
         if (!locationsResponse.ok) continue;
         (locationsPayload.locations || []).forEach((location) => {
@@ -123,7 +135,7 @@ function scoreLocation(location) {
     return score;
 }
 
-async function resolveBusinessLocation(accessToken) {
+async function resolveBusinessLocation(accessToken, signal) {
     const configuredAccountId = getEnv('GOOGLE_BUSINESS_ACCOUNT_ID');
     const configuredLocationId = getEnv('GOOGLE_BUSINESS_LOCATION_ID');
     if (configuredAccountId && configuredLocationId) {
@@ -134,16 +146,16 @@ async function resolveBusinessLocation(accessToken) {
         };
     }
 
-    const locations = await listBusinessLocations(accessToken);
+    const locations = await listBusinessLocations(accessToken, signal);
     return locations
         .sort((left, right) => scoreLocation(right) - scoreLocation(left))[0] || null;
 }
 
-async function fetchBusinessProfileReviews() {
-    const accessToken = await getGoogleAccessToken();
+async function fetchBusinessProfileReviews(signal) {
+    const accessToken = await getGoogleAccessToken(signal);
     if (!accessToken) return null;
 
-    const location = await resolveBusinessLocation(accessToken);
+    const location = await resolveBusinessLocation(accessToken, signal);
     if (!location?.accountId || !location?.locationId) return null;
 
     const reviews = [];
@@ -151,12 +163,16 @@ async function fetchBusinessProfileReviews() {
     let averageRating;
     let totalReviewCount;
 
+    const seenTokens = new Set();
+    let pages = 0;
     do {
+        if (++pages > 20 || seenTokens.has(pageToken)) throw new Error('GOOGLE_PAGINATION_LIMIT');
+        seenTokens.add(pageToken);
         const params = new URLSearchParams({ pageSize: '50' });
         if (pageToken) params.set('pageToken', pageToken);
-        const reviewsResponse = await fetch(`https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/reviews?${params.toString()}`, {
+        const reviewsResponse = await providerFetch(`https://mybusiness.googleapis.com/v4/accounts/${encodeURIComponent(location.accountId)}/locations/${encodeURIComponent(location.locationId)}/reviews?${params.toString()}`, {
             headers: { Authorization: `Bearer ${accessToken}` }
-        });
+        }, signal);
         const payload = await reviewsResponse.json();
         if (!reviewsResponse.ok) {
             throw new Error(payload.error?.message || 'GOOGLE_BUSINESS_REVIEWS_FAILED');
@@ -178,14 +194,14 @@ async function fetchBusinessProfileReviews() {
     };
 }
 
-async function fetchPlacesReviews() {
+async function fetchPlacesReviews(signal) {
     const apiKey = getEnv('GOOGLE_PLACES_API_KEY');
     const placeId = getEnv('GOOGLE_PLACE_ID');
     if (!apiKey || !placeId) return null;
 
     const fields = 'name,rating,user_ratings_total,reviews,url';
     const url = `https://maps.googleapis.com/maps/api/place/details/json?place_id=${encodeURIComponent(placeId)}&fields=${fields}&language=fr&reviews_sort=newest&key=${encodeURIComponent(apiKey)}`;
-    const placesResponse = await fetch(url);
+    const placesResponse = await providerFetch(url, {}, signal);
     const payload = await placesResponse.json();
     if (!placesResponse.ok || payload.status !== 'OK') {
         throw new Error(payload.error_message || payload.status || 'GOOGLE_PLACES_FAILED');
@@ -203,19 +219,11 @@ async function fetchPlacesReviews() {
     };
 }
 
-exports.handler = async (event) => {
-    const rate = await consumeRateLimit(event, { scope: 'google-reviews', limit: 30, windowMs: 60000 });
-    if (!rate.allowed) return response(429, { ok: false, error: 'TOO_MANY_REQUESTS' }, { 'Retry-After': String(rate.retryAfter) });
-    const options = handleOptions(event);
-    if (options) return options;
-    if (event.httpMethod !== 'GET') {
-        return response(405, { ok: false, error: 'METHOD_NOT_ALLOWED' });
-    }
-
+async function refreshReviews() {
     loadLocalEnv();
 
     try {
-        const businessProfileReviews = await fetchBusinessProfileReviews();
+        const businessProfileReviews = await withOutboundDeadline(signal => fetchBusinessProfileReviews(signal), 8000);
         if (businessProfileReviews) {
             return response(200, { ok: true, ...businessProfileReviews });
         }
@@ -224,7 +232,7 @@ exports.handler = async (event) => {
     }
 
     try {
-        const placesReviews = await fetchPlacesReviews();
+        const placesReviews = await withOutboundDeadline(signal => fetchPlacesReviews(signal), 3000);
         if (placesReviews) {
             return response(200, { ok: true, ...placesReviews });
         }
@@ -243,4 +251,24 @@ exports.handler = async (event) => {
         reviewUrl: GOOGLE_MAPS_URL,
         message: 'Google Business Profile is not fully connected yet.'
     });
+};
+
+exports.handler = async event => {
+    const options = handleOptions(event);
+    if (options) return options;
+    if (event.httpMethod !== 'GET') return response(405, { ok:false,error:'METHOD_NOT_ALLOWED' });
+    const rate = await consumeRateLimit(event,{scope:'google-reviews',limit:30,windowMs:60000});
+    if (!rate.allowed) return response(429,{ok:false,error:'TOO_MANY_REQUESTS'},{'Retry-After':String(rate.retryAfter)});
+    if (reviewCache?.until > Date.now()) return reviewCache.value;
+    if (reviewRefresh) return reviewRefresh;
+    reviewRefresh = (async()=>{
+        const budget=await consumeRateLimit(event,{scope:'google-reviews-refresh-global',identifier:'provider',limit:4,windowMs:900000});
+        if (!budget.allowed) return reviewCache?.value || response(200,{ok:true,configured:false,source:'fallback',reviews:[],url:GOOGLE_MAPS_URL,reviewUrl:GOOGLE_MAPS_URL});
+        const result = await refreshReviews();
+        const configured = JSON.parse(result.body).configured === true;
+        result.headers = { ...result.headers, 'Cache-Control': configured ? 'public, max-age=300, stale-while-revalidate=3600' : 'public, max-age=60' };
+        reviewCache={value:result,until:Date.now()+(configured?900000:60000)};
+        return result;
+    })();
+    try { return await reviewRefresh; } finally { reviewRefresh=null; }
 };

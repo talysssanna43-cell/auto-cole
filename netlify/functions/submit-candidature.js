@@ -22,15 +22,7 @@ function validEmail(value) {
 }
 
 function documentData(value, required = false) {
-    const data = String(value || '');
-    if (!data) return required ? null : null;
-    const encoded = data.slice(data.indexOf(',') + 1);
-    if (!/^data:/i.test(data) || !ALLOWED_DOCUMENTS.test(data.slice(5)) || data.length > MAX_DOCUMENT_LENGTH
-        || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded) || encoded.length % 4 !== 0
-        || Buffer.from(encoded, 'base64').length > MAX_DOCUMENT_BYTES) {
-        throw new Error('INVALID_DOCUMENT');
-    }
-    return data;
+    return require('./_lib/recruitment-document').validateRecruitmentDocument(value)?.data || null;
 }
 
 function createHandler({ getDb = getSupabaseAdmin, notify = notifyRecruitment, receipt = deliverRecruitmentReceipt, rateLimit = consumeRateLimit } = {}) {

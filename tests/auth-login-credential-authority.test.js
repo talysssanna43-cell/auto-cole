@@ -16,11 +16,11 @@ function fixture(passwordHash, resetDuringMigration = false) {
         let updating = false;
         const query = {
             select() { return this; }, ilike() { return this; }, not() { return this; },
-            order() { return this; }, limit() { return this; }, eq() { return this; }, neq() { return this; }, is() { return this; },
+            in() { return this; }, order() { return this; }, limit() { return this; }, eq() { return this; }, neq() { return this; }, is() { return this; },
             update(value) { updating = true; writes.push(value); return this; },
             async maybeSingle() { return { data: updating && resetDuringMigration ? null : table === 'users' ? account : null }; },
             then(resolve, reject) { return Promise.resolve({ data: table === 'inscription_notifications'
-                ? [{ user_password: 'OldPassword123!', status: 'approved' }] : null }).then(resolve, reject); }
+                ? [{ legacy_password_hash: auth.hashPassword('OldPassword123!'), status: 'approved' }] : null }).then(resolve, reject); }
         };
         return query;
     } };

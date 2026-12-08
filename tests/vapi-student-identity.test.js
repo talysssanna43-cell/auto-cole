@@ -127,13 +127,15 @@ test('la recherche ne tronque pas les doublons au premier millier de dossiers', 
 });
 
 test('identifier_eleve renvoie une relance explicite et aucune identite si numero partage', async (t) => {
-    t.mock.method(auth, 'getSupabaseAdmin', () => candidateDatabase(siblings));
+    const candidates=candidateDatabase(siblings);
+    t.mock.method(auth,'getSupabaseAdmin',()=>({from(table){return table==='password_reset_tokens'?{insert:async()=>({error:null})}:candidates.from(table)}}));
+    t.mock.method(auth,'getEnv',()=> 'synthetic-identity-secret');
     const response = await handleStudentTool('identifier_eleve', { telephone: '0707070707' }, {
         call: { id: 'test-identity-shared-phone' }
     }, { headers: {} });
-    assert.equal(response.ok, false);
-    assert.equal(response.recoveryAction, 'ASK_ACCOUNT_EMAIL');
-    assert.equal(response.retryable, true);
+    assert.equal(response.ok, true);
+    assert.equal(response.recoveryAction, 'ASK_DECLARED_NAME_THEN_BIRTHDATE');
+    assert.equal(response.personalInfoAuthorized, false);
     assert.match(response.message, /meme telephone/);
     const serialized = JSON.stringify(response);
     assert.doesNotMatch(serialized, /Élodie|Théo|Martin|elodie@example|theo@example/);
@@ -195,7 +197,7 @@ test('le telephone partage et email exact donnent une reconnaissance puis un OTP
         telephone: '0707070707', email: 'theo@example.fr', prenom: 'Teo', nom: 'Martain'
     }, message, event);
     assert.equal(identified.ok, true);
-    assert.equal(identified.matchedBy, 'telephone_et_email');
+    assert.equal(identified.matchedBy, undefined);
     assert.equal(identified.officialIdentity, undefined, 'le nom officiel reste prive avant verification');
     assert.equal(identified.personalInfoAuthorized, false);
     assert.equal(sentCode, undefined, 'la reconnaissance ne doit pas envoyer de code');

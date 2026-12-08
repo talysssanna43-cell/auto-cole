@@ -99,7 +99,7 @@ test('a real handler invocation from localhost builds the email href with the tr
     const link = new URL(href(f.messages[0]));
     assert.equal(link.origin, 'http://localhost:8899');
     assert.equal(link.pathname, '/reset-password.html');
-    const token = link.searchParams.get('token');
+    const token = new URLSearchParams(link.hash.slice(1)).get('token');
     assert.ok(token);
     assert.equal(f.inserts.length, 1);
     assert.equal(f.inserts[0].table, 'password_reset_tokens');
@@ -141,7 +141,7 @@ test('an unpaid registration can recover only through a token delivered to its e
     assert.equal(result.statusCode, 200);
     assert.equal(f.messages.length, 1);
     assert.equal(f.messages[0].to, 'student@example.invalid');
-    assert.match(href(f.messages[0]), /^https:\/\/autoecolebreteuil.com\/reset-password.html\?token=/);
+    assert.match(href(f.messages[0]), /^https:\/\/autoecolebreteuil.com\/reset-password.html#token=/);
     assert.equal(f.inserts.length, 1);
     assert.equal(f.inserts[0].value.user_email, 'student@example.invalid');
     assert.doesNotMatch(result.body, /token|Camille|pending/);

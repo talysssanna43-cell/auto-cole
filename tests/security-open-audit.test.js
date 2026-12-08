@@ -1,0 +1,175 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { createRequire } = require('node:module');
+const root = path.resolve(__dirname, '..');
+const read = p => fs.readFileSync(path.join(root,p),'utf8');
+function load(p, stubs={}, extra={}) {
+ const file = path.join(root,p), req=createRequire(file);
+ const exported={}; const module={exports:exported};
+ const ctx={ exports:exported, module, process, Buffer, console:{error(){},warn(){}}, URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
+   require:id=>Object.hasOwn(stubs,id)?stubs[id]:req(id), ...extra };
+ vm.runInNewContext(read(p),ctx,{filename:file}); return module.exports;
+}
+test('PayPal unauthenticated budget and byte bound run before provider verification',async()=>{
+ let provider=0;
+ const api=load('netlify/functions/paypal-webhook.js',{
+  './_lib/auth':{getSupabaseAdmin(){throw Error('must not query')}},
+  './_lib/rate-limit':{consumeRateLimit:async()=>({allowed:false,retryAfter:60})},
+  './_lib/paypal-checkout':{enabled:()=>true,request:async()=>{provider++;return {verification_status:'FAILURE'}}},
+  './_lib/paypal-finalize':{finalizePayPalRegistration:async()=>{}},
+  './_lib/paypal-pack-purchase':{findPayPalPackOrder:async()=>null,finalizePayPalPack:async()=>null}
+ });
+ const before=process.env.PAYPAL_WEBHOOK_ID; process.env.PAYPAL_WEBHOOK_ID='WH-SYNTHETIC';
+ try{
+  const headers=Object.fromEntries(['id','time','cert-url','sig'].map(x=>['paypal-transmission-'+x,'synthetic']));
+  Object.assign(headers,{'paypal-cert-url':'https://api.paypal.com/cert','paypal-auth-algo':'SHA256withRSA','paypal-transmission-sig':'sig'});
+  const request=body=>api.handler({httpMethod:'POST',headers,body});
+  assert.equal((await request('{}')).statusCode,429);assert.equal(provider,0);
+  assert.equal((await request(' '.repeat(350001))).statusCode,413);assert.equal(provider,0);
+ }finally{if(before===undefined)delete process.env.PAYPAL_WEBHOOK_ID;else process.env.PAYPAL_WEBHOOK_ID=before;}
+});
+test('PayPal reuses an unexpired OAuth token and applies abort signals to outbound work',async()=>{
+ const names=['PAYPAL_CHECKOUT_ENABLED','PAYPAL_MODE','PAYPAL_CLIENT_ID','PAYPAL_CLIENT_SECRET'];
+ const before=names.map(n=>process.env[n]);let grants=0,apiCalls=0,signals=0;
+ Object.assign(process.env,{PAYPAL_CHECKOUT_ENABLED:'true',PAYPAL_MODE:'sandbox',PAYPAL_CLIENT_ID:'synthetic-id',PAYPAL_CLIENT_SECRET:'synthetic-secret'});
+ try{
+  const helper=load('netlify/functions/_lib/paypal-checkout.js',{'node-fetch':async(url,options)=>{
+   if(options.signal)signals++;
+   if(url.includes('/oauth2/token')){grants++;return {ok:true,json:async()=>({access_token:'synthetic-access',expires_in:3600})}}
+   apiCalls++;return {ok:true,json:async()=>({ok:true})};
+  }});
+  await Promise.all([helper.request('/test'),helper.request('/test')]);
+  await helper.request('/test'); assert.equal(grants,1);assert.equal(apiCalls,3);assert.equal(signals,4);
+ }finally{names.forEach((n,i)=>before[i]===undefined?delete process.env[n]:process.env[n]=before[i]);}
+});
+test('reset token is scrubbed before DOM readiness and new links never use a query capability',()=>{
+ const replacements=[];const window={location:{search:'?token=synthetic-secret',hash:'',pathname:'/reset-password.html'},history:{replaceState(...args){replacements.push(args)}}};
+ vm.runInNewContext(read('assets/js/reset-password.js'),{window,URLSearchParams,document:{addEventListener(){}}});
+ assert.equal(replacements.length,1);assert.equal(replacements[0][2],'/reset-password.html');
+ assert.match(read('netlify/functions/request-password-reset.js'),/reset-password\.html#token=/);
+ const html=read('reset-password.html');assert.ok(html.indexOf('history.replaceState')<html.indexOf('<link'));
+ assert.match(html,/<meta name="referrer" content="no-referrer">/);
+ assert.match(read('netlify.toml'),/for = "\/reset-password.html"[\s\S]*?Referrer-Policy = "no-referrer"[\s\S]*?Cache-Control = "no-store"/);
+});
+test('static deployment excludes server Supabase code and SQL',()=>{
+ const ignore=read('.netlifyignore').split(/\r?\n/);assert.ok(ignore.includes('supabase/'));assert.ok(ignore.includes('*.sql'));
+ assert.match(read('netlify.toml'),/from = "\/supabase\/\*"[\s\S]*?status = 404[\s\S]*?force = true/);
+});
+test('recruitment rejects MIME-spoofed bytes and preserves a matching PDF',()=>{
+ const api=require('../netlify/functions/submit-candidature')._test;
+ const data=(mime,bytes)=>'data:'+mime+';base64,'+Buffer.from(bytes).toString('base64');
+ assert.throws(()=>api.documentData(data('application/pdf','<html><script>bad()</script></html>')),/INVALID_DOCUMENT/);
+ assert.throws(()=>api.documentData(data('image/png','MZ executable')),/INVALID_DOCUMENT/);
+ const pdf=data('application/pdf','%PDF-1.7\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+ assert.equal(api.documentData(pdf),pdf);
+});
+test('partner managers are reserved case-insensitively as well as members',async()=>{
+ const {hasPartnerMemberEmail}=require('../netlify/functions/_lib/registration-email-access');
+ const db={from(table){return {select(){return this},eq(){return this},ilike(){return this},
+ then(resolve){return Promise.resolve({data:table==='partner_organizations'?[{email:'Owner@Example.invalid',is_active:true}]:[],error:null}).then(resolve)}}}};
+ assert.equal(await hasPartnerMemberEmail(db,'owner@example.invalid'),true);
+});
+
+test('matching recruitment PDF remains accepted',()=>{
+ const api=require('../netlify/functions/submit-candidature')._test;
+ const pdf='data:application/pdf;base64,'+Buffer.from('%PDF-1.7\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n').toString('base64');
+ assert.equal(api.documentData(pdf),pdf);
+});
+
+function syntheticDb(users=[]){
+ const tokens=[],calls=[];
+ return {tokens,calls,rpc:async(name)=>{calls.push(['rpc',name]);return {data:{user_id:'synthetic'},error:null}},
+ from(table){calls.push(['from',table]);let rows=table==='users'?users:table==='password_reset_tokens'?tokens:table==='student_code_access'?[{id:'access'}]:[];let patch;
+ const q={select(){return q},order(){return q},not(){return q},
+ eq(k,v){rows=rows.filter(r=>r[k]===v);return q},ilike(k,v){rows=rows.filter(r=>String(r[k]||'').toLowerCase()===v.replace(/\\([\\%_])/g,'$1').toLowerCase());return q},
+ is(k,v){rows=rows.filter(r=>(r[k]??null)===v);return q},gt(k,v){rows=rows.filter(r=>r[k]>v);return q},
+ limit(n){rows=rows.slice(0,n);return q},range(a,b){return Promise.resolve({data:rows.slice(a,b+1),error:null})},
+ update(v){patch=v;return q},
+ insert(v){if(table==='password_reset_tokens'){if(tokens.some(r=>r.token_hash===v.token_hash))return Promise.resolve({error:{code:'23505'}});tokens.push({id:'token-'+tokens.length,used_at:null,...v})}return Promise.resolve({error:null})},
+ maybeSingle(){if(patch&&rows[0])Object.assign(rows[0],patch);return Promise.resolve({data:rows[0]||null,error:null})},
+ then(resolve,reject){if(patch)rows.forEach(r=>Object.assign(r,patch));return Promise.resolve({data:rows,error:null}).then(resolve,reject)}
+ };return q;}}
+}
+const registrationBody={prenom:'Camille',nom:'Exemple',email:'camille@example.invalid',telephone:'0612345678',password:'Synthetic123!',pack:'code',codeObtained:'non'};
+test('public registration never creates an identity before email proof; existing and new emails share the challenge response',async()=>{
+ for(const exists of [false,true]){
+  const db=syntheticDb(exists?[{id:'old',email:registrationBody.email}]:[]);
+  const actual=require('../netlify/functions/_lib/auth');
+  const endpoint=load('netlify/functions/create-registration-request.js',{
+   './_lib/auth':{...actual,getSupabaseAdmin:()=>db,getEnv:()=>'',getBearerToken:()=>''},
+   './_lib/rate-limit':{consumeRateLimit:async()=>({allowed:true})},
+   './_lib/registration-discovery':{normalizeRegistrationDiscovery:()=>({}),assertRegistrationDiscoveryStorage:async()=>{},registrationDiscoveryResponse:()=>null},
+   './_lib/registration-email-verification':{verifyRegistrationEmail:async()=>({statusCode:202,body:JSON.stringify({ok:true,verification_required:true,challenge_id:'synthetic-challenge'})})}
+  });
+  const result=await endpoint.handler({httpMethod:'POST',headers:{},body:JSON.stringify(registrationBody)});
+  assert.equal(result.statusCode,202);assert.equal(JSON.parse(result.body).verification_required,true);
+  assert.equal(db.calls.some(c=>c[0]==='rpc'||c[1]==='users'||c[1]==='partner_organization_members'),false);
+ }
+});
+test('registration email code is bound to the address, expires, is rate limited and consumes once',async()=>{
+ const db=syntheticDb(),mails=[];
+ const helper=load('netlify/functions/_lib/registration-email-verification.js',{
+  './auth':{getEnv:key=>({APP_SESSION_SECRET:'synthetic-session-secret-at-least-32-chars',RESEND_API_KEY:'synthetic',RESEND_FROM_EMAIL:'from@example.invalid'}[key]||'')},
+  './rate-limit':{consumeRateLimit:async()=>({allowed:true})}
+ },{fetch:async(url,options)=>{mails.push(JSON.parse(options.body));return {ok:true}}});
+ const event={headers:{}},email=registrationBody.email;
+ const issued=await helper.verifyRegistrationEmail(db,event,{},email),challenge=JSON.parse(issued.body).challenge_id,code=mails[0].html.match(/font-size:28px">(\d{6})</)[1];
+ assert.equal(db.tokens.length,1);assert.equal(db.tokens[0].token_hash.includes(code),false);
+ const proof={email_verification:{challenge_id:challenge,code}};
+ assert.equal((await helper.verifyRegistrationEmail(db,event,proof,'other@example.invalid')).statusCode,400);
+ assert.equal((await helper.verifyRegistrationEmail(db,event,{email_verification:{challenge_id:challenge,code:'abcdef'}},email)).statusCode,400);
+ assert.equal(await helper.verifyRegistrationEmail(db,event,proof,email),null);
+ assert.equal((await helper.verifyRegistrationEmail(db,event,proof,email)).statusCode,400);
+ const expired=await helper.verifyRegistrationEmail(db,event,{},email);
+ const last=db.tokens.at(-1);last.expires_at=new Date(0).toISOString();
+ assert.equal((await helper.verifyRegistrationEmail(db,event,{email_verification:{challenge_id:JSON.parse(expired.body).challenge_id,code:mails.at(-1).html.match(/font-size:28px">(\d{6})</)[1]}},email)).statusCode,400);
+});
+test('voice recognition and failed proof never reveal whether a valid phone has an account',async()=>{
+ const student={id:'voice-user',email:'voice@example.invalid',telephone:'0612345678',prenom:'Camille',nom:'Exemple',date_nais:'2000-01-02'};
+ const publicResults=[],birthdateResults=[],otpResults=[];
+ for(const users of [[student],[],[student,{...student,id:'sibling',email:'sibling@example.invalid'}]]){
+  const db=syntheticDb(users),api=load('netlify/functions/_lib/vapi-student-tools.js',{
+   './auth':{getSupabaseAdmin:()=>db,getEnv:key=>({VAPI_SESSION_SECRET:'synthetic-voice-secret',RESEND_API_KEY:'synthetic',RESEND_FROM_EMAIL:'from@example.invalid'}[key]||'')},
+   './rate-limit':{consumeRateLimit:async()=>({allowed:true})}
+  },{fetch:async()=>({ok:true})});
+  const message={call:{id:'synthetic-call'}},event={headers:{}};
+  const result=await api.handleStudentTool('identifier_eleve',{telephone:student.telephone},message,event);
+  const {identityToken,...publicResult}=result;publicResults.push(JSON.parse(JSON.stringify(publicResult)));
+  assert.equal(result.officialIdentity,undefined);assert.equal(result.matchedBy,undefined);assert.equal(result.contactMismatch,undefined);
+  assert.ok(identityToken);
+  const birthdate=await api.handleStudentTool('verifier_date_naissance',{identityToken,identityConfirmed:true,dateNaissance:'1999-01-01'},message,event);
+  birthdateResults.push(JSON.parse(JSON.stringify(birthdate)));
+  const otp=await api.handleStudentTool('demander_code_verification',{identityToken,identityConfirmed:true},message,event);
+  const {challengeId,...visibleOtp}=otp;otpResults.push(JSON.parse(JSON.stringify(visibleOtp)));assert.ok(challengeId);
+ }
+ assert.deepEqual(publicResults[0],publicResults[1]);assert.deepEqual(publicResults[0],publicResults[2]);
+ assert.deepEqual(birthdateResults[0],birthdateResults[1]);assert.deepEqual(birthdateResults[0],birthdateResults[2]);
+ assert.deepEqual(otpResults[0],otpResults[1]);assert.deepEqual(otpResults[0],otpResults[2]);
+});
+function reviewApi(fetch,denyRefresh=false){
+ return load('netlify/functions/google-reviews.js',{'./_lib/rate-limit':{consumeRateLimit:async(event,policy)=>({allowed:!denyRefresh||policy.scope!=='google-reviews-refresh-global',retryAfter:60})}},
+  {fetch,AbortSignal,__dirname:path.join(root,'netlify/functions')});
+}
+test('Google reviews share a refresh, cache results and preserve real review content',async()=>{
+ const names=['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_REFRESH_TOKEN','GOOGLE_BUSINESS_ACCOUNT_ID','GOOGLE_BUSINESS_LOCATION_ID'];
+ const before=names.map(n=>process.env[n]);names.forEach(n=>process.env[n]='synthetic');
+ let calls=0,signalled=0;
+ try{
+  const api=reviewApi(async(url,options)=>{calls++;if(options.signal)signalled++;return {ok:true,json:async()=>url.includes('oauth2')?{access_token:'synthetic'}:{averageRating:4.7,totalReviewCount:1,reviews:[{reviewId:'real-review',reviewer:{displayName:'Exemple'},starRating:'FIVE',comment:'Texte exact'}]}}});
+  const results=await Promise.all([api.handler({httpMethod:'GET',headers:{}}),api.handler({httpMethod:'GET',headers:{}})]);
+  const third=await api.handler({httpMethod:'GET',headers:{}});
+  assert.equal(calls,2);assert.equal(signalled,2);
+  assert.equal(JSON.parse(third.body).reviews[0].text,'Texte exact');assert.equal(JSON.parse(results[0].body).total,1);
+  assert.match(third.headers['Cache-Control'],/max-age=300/);
+  let deniedCalls=0;const denied=reviewApi(async()=>{deniedCalls++;throw Error('must not fetch')},true);
+  await denied.handler({httpMethod:'GET',headers:{}});assert.equal(deniedCalls,0);
+ }finally{names.forEach((n,i)=>before[i]===undefined?delete process.env[n]:process.env[n]=before[i])}
+});
+test('outbound deadlines abort hanging connections and response-body reads',async()=>{
+ const {withOutboundDeadline}=require('../netlify/functions/_lib/outbound-deadline');
+ let signal;await assert.rejects(withOutboundDeadline(s=>{signal=s;return new Promise(()=>{})},10),/PROVIDER_TIMEOUT/);
+ assert.equal(signal.aborted,true);
+});

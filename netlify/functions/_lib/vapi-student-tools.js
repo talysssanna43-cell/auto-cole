@@ -329,82 +329,28 @@ async function sendCodeByEmail(student, code) {
 }
 
 async function identifyStudent(args, message, event) {
-    const callId = callIdFrom(message);
-    if (!callId) return { ok: false, error: 'CALL_CONTEXT_REQUIRED', message: "La verification n'est disponible que pendant un appel." };
-    const contact = phoneDigits(args.telephone || args.phone || callerPhoneFrom(message)) || normalizeEmail(args.email) || 'unknown';
-    const rate = await consumeRateLimit(event || { headers: {} }, { scope: 'vapi-student-identify', identifier: contact, limit: 6, windowMs: 30 * 60 * 1000 });
-    if (!rate.allowed) return { ok: false, error: 'TOO_MANY_ATTEMPTS', message: "Trop de recherches ont ete effectuees. Recueille la demande precise pour la transmettre a l'equipe." };
-
-    const supabase = auth.getSupabaseAdmin();
-    const match = await findStudent(supabase, args, message);
-    if (match.error === 'PHONE_REQUIRED') return {
-        ok: false, error: match.error, recoveryAction: 'ASK_ACCOUNT_PHONE', retryable: true,
-        message: "Le numero de l'appelant n'est pas disponible. Demande le numero enregistre sur le dossier, confirme ses dix chiffres, puis recherche ce numero."
-    };
-    if (match.error === 'INVALID_PHONE') {
-        return {
-            ok: false,
-            error: match.error,
-            recoveryAction: match.recoveryAction,
-            retryable: true,
-            message: "Le numero dicte n'est pas un numero francais valide. Fais confirmer les dix chiffres par groupes de deux puis rappelle identifier_eleve avec le numero corrige. Ne remplace pas ce numero par celui de l'appelant."
-        };
+    const callId=callIdFrom(message);
+    if(!callId)return {ok:false,error:'CALL_CONTEXT_REQUIRED',message:"La verification n'est disponible que pendant un appel."};
+    const contact=phoneDigits(args.telephone||args.phone||callerPhoneFrom(message))||normalizeEmail(args.email)||'unknown';
+    const rate=await consumeRateLimit(event||{headers:{}},{scope:'vapi-student-identify',identifier:contact,limit:6,windowMs:1800000});
+    if(!rate.allowed)return {ok:false,error:'TOO_MANY_ATTEMPTS',message:"Trop de recherches ont ete effectuees. Recueille la demande pour l'equipe."};
+    const supabase=auth.getSupabaseAdmin();
+    const match=await findStudent(supabase,args,message);
+    if(['PHONE_REQUIRED','INVALID_PHONE'].includes(match.error))return {ok:false,error:match.error,recoveryAction:'ASK_ACCOUNT_PHONE',retryable:true,
+        message:"Demande un numero francais complet et confirme ses dix chiffres, sans proposer une identite."};
+    let student;
+    if(match.student){
+        try{student=await uniqueStudentByEmail(supabase,match.student.email);}
+        catch(error){if(error.message!=='VERIFIED_STUDENT_NOT_UNIQUE')throw error;}
     }
-    if (match.error === 'CONTACT_DETAILS_CONFLICT') {
-        return {
-            ok: false,
-            error: match.error,
-            recoveryAction: match.recoveryAction,
-            retryable: false,
-            message: "Le telephone et l'adresse email correspondent a deux dossiers differents. Ne choisis aucun dossier et propose un rappel par l'equipe."
-        };
-    }
-    if (match.error === 'STUDENT_MATCH_AMBIGUOUS') {
-        return {
-            ok: false,
-            error: match.error,
-            recoveryAction: match.recoveryAction,
-            retryable: match.retryable,
-            message: match.recoveryAction === 'ASK_ACCOUNT_EMAIL'
-                ? "Ce numero ne suffit pas a identifier un dossier unique. Demande l'adresse email exacte du compte, fais-la epeler si necessaire, puis rappelle identifier_eleve avec cet email et le meme telephone. Ne propose et ne revele aucune identite."
-                : "Le dossier ne peut pas etre identifie de facon unique. Ne revele aucune identite et propose un rappel par l'equipe."
-        };
-    }
-    const student = match.student;
-    if (!student) {
-        return {
-            ok: false,
-            error: 'STUDENT_NOT_FOUND',
-            recoveryAction: 'COLLECT_DECLARED_IDENTITY',
-            retryable: false,
-            message: "Ce numero n'a pas permis de retrouver un dossier. Demande les nom, prenom, telephone et email declares ainsi que la demande precise afin de transmettre un compte rendu a l'equipe. Ne devine aucun dossier et ne demande pas de date de naissance sans dossier reconnu."
-        };
-    }
-
-    // Every later operation is keyed by email: do not disclose a name when a
-    // unique telephone happens to lead to a duplicated email identity.
-    let uniqueStudent;
-    try {
-        uniqueStudent = await uniqueStudentByEmail(supabase, student.email);
-    } catch (error) {
-        if (error.message !== 'VERIFIED_STUDENT_NOT_UNIQUE') throw error;
-        return { ok: false, error: 'STUDENT_MATCH_AMBIGUOUS', recoveryAction: 'REQUEST_TEAM_CALLBACK', retryable: false,
-            message: "Le dossier ne peut pas etre rattache a une identite unique. Ne revele aucune identite et recueille la demande pour l'equipe." };
-    }
-    const identityToken = `ident_${crypto.randomBytes(32).toString('base64url')}`;
-    const { error } = await supabase.from('password_reset_tokens').insert({
-        user_email: normalizeEmail(uniqueStudent.email),
-        token_hash: identityHash(callId, identityToken),
-        expires_at: new Date(Date.now() + IDENTITY_TTL_MS).toISOString()
-    });
-    if (error) throw error;
-    return {
-        ok: true, identityToken,
-        matchedBy: match.matchedBy, contactMismatch: match.contactMismatch,
-        verificationLevel: 'recognized', personalInfoAuthorized: false, expiresInMinutes: 10,
-        recoveryAction: 'ASK_DECLARED_NAME_THEN_BIRTHDATE',
-        message: "Demande a l'appelant de donner son nom et son prenom, sans proposer une identite du dossier. Si une information personnelle est necessaire, demande sa date de naissance puis appelle verifier_date_naissance. Aucun nom officiel ni information de compte ne peut etre communique avant une verification reussie. Aucun code n'a ete envoye."
-    };
+    const identityToken='ident_'+crypto.randomBytes(32).toString('base64url');
+    // A decoy follows the same persisted path and public shape. It can never authorize a real account.
+    const email=student?normalizeEmail(student.email):'unverified-'+crypto.createHash('sha256').update(contact+':'+normalizeEmail(args.email)).digest('hex')+'@example.invalid';
+    const {error}=await supabase.from('password_reset_tokens').insert({user_email:email,token_hash:identityHash(callId,identityToken),expires_at:new Date(Date.now()+IDENTITY_TTL_MS).toISOString()});
+    if(error)throw error;
+    return {ok:true,identityToken,verificationLevel:'unverified',personalInfoAuthorized:false,expiresInMinutes:10,
+        recoveryAction:'ASK_DECLARED_NAME_THEN_BIRTHDATE',
+        message:"Cette reponse ne confirme ni ne nie l'existence d'un dossier. Recueille les nom et prenom declares, sans proposer d'identite. Si l'email n'a pas encore ete donne, demande-le et rappelle identifier_eleve avec le meme telephone et cet email pour eviter une ambiguite familiale. Pour consulter des informations personnelles, appelle verifier_date_naissance ou propose un code. Aucun code n'a encore ete demande."};
 }
 
 async function verifyBirthdate(args, message) {
@@ -414,20 +360,15 @@ async function verifyBirthdate(args, message) {
     };
     const resolved = await resolveRecognition(args, message);
     const { supabase, record, callId, email } = resolved;
-    let student;
-    try {
-        student = await uniqueStudentByEmail(supabase, email, true);
-    } catch (error) {
-        if (!/date_nais|column|schema cache/i.test(String(error.message || ''))) throw error;
-        return { ok: false, error: 'BIRTHDATE_UNAVAILABLE', recoveryAction: 'REQUEST_VERIFICATION_CODE',
-            message: "La verification par date de naissance est indisponible. Propose un code au contact enregistre ou une transmission a l'equipe, sans communiquer d'information personnelle." };
-    }
-    const expected = normalizeBirthdate(student.date_nais);
-    if (!expected) return { ok: false, error: 'BIRTHDATE_UNAVAILABLE', recoveryAction: 'REQUEST_VERIFICATION_CODE',
-        message: "La verification par date de naissance est indisponible pour ce dossier. Propose un code au contact enregistre ou une transmission a l'equipe, sans communiquer d'information personnelle." };
     const attempt = await reserveBirthdateAttempt(supabase, callId, email);
-    if (!attempt) return { ok: false, error: 'TOO_MANY_BIRTHDATE_ATTEMPTS', recoveryAction: 'REQUEST_VERIFICATION_CODE',
-        message: "La verification est bloquee apres plusieurs essais. Ne propose aucune date. Propose un code au contact enregistre ou une transmission a l'equipe." };
+    if (!attempt) return { ok:false,error:'TOO_MANY_BIRTHDATE_ATTEMPTS',recoveryAction:'REQUEST_VERIFICATION_CODE',
+        message:"Les essais sont epuises. Propose un code ou une transmission a l'equipe sans confirmer l'existence du dossier." };
+    let student;
+    try { student = await uniqueStudentByEmail(supabase, email, true); }
+    catch (error) {
+        if (error.message !== 'VERIFIED_STUDENT_NOT_UNIQUE' && !/date_nais|column|schema cache/i.test(String(error.message || ''))) throw error;
+    }
+    const expected = normalizeBirthdate(student?.date_nais);
     const supplied = normalizeBirthdate(args.dateNaissance);
     if (!supplied || supplied !== expected) return {
         ok: false, error: 'IDENTITY_VERIFICATION_FAILED',
@@ -460,38 +401,33 @@ async function requestVerificationCode(args, message, event) {
     const callId = callIdFrom(message);
     const resolved = args.sessionToken ? await authorizeStudent(args, message) : await resolveRecognition(args, message);
     const { supabase, email } = resolved;
-    const student = await uniqueStudentByEmail(supabase, email);
-    const rate = await consumeRateLimit(event || { headers: {} }, { scope: 'vapi-student-code-send', identifier: callId, limit: 3, windowMs: 30 * 60 * 1000 });
-    if (!rate.allowed) return { ok: false, error: 'TOO_MANY_ATTEMPTS', message: "Trop de codes ont ete demandes. Recueille la demande pour l'equipe." };
-
+    let student;
+    try { student=await uniqueStudentByEmail(supabase,email); }
+    catch(error){if(error.message!=='VERIFIED_STUDENT_NOT_UNIQUE')throw error;}
+    const rate=await consumeRateLimit(event||{headers:{}},{scope:'vapi-student-code-send',identifier:email,limit:3,windowMs:1800000});
+    if(!rate.allowed)return {ok:false,error:'TOO_MANY_ATTEMPTS',message:"Trop de codes ont ete demandes. Recueille la demande pour l'equipe."};
     const challengeId = crypto.randomBytes(18).toString('base64url');
     const code = randomCode();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
     const { error } = await supabase.from('password_reset_tokens').insert({
-        user_email: normalizeEmail(student.email),
+        user_email: email,
         token_hash: challengeHash(callId, challengeId, code),
         expires_at: expiresAt
     });
     if (error) throw error;
 
-    let channel = 'email';
-    try {
-        const smsSent = await sendCodeBySms(student.telephone, code);
-        if (smsSent) channel = 'SMS';
-        else await sendCodeByEmail(student, code);
-    } catch (deliveryError) {
-        await supabase.from('password_reset_tokens').update({ used_at: new Date().toISOString() }).eq('token_hash', challengeHash(callId, challengeId, code));
-        throw deliveryError;
+    if(student){
+        try {
+            const smsSent=await sendCodeBySms(student.telephone,code);
+            if(!smsSent)await sendCodeByEmail(student,code);
+        } catch {
+            await supabase.from('password_reset_tokens').update({used_at:new Date().toISOString()}).eq('token_hash',challengeHash(callId,challengeId,code));
+            console.error('vapi verification delivery unavailable');
+        }
     }
+    return {ok:true,challengeId,channel:'contact_enregistre',destination:'contact enregistre',expiresInMinutes:10,
+        message:"Si ces coordonnees correspondent a un dossier unique, un code est envoye au contact enregistre. Demande le code recu sans le repeter. Sans code, propose une transmission a l'equipe ; ne confirme ni ne nie l'existence du dossier."};
 
-    return {
-        ok: true,
-        challengeId,
-        channel,
-        destination: channel === 'SMS' ? 'numero enregistre' : maskEmail(student.email),
-        expiresInMinutes: 10,
-        message: `Un code a six chiffres a ete envoye par ${channel} au contact enregistre. Demande ce code sans jamais le repeter ensuite.`
-    };
 }
 
 async function verifyCode(args, message, event) {

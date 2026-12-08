@@ -11,11 +11,8 @@ const EXTENSIONS = {
 };
 
 function documentAttachment(data, label) {
-    if (!data) return null;
-    const match = String(data).match(/^data:([^;]+);base64,([A-Za-z0-9+/]+={0,2})$/);
-    const extension = match && EXTENSIONS[match[1].toLowerCase()];
-    if (!extension) throw new Error('INVALID_DOCUMENT');
-    return { filename: `${label}.${extension}`, content: match[2] };
+    const file = require('./recruitment-document').validateRecruitmentDocument(data);
+    return file ? { filename: `${label}.${file.extension}`, content: file.content } : null;
 }
 
 function recruitmentEmail(application) {

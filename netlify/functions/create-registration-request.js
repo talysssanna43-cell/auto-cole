@@ -234,6 +234,10 @@ exports.handler = async (event) => {
         profile.contract_student_details = require('./_lib/public-form-consent').registrationCommunicationPreferences(profile.contract_student_details, body);
         if (requestedReview) profile.contract_student_details.terms_acceptance = require('./_lib/contract-cgv').newTermsAcceptance();
         const supabase = getSupabaseAdmin();
+        if (!await hasMatchingStudentSession(supabase, event, email)) {
+            const verification = await require('./_lib/registration-email-verification').verifyRegistrationEmail(supabase, event, body, email);
+            if (verification) return verification;
+        }
         if (express && (!isExpressEligible(profile) || !await require('./_lib/express-approval').checkApproval(supabase, body, requestedPack, email))) {
             return response(403, { ok: false, error: 'EXPRESS_APPROVAL_REQUIRED', message: 'Utilise le lien Express approuvé pour cette adresse et ce forfait.' });
         }
@@ -306,6 +310,7 @@ exports.handler = async (event) => {
         }
         return response(200, { ok: true, result: data, ...(requestedReview ? { contract_review_required: true } : {}) });
     } catch (error) {
+        if (error.message === 'EMAIL_VERIFICATION_UNAVAILABLE') return response(503, { ok: false, error: 'REGISTRATION_UNAVAILABLE' });
         if (error.message === 'EMAIL_ALREADY_USED') return response(409, { ok: false, error: 'ACCOUNT_EXISTS' });
         const frameworkFailure = require('./_lib/contract-framework-errors').contractFrameworkFailure(error);
         if (frameworkFailure) return response(400, frameworkFailure);

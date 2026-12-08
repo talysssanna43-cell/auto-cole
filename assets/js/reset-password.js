@@ -1,8 +1,15 @@
+const resetCapability = (() => {
+    const fragment = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
+    const token = window.__breteuilResetToken || fragment.get('token') || new URLSearchParams(window.location.search).get('token');
+    delete window.__breteuilResetToken;
+    if (token && window.history?.replaceState) window.history.replaceState(null, '', window.location.pathname || 'reset-password.html');
+    return token;
+})();
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('resetForm');
     const success = document.getElementById('successMessage');
     const error = document.getElementById('errorMessage');
-    const token = new URLSearchParams(window.location.search).get('token');
+    const token = resetCapability;
     const emailGroup = document.getElementById('emailGroup');
     const emailInput = document.getElementById('email');
     const newPasswordInput = document.getElementById('newPassword');
@@ -40,7 +47,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (window.location.protocol === 'file:') {
         showMessage(error, 'Ouvre cette page depuis le serveur local pour réinitialiser ton mot de passe.');
         const localLink = document.createElement('a');
-        localLink.href = 'http://localhost:8899/reset-password.html' + window.location.search;
+        localLink.href = 'http://localhost:8899/reset-password.html' + (token ? '#token=' + encodeURIComponent(token) : '');
         localLink.textContent = 'Ouvrir sur le localhost';
         error.appendChild(document.createElement('br'));
         error.appendChild(localLink);

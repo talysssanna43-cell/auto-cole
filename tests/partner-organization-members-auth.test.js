@@ -45,17 +45,17 @@ test('named members log into their organization without becoming managers, and i
     assert.equal(primary.partner_member_id, undefined);
     assert.equal(primary.disabled, false);
     assert.equal(await findAccount(fixture({ ...data, partner_organization_members: { error: { code: 'PGRST205' } } }), member.email), null);
-    assert.equal((await findAccount(fixture({ ...data, users: [{ ...member, id: 8, password_hash: 'student', is_admin: false }] }), member.email)).role, 'student');
+    assert.equal((await findAccount(fixture({ ...data, users: [{ ...member, id: 8, password_hash: 'student', is_admin: false }] }), member.email)).role, 'partner');
 });
 
 test('checkout lookup stays compatible before the partner-members migration and ignores revoked identities', async () => {
     const lookup = (data, error = null) => ({
         from(table) {
-            assert.equal(table, 'partner_organization_members');
-            return { select() { return this; }, async eq(column, value) {
+            assert.ok(['partner_organization_members','partner_organizations'].includes(table));
+            return { select() { return this; }, async ilike(column, value) {
                 assert.equal(column, 'email');
                 assert.equal(value, member.email);
-                return { data, error };
+                return table === 'partner_organizations' ? {data:[],error:null} : { data, error };
             } };
         }
     });

@@ -30,3 +30,7 @@ assets/js/code-b-rousseau-local.js
 assets/js/code-b-rousseau-local-core.js
 assets/js/code-b-rousseau-sequence.js
 assets/css/code-b-rousseau-local.css
+
+# Server-only database and Edge Function source must never enter the static artifact.
+supabase/
+*.sql
