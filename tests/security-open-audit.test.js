@@ -327,3 +327,30 @@ test('legacy Word directory blocks macro projects and embedded objects while ord
  const forged=Buffer.alloc(1536);Buffer.from('d0cf11e0a1b11ae1','hex').copy(forged);Buffer.from('WordDocument','utf16le').copy(forged,600);
  assert.throws(()=>api.validateRecruitmentDocument(data(forged)),/INVALID_DOCUMENT/);
 });
+
+test('paid browser forms pause before charging, then submit proof and retain a short-lived retry grant',async()=>{
+ const {parseHTML}=require('linkedom');
+ for(const installments of [false,true]){
+  const {window,document}=parseHTML(read('inscription.html')),calls=[];let charges=0;
+  window.location={search:'',protocol:'http:'};
+  const replies=[{verification_required:true,challenge_id:'abcdefghijklmnopqrstuvwx'},
+   {clientSecret:'synthetic-secret',registration_email_authorization:'synthetic-retry'}];
+  const ctx=vm.createContext({window,document,URLSearchParams,URL,console:{log(){},error(){}},alert(){},setTimeout,clearTimeout,
+   fetch:async(url,options)=>{calls.push(JSON.parse(options.body));return {ok:true,json:async()=>replies.shift()}}});
+  vm.runInContext(read('assets/js/inscription.js'),ctx);
+  vm.runInContext(read('assets/js/stripe-installments-payment.js'),ctx);
+  const radio=document.querySelector('input[name="pack"]');radio.checked=true;
+  const mandate=document.getElementById('installmentsMandate');mandate.checked=true;
+  ctx.syntheticStripe={confirmCardPayment:async()=>{charges++;return {paymentIntent:{id:'pi_synthetic',status:'succeeded'}}}};
+  vm.runInContext("stripe=syntheticStripe; getSelectedPurchaseDetails=()=>({amountCents:79900,packId:'tarif-chill-20',packLabel:'Chill',hours:20,transmission:'manual'}); window.getSelectedPurchaseDetails=getSelectedPurchaseDetails; window.getRegistrationDiscoveryData=()=>({}); window.getContractRegistrationDetails=()=>({});",ctx);
+  ctx.body=registrationBody;
+  const expression=installments?'processStripeInstallmentsPayment(body,{})':'processStripePayment(body,{})';
+  assert.equal(await vm.runInContext(expression,ctx),null);
+  assert.equal(charges,0);assert.ok(document.getElementById('registrationEmailCode'));
+  document.getElementById('registrationEmailCode').value='123456';
+  const paid=await vm.runInContext(expression,ctx);
+  assert.equal(paid.stripe_payment_intent_id,'pi_synthetic');assert.equal(charges,1);
+  assert.equal(calls[1].email_verification.code,'123456');
+  assert.equal(window.registrationEmailProofPayload().registration_email_authorization,'synthetic-retry');
+ }
+});

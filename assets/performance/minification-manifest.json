@@ -633,27 +633,27 @@
     },
     {
       "source": "/assets/js/stripe-installments-payment.js",
-      "sourceHash": "faddd3c8b0a9177b20106c0bc59a0e9d91bae0b8a12d878ece09a3c181b222d2",
-      "target": "/assets/performance/min-7e2cf43959af/stripe-installments-payment.js",
-      "outputHash": "7e2cf43959af8e0a7c242a7821714ab8700571d33c72634bd6de3aafba0d2e6c",
-      "sourceBytes": 5842,
-      "outputBytes": 3938
+      "sourceHash": "ec3776508d6df363b516de6d8cf074a47e2af16670d3b2e7a5652774c8374164",
+      "target": "/assets/performance/min-125130ae1334/stripe-installments-payment.js",
+      "outputHash": "125130ae133464e8357e28e4b7a1369f9f13d9e8a5d0599392e77859d5f9587d",
+      "sourceBytes": 6026,
+      "outputBytes": 4083
     },
     {
       "source": "/assets/js/paypal-registration.js",
-      "sourceHash": "9cde0c28582d6b306f27a93ce2f8c2216c1b5ac15340a90fa5bd18c286a4375e",
-      "target": "/assets/performance/min-e58393c4553e/paypal-registration.js",
-      "outputHash": "e58393c4553e7e61819990cdfa68bc8e05f18adff800a2684fd74dd5daeb04d8",
-      "sourceBytes": 9197,
-      "outputBytes": 6954
+      "sourceHash": "5bc0e8956593eb8b660d9ddb2142dbc6ee9609eb9fd1dca52d05f2d0fd7229d9",
+      "target": "/assets/performance/min-182ab184f4d9/paypal-registration.js",
+      "outputHash": "182ab184f4d9a0c8bd6c5e1118dddf3ee6ccabbdc2d5481cae41eba5a768d8ae",
+      "sourceBytes": 9405,
+      "outputBytes": 7127
     },
     {
       "source": "/assets/js/inscription.js",
-      "sourceHash": "6dbd8f7cfeda8277203ebdf24a5dd4862cdd0aa2256f1dec7ef0b843ff235228",
-      "target": "/assets/performance/min-6e3d6180d27a/inscription.js",
-      "outputHash": "6e3d6180d27a3e1923a0b337ed0ac8fde3d25eb07a562d806133255f0f5d197d",
-      "sourceBytes": 168132,
-      "outputBytes": 128569
+      "sourceHash": "7c49b3ff3d0e89866bf9130941bb6ed71fed5d2d21b2b6fd990989254c16c65a",
+      "target": "/assets/performance/min-2fbafb996965/inscription.js",
+      "outputHash": "2fbafb996965611fb6803dea9a5d59a0c14d73f495c89290804163e9c236f236",
+      "sourceBytes": 169069,
+      "outputBytes": 129295
     },
     {
       "source": "/assets/js/registration-draft.js",
