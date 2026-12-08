@@ -85,6 +85,20 @@ test('PayPal rejects an exhausted checkout quota before validation or provider a
     assert.equal(api.calls.length, 0);
 });
 
+test('a replaced PayPal order cannot be captured or enrolled from an old browser tab', async () => {
+    const api = endpoint('paypal-capture-order', { pending: { ...pending, superseded_at: '2030-01-01' } });
+    assert.equal((await api.request({ orderId })).data.error, 'ORDER_SUPERSEDED');
+    assert.equal(api.calls.some(call => call[0] === 'paypal' || call[0] === 'processed'), false);
+});
+
+test('markup in a registration email is rejected before PayPal creates an order', async () => {
+    const api = endpoint('paypal-create-order');
+    assert.equal((await api.request({ source: 'registration', customerEmail: '<i>@example.fr',
+        packId: 'tarif-chill-20', amount: 79900, hours: 20, transmission: 'manual',
+        cgvAccepted: true, cgvVersion: require('../netlify/functions/_lib/legal-acceptance').TERMS_VERSION })).statusCode, 400);
+    assert.equal(api.calls.some(call => call[0] === 'paypal' || call[0] === 'table'), false);
+});
+
 test('PayPal finalization passes the verified capture to the shared registration and invoice flow', async () => {
     const file = path.join(__dirname, '../netlify/functions/_lib/paypal-finalize.js');
     const native = createRequire(file);

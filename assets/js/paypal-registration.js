@@ -25,6 +25,8 @@
                 ACCOUNT_EXISTS: 'Un compte existe déjà avec cette adresse e-mail.',
                 REGISTRATION_ALREADY_STARTED: 'Une inscription est déjà commencée avec cette adresse e-mail. Contacte l’auto-école.',
                 PAYMENT_ALREADY_PROCESSING: 'Ce paiement est déjà en cours de finalisation.',
+                ORDER_SUPERSEDED: 'Cette tentative de paiement a été remplacée. Reprends la dernière inscription.',
+                PAYMENT_REQUIRES_REVIEW: 'Le paiement a été reçu et doit être rapproché par l’agence. Ne paie pas à nouveau ; contacte l’auto-école.',
                 EXPRESS_APPROVAL_REQUIRED: 'Le Permis Express nécessite un lien personnel approuvé.',
                 PAYMENT_NOT_COMPLETED: 'PayPal n’a pas encore confirmé le paiement.'
             };
@@ -125,6 +127,10 @@
             onApprove: async (data) => finalize(data.orderID),
             onCancel: () => message('Paiement PayPal annulé. Aucun dossier élève n’a été créé.'),
             onError: (error) => {
+                if (error?.code === 'PAYMENT_REQUIRES_REVIEW') {
+                    message('Le paiement a été reçu et doit être rapproché par l’agence. Ne paie pas à nouveau ; contacte l’auto-école.', 'error');
+                    return;
+                }
                 if (priceChanged) {
                     prepared = null;
                     container()?.replaceChildren();

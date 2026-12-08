@@ -1107,15 +1107,15 @@ function renderInvoices(invoices) {
         <tr>
             <td class="invoice-select-cell"><input type="checkbox" class="invoice-select" data-index="${index}" checked aria-label="Inclure cette facture dans le PDF"></td>
             <td>${formatDate(invoice.payment_date)}</td>
-            <td>${invoice.invoice_number || '-'}</td>
+            <td>${escapeAccountingHtml(invoice.invoice_number || '-')}</td>
             <td>
-                <strong>${invoice.customer || '-'}</strong>
-                <small>${invoice.email || ''}</small>
+                <strong>${escapeAccountingHtml(invoice.customer || '-')}</strong>
+                <small>${escapeAccountingHtml(invoice.email || '')}</small>
             </td>
-            <td>${invoice.pack || '-'}</td>
-            <td>${invoice.payment_channel || '-'}</td>
+            <td>${escapeAccountingHtml(invoice.pack || '-')}</td>
+            <td>${escapeAccountingHtml(invoice.payment_channel || '-')}</td>
             <td class="num">${formatEuro(invoice.amount)}</td>
-            <td>${invoice.hours_purchased || '-'}</td>
+            <td>${escapeAccountingHtml(invoice.hours_purchased || '-')}</td>
         </tr>
     `).join('');
     tbody.querySelectorAll('.invoice-select').forEach((checkbox) => {
@@ -1172,11 +1172,11 @@ function detailTableHtml(type, rows) {
         const body = rows.length ? rows.map((row) => `
             <tr>
                 <td>${formatDate(row.payment_date)}</td>
-                <td><strong>${row.customer || '-'}</strong></td>
-                <td>${row.email || '-'}</td>
-                <td>${row.invoice_number || '-'}</td>
-                <td>${row.pack || '-'}</td>
-                <td>${row.payment_channel || '-'}</td>
+                <td><strong>${escapeAccountingHtml(row.customer || '-')}</strong></td>
+                <td>${escapeAccountingHtml(row.email || '-')}</td>
+                <td>${escapeAccountingHtml(row.invoice_number || '-')}</td>
+                <td>${escapeAccountingHtml(row.pack || '-')}</td>
+                <td>${escapeAccountingHtml(row.payment_channel || '-')}</td>
                 <td class="num">${formatEuro(row.amount)}</td>
             </tr>
         `).join('') : '<tr><td colspan="7" class="empty-cell">Aucun encaissement sur ce mois.</td></tr>';
@@ -1191,8 +1191,8 @@ function detailTableHtml(type, rows) {
     if (type === 'dettePedagogique') {
         const body = rows.length ? rows.map((row) => `
             <tr>
-                <td><strong>${row.customer || '-'}</strong><small>${row.email || ''}</small></td>
-                <td>${row.pack || '-'}</td>
+                <td><strong>${escapeAccountingHtml(row.customer || '-')}</strong><small>${escapeAccountingHtml(row.email || '')}</small></td>
+                <td>${escapeAccountingHtml(row.pack || '-')}</td>
                 <td>Vendu ${Number(row.oldSold || 0).toLocaleString('fr-FR')}h<br>Realise ${Number(row.oldCompleted || 0).toLocaleString('fr-FR')}h<br><strong>Reste ${Number(row.oldDebt || 0).toLocaleString('fr-FR')}h</strong></td>
                 <td class="num">${formatEuro(row.oldDebtValue)}</td>
                 <td>Vendu ${Number(row.newSold || 0).toLocaleString('fr-FR')} cours<br>Realise ${Number(row.newCompleted || 0).toLocaleString('fr-FR')} cours<br><strong>Reste ${Number(row.newDebt || 0).toLocaleString('fr-FR')} cours de 45 min</strong></td>
@@ -1266,11 +1266,11 @@ function renderDetail(type, trigger = null) {
         body.innerHTML = rows.length ? rows.map((row) => `
             <tr>
                 <td>${formatDate(row.payment_date)}</td>
-                <td><strong>${row.customer || '-'}</strong></td>
-                <td>${row.email || '-'}</td>
-                <td>${row.invoice_number || '-'}</td>
-                <td>${row.pack || '-'}</td>
-                <td>${row.payment_channel || '-'}</td>
+                <td><strong>${escapeAccountingHtml(row.customer || '-')}</strong></td>
+                <td>${escapeAccountingHtml(row.email || '-')}</td>
+                <td>${escapeAccountingHtml(row.invoice_number || '-')}</td>
+                <td>${escapeAccountingHtml(row.pack || '-')}</td>
+                <td>${escapeAccountingHtml(row.payment_channel || '-')}</td>
                 <td class="num">${formatEuro(row.amount)}</td>
             </tr>
         `).join('') : '<tr><td colspan="7" class="empty-cell">Aucun encaissement sur ce mois.</td></tr>';
@@ -1279,8 +1279,8 @@ function renderDetail(type, trigger = null) {
         head.innerHTML = '<tr><th>Eleve</th><th>Forfait</th><th>Anciens packs</th><th>Valeur heures</th><th>Nouveaux packs</th><th>Valeur cours</th><th>Total du</th></tr>';
         body.innerHTML = rows.length ? rows.map((row) => `
             <tr>
-                <td><strong>${row.customer || '-'}</strong><small>${row.email || ''}</small></td>
-                <td>${row.pack || '-'}</td>
+                <td><strong>${escapeAccountingHtml(row.customer || '-')}</strong><small>${escapeAccountingHtml(row.email || '')}</small></td>
+                <td>${escapeAccountingHtml(row.pack || '-')}</td>
                 <td>Vendu ${Number(row.oldSold || 0).toLocaleString('fr-FR')}h<br>Realise ${Number(row.oldCompleted || 0).toLocaleString('fr-FR')}h<br><strong>Reste ${Number(row.oldDebt || 0).toLocaleString('fr-FR')}h</strong></td>
                 <td class="num">${formatEuro(row.oldDebtValue)}</td>
                 <td>Vendu ${Number(row.newSold || 0).toLocaleString('fr-FR')} cours<br>Realise ${Number(row.newCompleted || 0).toLocaleString('fr-FR')} cours<br><strong>Reste ${Number(row.newDebt || 0).toLocaleString('fr-FR')} cours de 45 min</strong></td>

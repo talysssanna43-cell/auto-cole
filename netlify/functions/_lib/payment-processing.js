@@ -129,8 +129,16 @@ async function ensureRegistrationAccount(supabase, payment) {
         lesson_unit_minutes: pending.lesson_unit_minutes || profile.lesson_unit_minutes || 45
     };
     // Replayed webhooks must not reset a later password, profile, balance or lesson format.
-    const { error: userError } = await supabase.from('users').upsert(userPayload, { onConflict: 'email', ignoreDuplicates: true });
+    const { data: activation, error: userError } = await supabase.rpc('activate_pending_registration_account', {
+        p_reference: payment.paymentReference, p_data: userPayload,
+        p_paid_amount: payment.amount, p_provider: payment.paymentMethod || 'stripe'
+    });
     if (userError) throw userError;
+    if (activation?.state === 'review_required') {
+        const error = new Error('REGISTRATION_SUPERSEDED'); error.code = error.message; throw error;
+    }
+    if (activation?.state === 'already_recorded') return;
+    if (activation?.state !== 'activated') throw new Error('INVALID_REGISTRATION_ACTIVATION');
 
     // A registration can be paid after a provisional account has already been
     // created. Complete only a missing format on the exact new paid pack. Do

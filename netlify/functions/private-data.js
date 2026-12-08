@@ -4,7 +4,7 @@ const { handleOptions, parseJsonBody, response } = require('./_lib/http');
 // Compatibility for the few remaining SDK reads. Authentication and row scope
 // stay on the server; neither app JWTs nor anonymous clients get table grants.
 const TABLES = new Set(['users', 'instructors', 'slots', 'reservations', 'driving_exam_dates',
-    'exam_results', 'inscription_notifications', 'referrals', 'instructor_bonuses']);
+    'exam_results', 'inscription_notifications', 'referrals', 'instructor_bonuses', 'payments', 'invoices']);
 const SECRET = /password|passwd|credential|secret|token|hash|salt|api_key/i;
 const FILTERS = new Set(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is', 'in', 'like', 'ilike']);
 const OWN_COLUMNS = {
@@ -12,12 +12,15 @@ const OWN_COLUMNS = {
     reservations: 'id,email,status,slot_id,lesson_contract_id,created_at,slots(id,start_at,end_at,instructor,instructor_id,status)',
     driving_exam_dates: 'id,student_email,exam_date,instructor,location,result',
     exam_results: 'id,student_email,exam_date,result,instructor',
-    instructors: 'id,prenom,nom,is_active'
+    instructors: 'id,prenom,nom,is_active',
+    payments: '*',
+    invoices: '*'
 };
 const OWN_FILTERS = Object.fromEntries(Object.entries(OWN_COLUMNS).filter(([table]) => table !== 'reservations')
     .map(([table, columns]) => [table, new Set(columns.split(','))]));
 OWN_FILTERS.reservations = new Set(['id', 'email', 'status', 'slot_id', 'lesson_contract_id', 'created_at',
     'slots.id', 'slots.start_at', 'slots.end_at', 'slots.instructor', 'slots.instructor_id', 'slots.status']);
+for (const table of ['payments', 'invoices']) OWN_FILTERS[table] = new Set(['id', 'user_email', 'invoice_number', 'payment_date', 'created_at', 'status', 'source', 'pack_id']);
 const SECRETARY_SLOT_FILTERS = new Set(['id', 'start_at', 'end_at', 'instructor', 'instructor_id', 'status',
     'transmission_type', 'date', 'start_time', 'end_time']);
 function invalid() { throw new Error('INVALID_PRIVATE_QUERY'); }
@@ -130,7 +133,8 @@ exports.handler = async event => {
         else invalid();
         query = applyFilters(query, filters);
         if (!admin && !secretary && body.table !== 'instructors') {
-            const column = ['exam_results', 'driving_exam_dates'].includes(body.table) ? 'student_email' : 'email';
+            const column = ['exam_results', 'driving_exam_dates'].includes(body.table) ? 'student_email'
+                : ['payments', 'invoices'].includes(body.table) ? 'user_email' : 'email';
             query = query.ilike(column, String(session.email).trim().replace(/[\\%_]/g, '\\$&'));
         }
         if (action === 'update' && body.table === 'slots') query = query.in('status', ['available', 'indisponible']);

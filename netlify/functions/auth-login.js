@@ -173,6 +173,10 @@ exports.handler = async (event) => {
             }
             : null;
         let account = await findAccount(supabase, email);
+        if (configuredAdmin) {
+            configuredAdmin.session_password_hash = account?.password_hash || '';
+            configuredAdmin.emergency_auth = true;
+        }
 
         if (!account && configuredAdmin) {
             account = configuredAdmin;
@@ -204,9 +208,10 @@ exports.handler = async (event) => {
         }
 
         if (shouldMigratePassword) {
+            const migratedPasswordHash = hashPassword(password);
             let migration = supabase
                 .from(account.account_table)
-                .update({ password_hash: hashPassword(password) })
+                .update({ password_hash: migratedPasswordHash })
                 .eq('id', account.id);
             migration = account.password_hash == null
                 ? migration.is('password_hash', null)
@@ -214,6 +219,7 @@ exports.handler = async (event) => {
             const migrated = await migration.select('id').maybeSingle();
             if (migrated.error) throw migrated.error;
             if (!migrated.data) return response(401, { ok: false, error: 'INVALID_CREDENTIALS' });
+            account.password_hash = migratedPasswordHash;
         }
 
         if (account.role === 'student') {

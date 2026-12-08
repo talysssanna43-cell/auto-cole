@@ -30,7 +30,7 @@ function clearStoredAuth() {
 function createSupabaseClient() {
     const client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
     const privateTables = new Set(['users', 'instructors', 'slots', 'reservations', 'driving_exam_dates',
-        'exam_results', 'inscription_notifications', 'referrals', 'instructor_bonuses']);
+        'exam_results', 'inscription_notifications', 'referrals', 'instructor_bonuses', 'payments', 'invoices']);
     const publicFrom = client.from.bind(client);
     client.from = table => {
         if (!privateTables.has(table)) return publicFrom(table);

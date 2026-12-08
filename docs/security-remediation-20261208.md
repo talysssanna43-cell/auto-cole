@@ -18,3 +18,11 @@ Les anciennes références de paiement sont conservées lors d'un remplacement d
 Les contrôles locaux utilisent des comptes et prestataires synthétiques ainsi qu'une base PostgreSQL isolée. Aucun paiement, e-mail, déploiement, migration ou appel Vapi réel n'est autorisé par cette préparation. Le contre-audit GitHub est statique : il ne prouve pas l'installation des migrations ni les droits effectifs en production.
 
 Le fichier PHP qui contenait une clé Stripe est neutralisé dans le code courant. Une éventuelle clé autrefois exposée doit être révoquée dans Stripe ; son statut n'a pas été testé. Le passé Git n'est pas réécrit par cette correction. Les anciens fichiers SQL contenant des données personnelles sont neutralisés dans le code courant ; leur historique doit être traité séparément.
+
+## Complement du contre-audit
+
+La migration 20261208110811_close_financial_browser_access.sql retire les acces navigateur aux paiements et factures et aux vues dependantes. Les anciens helpers de role ne reconnaissent que la connexion SQL service_role : un ancien jeton applicatif Supabase ne peut plus retablir les permissions administratives oubliees.
+
+Les sessions portent une empreinte HMAC de la version des identifiants, jamais le hash du mot de passe. Tout changement du verificateur invalide les sessions precedentes au controle serveur. Les liens pedagogiques permanents conservent leur ancienne cle.
+
+La creation du compte paye relit le mot de passe sous le meme verrou que la recuperation et le remplacement. Une reference deja engagee ne peut plus etre remplacee. Une capture tardive sur une tentative remplacee ne cree aucun forfait obsolete : une demande PAYMENT_REVIEW est enregistree une seule fois dans la boite de contact administrative, sans consentement de prospection. L equipe doit rapprocher ce paiement chez le prestataire avant toute attribution ou remboursement. Les rejeux de paiements deja enregistres restent sans effet.

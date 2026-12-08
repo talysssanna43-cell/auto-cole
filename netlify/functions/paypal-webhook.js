@@ -37,7 +37,7 @@ exports.handler = async (event) => {
         if (!orderPattern.test(orderId)) return response(400, { error: 'INVALID_ORDER_ID' });
         const db = getSupabaseAdmin();
         const { data: pending, error: pendingError } = await db.from('pending_registrations')
-            .select('stripe_payment_intent_id,user_email,amount,profile,pack,pack_label,hours_purchased,transmission_type')
+            .select('stripe_payment_intent_id,user_email,amount,profile,pack,pack_label,hours_purchased,transmission_type,superseded_at')
             .eq('stripe_payment_intent_id', orderId).maybeSingle();
         if (pendingError) throw pendingError;
         if (!pending) {
@@ -54,6 +54,7 @@ exports.handler = async (event) => {
         await finalizePayPalRegistration(order, pending);
         return response(200, { ok: true });
     } catch (error) {
+        if (error.code === 'REGISTRATION_SUPERSEDED') return response(200, { ok: true, reviewRequired: true });
         console.error('paypal-webhook:', error.message);
         return response(500, { error: 'PAYPAL_WEBHOOK_FAILED' });
     }

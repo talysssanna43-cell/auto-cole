@@ -537,11 +537,11 @@
     },
     {
       "source": "/assets/js/supabaseClient.js",
-      "sourceHash": "c5237505f597460087091ceff39c0a7de79db765c40352f331b19cffd7a67981",
-      "target": "/assets/performance/min-bed81dfad360/supabaseClient.js",
-      "outputHash": "bed81dfad36016a77d2d01349fe60f88e52581e45e5396b745e33003396fc9b2",
-      "sourceBytes": 7986,
-      "outputBytes": 5365
+      "sourceHash": "fdb3e127e1c0eef13a83a63be35c2779ef70c65fd40c6523e329bd776c59ed1d",
+      "target": "/assets/performance/min-5a4f4c7cbb5c/supabaseClient.js",
+      "outputHash": "5a4f4c7cbb5cdd6ea996aa535dd4ceaa1a576bfa8bf4120011db2f5a905ef767",
+      "sourceBytes": 8010,
+      "outputBytes": 5387
     },
     {
       "source": "/assets/css/forms.css",
@@ -641,11 +641,11 @@
     },
     {
       "source": "/assets/js/paypal-registration.js",
-      "sourceHash": "17fb03025237bdb7bce9e916fe85b0d8e6076d52f1eca27d4f3928bffcb62cda",
-      "target": "/assets/performance/min-ff7bddbf0695/paypal-registration.js",
-      "outputHash": "ff7bddbf069514ce3b365c78e2f7f03a246ff504969266a2e970ee06badb4590",
-      "sourceBytes": 8645,
-      "outputBytes": 6472
+      "sourceHash": "9cde0c28582d6b306f27a93ce2f8c2216c1b5ac15340a90fa5bd18c286a4375e",
+      "target": "/assets/performance/min-e58393c4553e/paypal-registration.js",
+      "outputHash": "e58393c4553e7e61819990cdfa68bc8e05f18adff800a2684fd74dd5daeb04d8",
+      "sourceBytes": 9197,
+      "outputBytes": 6954
     },
     {
       "source": "/assets/js/inscription.js",

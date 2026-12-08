@@ -53,7 +53,14 @@ function endpoint(role = 'admin', result = [], authError = '', rpcError = null) 
         calls.push(['from', table]); const q = {};
         for (const method of ['select', 'update', 'insert', 'delete', 'eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'is', 'in', 'like', 'ilike', 'or', 'order', 'range', 'limit', 'single', 'maybeSingle'])
             q[method] = (...args) => { calls.push([method, ...args]); return q; };
-        q.then = (ok, fail) => Promise.resolve({ data: result, error: null }).then(ok, fail);
+        q.then = (ok, fail) => {
+            let data = result;
+            for (const [method, column, value] of calls) if (method === 'ilike' && ['email', 'user_email', 'student_email'].includes(column) && Array.isArray(data)) {
+                const exact = value.replace(/\\([\\%_])/g, '$1').toLowerCase();
+                data = data.filter(row => String(row[column] || '').toLowerCase() === exact);
+            }
+            return Promise.resolve({ data, error: null }).then(ok, fail);
+        };
         return q;
     } };
     const context = { exports: {}, console, require(name) {
@@ -98,6 +105,62 @@ test('hidden team notes cannot be probed by a pupil through predicates, OR claus
     const reservations = endpoint('student');
     assert.equal((await reservations.request({ table: 'reservations', filters: [['gte', 'slots.start_at', '2027-01-01']],
         order: [{ column: 'created_at' }] })).statusCode, 200);
+});
+
+test('invoice and payment reads return only the active pupil financial rows', async () => {
+    for (const table of ['invoices', 'payments']) {
+        const api = endpoint('student', [{ id: 'mine', user_email: 'Own_%@Example.Invalid', amount: 799 },
+            { id: 'foreign', user_email: 'someone@example.invalid', amount: 599 }]);
+        const reply = await api.request({ table, select: '*' });
+        assert.deepEqual(JSON.parse(reply.body).data.map(row => row.id), ['mine']);
+        assert.equal((await api.request({ table, action: 'insert', values: { amount: 1 } })).statusCode, 403);
+        assert.equal((await endpoint('instructor').request({ table })).statusCode, 403);
+    }
+});
+
+test('password recovery invalidates a previously signed session and preserves a newly authenticated session', async t => {
+    const auth = require('../netlify/functions/_lib/auth');
+    const previous = process.env.APP_SESSION_SECRET;
+    process.env.APP_SESSION_SECRET = 'synthetic-password-revision-secret-at-least-32-bytes';
+    t.after(() => { if (previous === undefined) delete process.env.APP_SESSION_SECRET; else process.env.APP_SESSION_SECRET = previous; });
+    const row = { id: 'student', password_hash: 'scrypt$before-reset', prenom: 'Camille' };
+    const db = { from(table) { const q = { select() { return q; }, ilike() { return q; }, neq() { return q; }, order() { return q; }, limit() { return q; },
+        maybeSingle: async () => ({ data: table === 'users' ? row : null }) }; return q; } };
+    const profile = { id: row.id, email: 'student@example.invalid', role: 'student', password_hash: row.password_hash };
+    const before = auth.verifySession(auth.signSession(profile));
+    await auth.assertSessionActive(before, db);
+    row.password_hash = 'scrypt$after-reset';
+    await assert.rejects(auth.assertSessionActive(before, db), /SESSION_EXPIRED/);
+    const after = auth.verifySession(auth.signSession({ ...profile, password_hash: row.password_hash }));
+    await auth.assertSessionActive(after, db);
+    row.account_deleted_at = '2030-01-01';
+    await assert.rejects(auth.assertSessionActive(after, db), /ACCOUNT_DISABLED/);
+    assert.doesNotMatch(JSON.stringify(before), /scrypt\$before-reset/);
+});
+
+test('checkout addresses preserve ordinary aliases while rejecting markup and malformed mailboxes', () => {
+    const { checkoutEmail } = require('../netlify/functions/_lib/checkout-email');
+    for (const email of ["o'connor@example.fr", 'user+offer@example.fr', 'a_b@example.test', 'user@xn--cole-9oa.fr']) assert.equal(checkoutEmail(email), email);
+    for (const value of ['<i>@example.fr', 'a@example.fr<img>', 'a b@example.fr', 'a..b@example.fr', '.a@example.fr', 'a@@example.fr', 'a@example..fr', 'a@example.fr\nBcc: other@example.fr']) assert.equal(checkoutEmail(value), null);
+});
+
+test('accounting invoice and receipt text cannot mount user-supplied markup', () => {
+    const source = fs.readFileSync(path.join(root, 'assets/js/admin-comptabilite.js'), 'utf8');
+    const { document } = parseHTML('<html><body><table><tbody id="invoiceRows"></tbody></table></body></html>');
+    const context = vm.createContext({ document, accountingState: {}, updateInvoiceSelectionCount() {}, formatDate: () => '01/01/2030', formatEuro: value => String(Number(value)) });
+    for (const name of ['escapeAccountingHtml', 'renderInvoices', 'detailTableHtml']) {
+        const start = source.indexOf('function ' + name + '(');
+        vm.runInContext(source.slice(start, source.indexOf('\n}', start) + 2), context);
+    }
+    const attack = '<i data-finance-probe="inert">value</i>';
+    const invoice = { customer: attack, email: attack, invoice_number: attack, pack: attack, payment_channel: attack, hours_purchased: attack, amount: 799 };
+    context.renderInvoices([invoice]);
+    assert.equal(document.querySelector('[data-finance-probe]'), null);
+    assert.match(document.getElementById('invoiceRows').textContent, /<i data-finance-probe/);
+    const html = context.detailTableHtml('encaissements', [invoice]);
+    const parsed = parseHTML('<html><body><table>' + html + '</table></body></html>').document;
+    assert.equal(parsed.querySelector('[data-finance-probe]'), null);
+    assert.match(parsed.body.textContent, /<i data-finance-probe/);
 });
 test('admin selectors, aliases, filter and joined relation tricks cannot extract credentials', async () => {
     for (const body of [

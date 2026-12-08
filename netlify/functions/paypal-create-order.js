@@ -10,7 +10,7 @@ const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
 const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 const clean = (value, max = 200) => String(value || '').replace(/[<>]/g, '').trim().slice(0, max);
-const email = (value) => String(value || '').trim().toLowerCase();
+const email = require('./_lib/checkout-email').checkoutEmail;
 
 exports.handler = async (event) => {
     const options = handleOptions(event);

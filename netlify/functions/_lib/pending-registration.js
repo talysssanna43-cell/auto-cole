@@ -5,8 +5,9 @@ async function replacePendingRegistration(db, registration, previous) {
         p_previous_password_hash: previous?.profile?.password_hash || null
     });
     if (error) {
-        if (/REGISTRATION_ALREADY_STARTED/.test(error.message || '')) {
-            const conflict = new Error('REGISTRATION_ALREADY_STARTED'); conflict.code = conflict.message; throw conflict;
+        if (/REGISTRATION_ALREADY_STARTED|PAYMENT_ALREADY_PROCESSING/.test(error.message || '')) {
+            const conflict = new Error(/PAYMENT_ALREADY_PROCESSING/.test(error.message) ? 'PAYMENT_ALREADY_PROCESSING' : 'REGISTRATION_ALREADY_STARTED');
+            conflict.code = conflict.message; throw conflict;
         }
         throw error;
     }

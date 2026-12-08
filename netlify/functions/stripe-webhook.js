@@ -134,6 +134,7 @@ exports.handler = async (event) => {
             : await processSuccessfulPayment(payment);
         return { statusCode: 200, body: JSON.stringify({ received: true, result }) };
     } catch (error) {
+        if (error.code === 'REGISTRATION_SUPERSEDED') return { statusCode: 200, body: JSON.stringify({ received: true, reviewRequired: true }) };
         console.error('stripe-webhook processing:', error.message);
         return { statusCode: 500, body: JSON.stringify({ error: 'PAYMENT_PROCESSING_FAILED' }) };
     }

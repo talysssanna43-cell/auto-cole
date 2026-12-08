@@ -13,7 +13,7 @@ const { hasPartnerMemberEmail } = require('./_lib/registration-email-access');
 const { checkoutRateLimit } = require('./_lib/checkout-rate-limit');
 
 function normalizeEmail(value) {
-    return String(value || '').trim().toLowerCase();
+    return require('./_lib/checkout-email').checkoutEmail(value);
 }
 
 function cleanMetadata(value, maxLength = 450) {

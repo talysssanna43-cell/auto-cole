@@ -16,11 +16,12 @@ exports.handler = async (event) => {
     try {
         const db = getSupabaseAdmin();
         const { data: pending, error: pendingError } = await db.from('pending_registrations')
-            .select('stripe_payment_intent_id,user_email,amount,profile,pack,pack_label,hours_purchased,transmission_type')
+            .select('stripe_payment_intent_id,user_email,amount,profile,pack,pack_label,hours_purchased,transmission_type,superseded_at')
             .eq('stripe_payment_intent_id', orderId)
             .maybeSingle();
         if (pendingError) throw pendingError;
         if (!pending) return response(404, { error: 'ORDER_NOT_FOUND' });
+        if (pending.superseded_at) return response(409, { error: 'ORDER_SUPERSEDED' });
         let order = await request(`/v2/checkout/orders/${orderId}`);
         if (order.status === 'APPROVED') {
             try {
@@ -40,6 +41,7 @@ exports.handler = async (event) => {
             pack_label: pending.pack_label
         });
     } catch (error) {
+        if (error.code === 'REGISTRATION_SUPERSEDED') return response(409, { error: 'PAYMENT_REQUIRES_REVIEW' });
         console.error('paypal-capture-order:', error.message);
         return response(500, { error: 'PAYPAL_CAPTURE_OR_REGISTRATION_FAILED', orderId });
     }

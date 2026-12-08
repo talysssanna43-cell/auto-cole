@@ -43,6 +43,19 @@ function decodeBase64Url(value) {
     return Buffer.from(value, 'base64url').toString('utf8');
 }
 
+function credentialStamp(email, role, hash) {
+    return crypto.createHmac('sha256', getJwtSecret()).update(JSON.stringify(['credential-revision',
+        normalizeAccountEmail(email), role, String(hash || '')])).digest('hex');
+}
+function assertCredentialCurrent(payload, hash) {
+    if (!safeEqualText(payload.credential_stamp, credentialStamp(payload.email, payload.app_role, hash)))
+        throw new Error('SESSION_EXPIRED');
+    if (payload.credential_config_stamp && (payload.app_role !== 'admin'
+        || normalizeAccountEmail(payload.email) !== normalizeAccountEmail(getEnv('ADMIN_EMAIL'))
+        || !safeEqualText(payload.credential_config_stamp, credentialStamp(payload.email, 'admin', getEnv('ADMIN_PASSWORD_HASH')))))
+        throw new Error('SESSION_EXPIRED');
+}
+
 function signSession(profile, remember = false) {
     const now = Math.floor(Date.now() / 1000);
     const expiresIn = remember ? 60 * 60 * 24 * 30 : 60 * 60 * 12;
@@ -55,6 +68,9 @@ function signSession(profile, remember = false) {
         sub: deterministicUuid(profile.email),
         email: profile.email,
         app_role: profile.role,
+        credential_stamp: credentialStamp(profile.email, profile.role,
+            Object.hasOwn(profile, 'session_password_hash') ? profile.session_password_hash : profile.password_hash),
+        ...(profile.emergency_auth ? { credential_config_stamp: credentialStamp(profile.email, profile.role, profile.password_hash) } : {}),
         profile: {
             id: profile.id,
             prenom: profile.prenom || '',
@@ -237,7 +253,7 @@ async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
     const email = normalizeAccountEmail(payload.email);
     if (payload.app_role === 'student') {
         const [{ data: user, error: userError }, { data: notification, error: notificationError }] = await Promise.all([
-            supabase.from('users').select('id,prenom,nom,telephone,account_deleted_at').ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle(),
+            supabase.from('users').select('id,prenom,nom,telephone,account_deleted_at,password_hash').ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle(),
             supabase.from('inscription_notifications')
                 .select('id,status,payment_method,stripe_payment_intent_id,pack,transmission_type,lesson_unit_minutes')
                 .ilike('user_email', email.replace(/[\\%_]/g, '\\$&'))
@@ -249,6 +265,7 @@ async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
         if (userError) throw userError;
         if (notificationError) throw notificationError;
         if (!user || user.account_deleted_at || (payload.profile?.id != null && String(user.id) !== String(payload.profile.id))) throw new Error('ACCOUNT_DISABLED');
+        assertCredentialCurrent(payload, user.password_hash);
         if (payload.profile) for (const field of ['prenom','nom','telephone']) {
             if (Object.hasOwn(user,field)) payload.profile[field] = user[field] || '';
         }
@@ -259,47 +276,52 @@ async function assertSessionActive(payload, supabase = getSupabaseAdmin()) {
     } else if (payload.app_role === 'instructor') {
         const { data: instructor, error } = await supabase
             .from('instructors')
-            .select('id,is_active,prenom')
+            .select('id,is_active,prenom,password_hash')
             .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (error) throw error;
         if (!instructor || instructor.is_active === false || isRetiredInstructor(instructor.prenom)
             || (payload.profile?.id != null && String(instructor.id) !== String(payload.profile.id))) throw new Error('ACCOUNT_DISABLED');
+        assertCredentialCurrent(payload, instructor.password_hash);
     } else if (payload.app_role === 'partner') {
         const {data: partner,error}=await supabase.from('partner_organizations')
-            .select('id,email,prenom,nom,is_active').eq('id',payload.profile?.id).maybeSingle();
+            .select('id,email,prenom,nom,is_active,password_hash').eq('id',payload.profile?.id).maybeSingle();
         if(error)throw error;
         if (!partner || partner.is_active !== true) throw new Error('ACCOUNT_DISABLED');
         if (payload.profile.partner_member_id) {
             const { data: member, error: memberError } = await supabase.from('partner_organization_members')
-                .select('id,organization_id,email,prenom,nom,telephone,status')
+                .select('id,organization_id,email,prenom,nom,telephone,status,password_hash')
                 .eq('id', payload.profile.partner_member_id).eq('organization_id', partner.id).maybeSingle();
             if (memberError) throw memberError;
             if (!member || member.status !== 'active' || normalizeAccountEmail(member.email) !== email) {
                 throw new Error('ACCOUNT_DISABLED');
             }
             Object.assign(payload.profile, { prenom: member.prenom, nom: member.nom, telephone: member.telephone });
+            assertCredentialCurrent(payload, member.password_hash);
         } else {
             if (normalizeAccountEmail(partner.email) !== email) throw new Error('ACCOUNT_DISABLED');
             Object.assign(payload.profile, { prenom: partner.prenom, nom: partner.nom });
+            assertCredentialCurrent(payload, partner.password_hash);
         }
         Object.assign(payload.profile, partnerSessionFields(payload.profile));
     } else if (['secretary','marketing'].includes(payload.app_role)) {
         const {data: staff,error} = await supabase.from('staff_accounts')
-            .select('id,prenom,nom,email,role,is_active').ilike('email',email.replace(/[\\%_]/g,'\\$&')).maybeSingle();
+            .select('id,prenom,nom,email,role,is_active,password_hash').ilike('email',email.replace(/[\\%_]/g,'\\$&')).maybeSingle();
         if (error) throw error;
         if (!staff || staff.is_active !== true || staff.role !== payload.app_role
             || String(staff.id) !== String(payload.profile?.id)) throw new Error('ACCOUNT_DISABLED');
         payload.profile.prenom=staff.prenom || '';payload.profile.nom=staff.nom || '';
+        assertCredentialCurrent(payload, staff.password_hash);
     } else if (payload.app_role === 'admin') {
         const { data: admin, error } = await supabase
             .from('users')
-            .select('id,is_admin')
+            .select('id,is_admin,password_hash')
             .ilike('email', email.replace(/[\\%_]/g, '\\$&'))
             .maybeSingle();
         if (error) throw error;
         const configuredAdmin = String(getEnv('ADMIN_EMAIL') || '').trim().toLowerCase();
         if (!admin?.is_admin && configuredAdmin !== email) throw new Error('ACCOUNT_DISABLED');
+        assertCredentialCurrent(payload, admin?.password_hash);
     } else {
         throw new Error('FORBIDDEN');
     }
