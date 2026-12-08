@@ -126,7 +126,7 @@ exports.handler = async (event) => {
     const limit = await consumeRateLimit(event, {
         scope: 'registration-request',
         identifier: email,
-        limit: 5,
+        limit: 12,
         windowMs: 60 * 60 * 1000
     });
     if (!limit.allowed) {
@@ -234,16 +234,16 @@ exports.handler = async (event) => {
         profile.contract_student_details = require('./_lib/public-form-consent').registrationCommunicationPreferences(profile.contract_student_details, body);
         if (requestedReview) profile.contract_student_details.terms_acceptance = require('./_lib/contract-cgv').newTermsAcceptance();
         const supabase = getSupabaseAdmin();
-        if (!await hasMatchingStudentSession(supabase, event, email)) {
-            const verification = await require('./_lib/registration-email-verification').verifyRegistrationEmail(supabase, event, body, email);
-            if (verification) return verification;
-        }
         if (express && (!isExpressEligible(profile) || !await require('./_lib/express-approval').checkApproval(supabase, body, requestedPack, email))) {
             return response(403, { ok: false, error: 'EXPRESS_APPROVAL_REQUIRED', message: 'Utilise le lien Express approuvé pour cette adresse et ce forfait.' });
         }
         const discovery = normalizeRegistrationDiscovery(body);
         Object.assign(profile, discovery);
         await assertRegistrationDiscoveryStorage(supabase, discovery);
+        if (!await hasMatchingStudentSession(supabase, event, email)) {
+            const verification = await require('./_lib/registration-email-verification').verifyRegistrationEmail(supabase, event, body, email);
+            if (verification) return verification;
+        }
         if (await hasPartnerMemberEmail(supabase, email)) return response(409, { ok: false, error: 'ACCOUNT_EXISTS' });
         let data;
         try {

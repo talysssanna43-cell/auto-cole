@@ -360,9 +360,10 @@ async function verifyBirthdate(args, message) {
     };
     const resolved = await resolveRecognition(args, message);
     const { supabase, record, callId, email } = resolved;
+    const failure = { ok: false, error: 'IDENTITY_VERIFICATION_FAILED', recoveryAction: 'REQUEST_VERIFICATION_CODE',
+        message: "La verification n'a pas abouti. Verifie la date complete ou propose un code au contact enregistre, sans confirmer ni nier l'existence d'un dossier." };
     const attempt = await reserveBirthdateAttempt(supabase, callId, email);
-    if (!attempt) return { ok:false,error:'TOO_MANY_BIRTHDATE_ATTEMPTS',recoveryAction:'REQUEST_VERIFICATION_CODE',
-        message:"Les essais sont epuises. Propose un code ou une transmission a l'equipe sans confirmer l'existence du dossier." };
+    if (!attempt) return failure;
     let student;
     try { student = await uniqueStudentByEmail(supabase, email, true); }
     catch (error) {
@@ -370,14 +371,7 @@ async function verifyBirthdate(args, message) {
     }
     const expected = normalizeBirthdate(student?.date_nais);
     const supplied = normalizeBirthdate(args.dateNaissance);
-    if (!supplied || supplied !== expected) return {
-        ok: false, error: 'IDENTITY_VERIFICATION_FAILED',
-        attemptsRemaining: MAX_BIRTHDATE_ATTEMPTS - attempt,
-        recoveryAction: attempt < MAX_BIRTHDATE_ATTEMPTS ? 'CONFIRM_BIRTHDATE' : 'REQUEST_VERIFICATION_CODE',
-        message: attempt < MAX_BIRTHDATE_ATTEMPTS
-            ? "La verification n'a pas abouti. Fais confirmer la date complete, jour, mois et annee. Ne suggere aucune date et ne communique aucune information de compte."
-            : "La verification n'a pas abouti et les essais sont epuises. Propose un code au contact enregistre ou une transmission a l'equipe, sans communiquer d'information de compte."
-    };
+    if (!supplied || supplied !== expected) return failure;
     const { data: consumed, error: consumeError } = await supabase.from('password_reset_tokens')
         .update({ used_at: new Date().toISOString() }).eq('id', record.id).is('used_at', null).select('user_email').maybeSingle();
     if (consumeError) throw consumeError;
@@ -404,9 +398,11 @@ async function requestVerificationCode(args, message, event) {
     let student;
     try { student=await uniqueStudentByEmail(supabase,email); }
     catch(error){if(error.message!=='VERIFIED_STUDENT_NOT_UNIQUE')throw error;}
-    const rate=await consumeRateLimit(event||{headers:{}},{scope:'vapi-student-code-send',identifier:email,limit:3,windowMs:1800000});
-    if(!rate.allowed)return {ok:false,error:'TOO_MANY_ATTEMPTS',message:"Trop de codes ont ete demandes. Recueille la demande pour l'equipe."};
     const challengeId = crypto.randomBytes(18).toString('base64url');
+    const generic = { ok:true,challengeId,channel:'contact_enregistre',destination:'contact enregistre',expiresInMinutes:10,
+        message:"Si ces coordonnees correspondent a un dossier unique, un code est envoye au contact enregistre. Demande le code recu sans le repeter. Sans code, propose une transmission a l'equipe ; ne confirme ni ne nie l'existence du dossier." };
+    const rate=await consumeRateLimit(event||{headers:{}},{scope:'vapi-student-code-send',identifier:email,limit:3,windowMs:1800000});
+    if(!rate.allowed)return generic;
     const code = randomCode();
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
     const { error } = await supabase.from('password_reset_tokens').insert({
@@ -425,8 +421,7 @@ async function requestVerificationCode(args, message, event) {
             console.error('vapi verification delivery unavailable');
         }
     }
-    return {ok:true,challengeId,channel:'contact_enregistre',destination:'contact enregistre',expiresInMinutes:10,
-        message:"Si ces coordonnees correspondent a un dossier unique, un code est envoye au contact enregistre. Demande le code recu sans le repeter. Sans code, propose une transmission a l'equipe ; ne confirme ni ne nie l'existence du dossier."};
+    return generic;
 
 }
 
@@ -527,6 +522,7 @@ async function resolveEscalationIdentity(args, message) {
         if (['STUDENT_AUTH_REQUIRED', 'STUDENT_IDENTITY_REQUIRED'].includes(error.message)) return { status: 'declared', officialIdentity: null };
         throw error;
     }
+    if (!['code', 'birthdate'].includes(resolved.verificationLevel)) return { status: 'declared', officialIdentity: null };
     let student;
     try {
         student = await uniqueStudentByEmail(resolved.supabase, resolved.email);

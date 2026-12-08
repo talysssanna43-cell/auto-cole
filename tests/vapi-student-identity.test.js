@@ -261,7 +261,7 @@ test('la date de naissance ouvre seulement la lecture; changer d appel ne renouv
     const base = { identityToken: recognized.identityToken, identityConfirmed: true };
     const wrong = await handleStudentTool('verifier_date_naissance', { ...base, dateNaissance: '04/04/2001' }, message, event);
     assert.equal(wrong.ok, false);
-    assert.equal(wrong.attemptsRemaining, 2);
+    assert.equal(wrong.attemptsRemaining, undefined);
     const correct = await handleStudentTool('verifier_date_naissance', { ...base, dateNaissance: '05/04/2001' }, message, event);
     assert.equal(correct.ok, true);
     assert.deepEqual(correct.permissions, ['read']);
@@ -277,5 +277,6 @@ test('la date de naissance ouvre seulement la lecture; changer d appel ne renouv
     const exhausted = await handleStudentTool('verifier_date_naissance', { ...base2, dateNaissance: '02/01/2001' }, secondMessage, event);
     assert.equal(exhausted.recoveryAction, 'REQUEST_VERIFICATION_CODE');
     const blocked = await handleStudentTool('verifier_date_naissance', { ...base2, dateNaissance: '05/04/2001' }, secondMessage, event);
-    assert.equal(blocked.error, 'TOO_MANY_BIRTHDATE_ATTEMPTS');
+    assert.equal(blocked.error, 'IDENTITY_VERIFICATION_FAILED');
+    assert.equal(blocked.sessionToken, undefined);
 });

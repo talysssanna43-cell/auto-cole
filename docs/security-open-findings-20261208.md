@@ -9,14 +9,14 @@ La version de travail traite les dix signalements conservés après les audits d
 4. Inscription gratuite : preuve e-mail avant création de compte, code lié à l’adresse, expiration, budget et consommation unique.
 5. Énumération à l’inscription : même réponse initiale, sans recherche de compte avant la preuve e-mail. Les messages explicites ultérieurs sont réservés au détenteur de cette preuve.
 6. Avis Google : cache, rafraîchissement partagé, quota global durable, délais et pagination bornée. Les avis réels restent inchangés.
-7. Responsable partenaire : adresse réservée sans distinction de casse ; priorité partenaire à la connexion et garde transactionnelle en base.
+7. Responsable partenaire : une adresse ne peut plus servir à créer à la fois un compte élève et un compte partenaire ; les comptes déjà en conflit sont résolus vers l’identité partenaire à la connexion. Adresse réservée sans distinction de casse ; priorité partenaire à la connexion et garde transactionnelle en base.
 8. Téléphone : réponses et références opaques identiques pour un numéro connu, absent ou ambigu ; aucune adresse masquée ni méthode de rapprochement avant vérification.
 9. Mots de passe historiques : lecture d’une empreinte scrypt ; script de conversion avec comparaison atomique, sans changer les mots de passe des comptes.
 10. Candidatures : contrôle des octets et des conteneurs des formats autorisés, également avant la pièce jointe. Ceci ne constitue pas un antivirus.
 
 ## État de validation
 
-Les tests de sécurité et les tests proches sont exécutés avec les sources préparées en mémoire tant que C: reste plein. La validation PostgreSQL, les scripts servis construits et la revue finale doivent encore être terminés. Ne pas considérer ce commit de travail comme une livraison validée.
+Les tests de sécurité et les tests proches sont exécutés avec les sources préparées en mémoire tant que C: reste plein. Le premier scénario PostgreSQL isolé et la construction de 229 dépendances ont réussi. Les tests de concurrence, la reconstruction après revue et le contre-audit final doivent encore être terminés. Ne pas considérer ce commit de travail comme une livraison validée.
 
 ## Installation coordonnée à préparer après validation et autorisation
 

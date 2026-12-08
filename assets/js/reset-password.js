@@ -2,7 +2,7 @@ const resetCapability = (() => {
     const fragment = new URLSearchParams((window.location.hash || '').replace(/^#/, ''));
     const token = window.__breteuilResetToken || fragment.get('token') || new URLSearchParams(window.location.search).get('token');
     delete window.__breteuilResetToken;
-    if (token && window.history?.replaceState) window.history.replaceState(null, '', window.location.pathname || 'reset-password.html');
+    if (token && window.history?.replaceState) { try { window.history.replaceState(null, '', window.location.pathname || 'reset-password.html'); } catch {} }
     return token;
 })();
 document.addEventListener('DOMContentLoaded', () => {

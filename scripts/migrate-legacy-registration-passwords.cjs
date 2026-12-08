@@ -10,7 +10,7 @@ async function migrate(db,{execute=false}={}){
    count+=data.length;
    if(!execute)break;
    for(const row of data){
-      const raw=String(row.user_password),hash=raw.trim()?hashPassword(raw.trim()):null;
+      const raw=String(row.user_password),hash=hashPassword(raw.trim());
       const result=await db.rpc('migrate_legacy_registration_credential',{p_id:String(row.id),p_expected_digest:sha256(raw),p_password_hash:hash});
       if(result.error||result.data!==true)throw Error('LEGACY_CREDENTIAL_COMPARE_FAILED');
       changed++;

@@ -173,3 +173,86 @@ test('outbound deadlines abort hanging connections and response-body reads',asyn
  let signal;await assert.rejects(withOutboundDeadline(s=>{signal=s;return new Promise(()=>{})},10),/PROVIDER_TIMEOUT/);
  assert.equal(signal.aborted,true);
 });
+
+test('registration UI requests email proof, preserves the draft and submits the code before claiming success',async()=>{
+ const {parseHTML}=require('linkedom'),{window,document}=parseHTML(read('inscription.html'));
+ const calls=[],redirects=[];let cleared=0;
+ window.location={search:'',protocol:'http:',replace:url=>redirects.push(url)};
+ window.registrationDraft={clear:()=>cleared++};
+ const replies=[{ok:true,verification_required:true,challenge_id:'synthetic-challenge'},{ok:false,error:'EMAIL_VERIFICATION_REQUIRED'},{ok:true}];
+ const ctx=vm.createContext({window,document,URLSearchParams,URL,console:{log(){},error(){}},alert(){},setTimeout,clearTimeout,
+  fetch:async(url,options)=>{calls.push(JSON.parse(options.body));const result=replies.shift();return{ok:result.ok,json:async()=>result}}});
+ vm.runInContext(read('assets/js/inscription.js'),ctx);
+ vm.runInContext("isFreeCodeSelected=()=>true;isDrivingRegistration=()=>false;registrationNeedsAgencyReview=()=>false;registrationContractFramework=()=>({});",ctx);
+ ctx.body=registrationBody;
+ assert.equal(await vm.runInContext('processPublicRegistration(body,null)',ctx),false);
+ assert.ok(document.getElementById('registrationEmailCode'));assert.equal(cleared,0);assert.equal(redirects.length,0);
+ document.getElementById('registrationEmailCode').value='123456';
+ assert.equal(await vm.runInContext('processPublicRegistration(body,null)',ctx),false);
+ assert.equal(calls[1].email_verification.code,'123456');assert.equal(cleared,0);assert.equal(redirects.length,0);
+ document.getElementById('registrationEmailCode').value='654321';
+ assert.equal(await vm.runInContext('processPublicRegistration(body,null)',ctx),true);
+ assert.equal(calls[2].email_verification.challenge_id,'synthetic-challenge');assert.equal(cleared,1);
+ assert.deepEqual(redirects,['inscription-success.html?pack=code']);
+});
+test('legacy cleanup hashes every value, including blank historical rows, without altering existing account credentials',async()=>{
+ const {migrate}=require('../scripts/migrate-legacy-registration-passwords.cjs');
+ const auth=require('../netlify/functions/_lib/auth'),rows=[{id:'one',user_password:' Synthetic123! '},{id:'empty',user_password:'   '}];
+ let pending=rows.slice();const converted=[];
+ const db={from(table){assert.equal(table,'inscription_notifications');return{select(){return this},not(){return this},order(){return this},limit:async()=>({data:pending,error:null})}},
+ async rpc(name,args){assert.equal(name,'migrate_legacy_registration_credential');const row=pending.find(r=>r.id===args.p_id);assert.equal(args.p_expected_digest,auth.sha256(row.user_password));
+  assert.equal(auth.verifyPassword(row.user_password.trim(),args.p_password_hash),true);assert.match(args.p_password_hash,/^scrypt\$/);
+  converted.push(args.p_id);pending=pending.filter(r=>r!==row);return{data:true,error:null}}};
+ assert.deepEqual(await migrate(db),{execute:false,observed:2,changed:0,complete:false});assert.equal(converted.length,0);
+ const result=await migrate(db,{execute:true});assert.equal(result.changed,2);assert.equal(result.complete,true);assert.equal(pending.length,0);
+});
+test('unverified phone references cannot attach official identity to a callback report',async()=>{
+ const student={id:'voice-user',email:'voice@example.invalid',telephone:'0612345678',prenom:'Camille',nom:'Exemple'};
+ const db=syntheticDb([student]),api=load('netlify/functions/_lib/vapi-student-tools.js',{
+ './auth':{getSupabaseAdmin:()=>db,getEnv:()=> 'synthetic-voice-secret'},'./rate-limit':{consumeRateLimit:async()=>({allowed:true})}});
+ const message={call:{id:'synthetic-callback'}};
+ const known=await api.handleStudentTool('identifier_eleve',{telephone:student.telephone},message,{headers:{}});
+ const identity=await api.resolveEscalationIdentity({identityToken:known.identityToken},message);
+ assert.equal(identity.status,'declared');assert.equal(identity.officialIdentity,null);
+});
+test('type checks preserve real PDF, PNG and RTF and reject mismatched or active RTF content',async()=>{
+ const {validateRecruitmentDocument:check}=require('../netlify/functions/_lib/recruitment-document');
+ const encode=(mime,bytes)=>'data:'+mime+';base64,'+Buffer.from(bytes).toString('base64');
+ const {PDFDocument}=require('pdf-lib'),doc=await PDFDocument.create();doc.addPage();
+ assert.equal(check(encode('application/pdf',await doc.save())).extension,'pdf');
+ assert.equal(check(encode('image/png',fs.readFileSync(path.join(root,'assets/favicon.png')))).extension,'png');
+ assert.equal(check(encode('text/rtf','{\\rtf1\\ansi CV de candidature}')).extension,'rtf');
+ assert.throws(()=>check(encode('text/rtf','{\\rtf1{\\object{\\objdata 1234}}}')),/INVALID_DOCUMENT/);
+ assert.throws(()=>check(encode('image/webp','%PDF-1.7\n%%EOF')),/INVALID_DOCUMENT/);
+});
+
+test('voice quota state remains opaque across different declared email spellings',async()=>{
+ const student={id:'voice-user',email:'voice@example.invalid',telephone:'0612345678',prenom:'Camille',nom:'Exemple',date_nais:'2000-01-02'};
+ const results=[];
+ for(const users of [[student],[]]){
+  const db=syntheticDb(users),api=load('netlify/functions/_lib/vapi-student-tools.js',{
+   './auth':{getSupabaseAdmin:()=>db,getEnv:()=> 'synthetic-voice-secret'},
+   './rate-limit':{consumeRateLimit:async(event,policy)=>({allowed:policy.scope!=='vapi-student-code-send'})}});
+  const failures=[],codes=[];
+  for(let n=0;n<5;n++){
+   const message={call:{id:'quota-call-'+n}},identified=await api.handleStudentTool('identifier_eleve',{telephone:student.telephone,email:'mistyped-'+n+'@example.invalid'},message,{headers:{}});
+   const args={identityToken:identified.identityToken,identityConfirmed:true};
+   failures.push(JSON.parse(JSON.stringify(await api.handleStudentTool('verifier_date_naissance',{...args,dateNaissance:'1999-01-01'},message,{headers:{}}))));
+   const {challengeId,...visible}=await api.handleStudentTool('demander_code_verification',args,message,{headers:{}});
+   assert.ok(challengeId);codes.push(JSON.parse(JSON.stringify(visible)));
+  }
+  assert.ok(failures.every(x=>x.error==='IDENTITY_VERIFICATION_FAILED'&&!Object.hasOwn(x,'attemptsRemaining')));
+  assert.deepEqual(failures[0],failures[4]);results.push({failures,codes});
+ }
+ assert.deepEqual(results[0],results[1]);
+});
+test('Google repeated pagination tokens terminate provider work',async()=>{
+ const names=['GOOGLE_CLIENT_ID','GOOGLE_CLIENT_SECRET','GOOGLE_REFRESH_TOKEN','GOOGLE_BUSINESS_ACCOUNT_ID','GOOGLE_BUSINESS_LOCATION_ID'];
+ const before=names.map(n=>process.env[n]);names.forEach(n=>process.env[n]='synthetic');
+ let pages=0;
+ try{
+  const api=reviewApi(async url=>({ok:true,json:async()=>url.includes('oauth2')?{access_token:'synthetic'}:
+   (++pages,{reviews:[],nextPageToken:pages<5?'repeated':'',totalReviewCount:1})}));
+  const result=await api.handler({httpMethod:'GET',headers:{}});assert.equal(result.statusCode,200);assert.equal(pages,2);
+ }finally{names.forEach((n,i)=>before[i]===undefined?delete process.env[n]:process.env[n]=before[i])}
+});
