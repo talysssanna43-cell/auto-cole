@@ -641,11 +641,11 @@
     },
     {
       "source": "/assets/js/paypal-registration.js",
-      "sourceHash": "5bc0e8956593eb8b660d9ddb2142dbc6ee9609eb9fd1dca52d05f2d0fd7229d9",
-      "target": "/assets/performance/min-182ab184f4d9/paypal-registration.js",
-      "outputHash": "182ab184f4d9a0c8bd6c5e1118dddf3ee6ccabbdc2d5481cae41eba5a768d8ae",
-      "sourceBytes": 9405,
-      "outputBytes": 7127
+      "sourceHash": "9f946128f96253f953dee29e20257c5f114866a50bba997a3f6e663eb1e24bc0",
+      "target": "/assets/performance/min-c79287acbb71/paypal-registration.js",
+      "outputHash": "c79287acbb710f7136ba96899fe204c64f11aa2718dbb05de0ec8f3c085ce156",
+      "sourceBytes": 9646,
+      "outputBytes": 7290
     },
     {
       "source": "/assets/js/inscription.js",
