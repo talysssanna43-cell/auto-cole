@@ -16,7 +16,18 @@ La version de travail traite les dix signalements conservés après les audits d
 
 ## État de validation
 
-Les tests de sécurité et les tests proches sont exécutés avec les sources préparées en mémoire tant que C: reste plein. Le premier scénario PostgreSQL isolé et la construction de 229 dépendances ont réussi. Les tests de concurrence, la reconstruction après revue et le contre-audit final doivent encore être terminés. Ne pas considérer ce commit de travail comme une livraison validée.
+- Version de code vérifiée : `b8f555a470ec83a6eeb174f16317bd6ebb50d24f`.
+- 213 tests ciblés réussis sur les sources GitHub ; les tests étaient exécutés en mémoire pour éviter les écritures sur C:.
+- [Vérification GitHub sur checkout propre](https://github.com/talysssanna43-cell/auto-cole/actions/runs/48084447741) : 19 tests réussis, dont 18 recoupent les tests ciblés et un scénario PostgreSQL supplémentaire vérifie les droits, la conversion et une véritable concurrence entre deux connexions.
+- Les 81 scripts/styles du catalogue ont été reconstruits ; 229 dépendances statiques vérifiées. Ce contrôle ne constitue pas un paquet de publication complet avec les médias privés exclus de cette branche.
+- Les anciens liens de réinitialisation en query restent acceptés, mais sont retirés de l’URL immédiatement. Les nouveaux liens utilisent un fragment.
+- Les essais de date de naissance restent bornés par compte ; les compteurs ne sont plus renvoyés avant vérification. Les demandes de rappel sans preuve ne reçoivent aucune identité officielle.
+- Le serveur PostgreSQL local n’a pas pu démarrer faute d’espace ; le contrôle de concurrence correspondant a donc été exécuté dans le service GitHub temporaire. Aucun compte, courriel, SMS ou paiement réel n’a été utilisé.
+- Le contre-audit indépendant est en cours : [Daybreak](https://chatgpt.com/codex/cloud/security/runs/wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7), cible immuable `b8f555a470ec83a6eeb174f16317bd6ebb50d24f`.
+- Une nouvelle alerte de dépendance, hors de ces dix constats, concerne `ws@8.21.3` amené par `@supabase/realtime-js@2.103.0` : [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Le correctif `8.23.0` respecte la plage `^8.18.2`. Aucun WebSocketServer ni abonnement Realtime n’a été trouvé dans les fonctions Netlify examinées ; la présence du paquet affecté ne démontre pas à elle seule une attaque réalisable sur l’application. L’alerte reste ouverte et n’a pas été acceptée comme risque ni masquée.
+- La copie locale n’est pas synchronisée avec ces commits, faute d’espace. Les sources complètes et leurs scripts construits sont sauvegardés dans la branche GitHub ; les documents et modifications sans rapport dans les checkouts locaux sont préservés.
+
+Ces vérifications portent sur le code préparé, pas sur les droits ni le déploiement réels. La suite complète du dépôt n’est pas déclarée entièrement verte.
 
 ## Installation coordonnée à préparer après validation et autorisation
 
