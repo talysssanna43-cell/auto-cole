@@ -12,8 +12,11 @@
     "packageJson": {
       "dependencies": [
         "npm:@supabase/supabase-js@^2.43.4",
+        "npm:linkedom@0.18.13",
         "npm:node-fetch@^2.7.0",
-        "npm:nodemailer@^6.9.7",
+        "npm:nodemailer@^9.1.0",
+        "npm:pdfkit@~0.17.2",
+        "npm:serve-handler@6.1.7",
         "npm:stripe@^14.10.0"
       ]
     }

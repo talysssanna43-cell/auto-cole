@@ -22,7 +22,90 @@
       { "name": "Formation au code de la route", "path": "/code.html" }
     ]
   },
+  "publishedArticles": [
+    {
+      "file": "jour-examen-permis-b-marseille.html",
+      "path": "/jour-examen-permis-b-marseille.html",
+      "lastmod": "2026-11-16",
+      "priority": "0.6",
+      "changefreq": "monthly"
+    }
+  ],
   "pages": [
+    {
+      "file": "conseils-permis.html",
+      "path": "/conseils-permis.html",
+      "title": "Infos permis/formations à Marseille | Breteuil",
+      "description": "Les conseils de l'Auto-École Breteuil à Marseille (13006) : réponses à vos questions sur l'inscription, le code, les cours de conduite et l'examen du permis B.",
+      "h1Includes": ["infos", "permis", "formations"],
+      "type": "CollectionPage",
+      "priority": "0.7",
+      "changefreq": "weekly"
+    },
+    {
+      "file": "apres-echec-examen-pratique-permis-b-marseille.html",
+      "path": "/apres-echec-examen-pratique-permis-b-marseille.html",
+      "title": "Échec au permis B : préparer un second passage | Breteuil",
+      "description": "Après un échec au permis B, lisez votre bilan, reprenez les points utiles avec votre moniteur et découvrez comment réserver un second passage à Marseille.",
+      "image": "/assets/editorial/apres-echec-examen-pratique-permis-b-article.png",
+      "h1Includes": ["échec", "permis B"],
+      "type": "WebPage",
+      "article": true,
+      "editorial": true,
+      "lastmod": "2026-10-08",
+      "priority": "0.6",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "quel-pack-permis-b-choisir-marseille.html",
+      "path": "/quel-pack-permis-b-choisir-marseille.html",
+      "title": "Permis B : choisir Chill, Premium ou Accéléré | Breteuil",
+      "description": "Comparez les packs Chill, Premium et Accéléré à Marseille (13006) : tarifs, rythme des cours et délai d'examen après validation des compétences.",
+      "image": "/assets/editorial/choisir-rythme-permis-b-illustration.png",
+      "h1Includes": ["permis B", "Marseille", "Chill", "Premium", "Accéléré"],
+      "type": "WebPage",
+      "article": true,
+      "editorial": true,
+      "lastmod": "2026-10-17",
+      "priority": "0.6",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "eviter-erreurs-examen-pratique-permis-b-marseille.html",
+      "path": "/eviter-erreurs-examen-pratique-permis-b-marseille.html",
+      "title": "9 erreurs à éviter à l'examen pratique du permis B | Breteuil",
+      "description": "Allure, priorités, angles morts, consignes et stress : 9 situations à travailler avant l'examen du permis B avec l'Auto-École Breteuil à Marseille (13006).",
+      "image": "/assets/editorial/eviter-erreurs-examen-pratique-permis-b-article-interieur.png",
+      "h1Includes": ["examen", "permis B", "erreurs"],
+      "type": "WebPage",
+      "article": true,
+      "editorial": true,
+      "lastmod": "2026-10-28",
+      "priority": "0.6",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "permis-pas-cher-marseille.html",
+      "path": "/permis-pas-cher-marseille.html",
+      "title": "Permis pas cher à Marseille : packs dès 565 € | Breteuil",
+      "description": "Compare les packs permis B Breteuil à Marseille : Chill automatique 13 cours à 565 €, manuelle 20 cours à 799 €. Cours de 45 min, contenu et budget expliqués.",
+      "h1Includes": ["permis", "Marseille"],
+      "type": "WebPage",
+      "priority": "0.8",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "boite-automatique-ou-manuelle.html",
+      "path": "/boite-automatique-ou-manuelle.html",
+      "title": "Boîte automatique ou manuelle : quel permis choisir ? | Breteuil",
+      "description": "Automatique ou manuelle : comparez les apprentissages, les heures minimales et la passerelle pour choisir votre permis B avec Breteuil à Marseille.",
+      "h1Includes": ["automatique", "manuelle"],
+      "type": "WebPage",
+      "article": true,
+      "lastmod": "2026-09-11",
+      "priority": "0.6",
+      "changefreq": "monthly"
+    },
     {
       "file": "index.html",
       "path": "/",
@@ -30,6 +113,28 @@
       "description": "Auto-école près de Castellane à Marseille 13006 : permis B manuel ou automatique, code, conduite accompagnée et formations accélérées.",
       "h1Includes": ["Auto-école", "Marseille", "13006"],
       "type": "WebPage",
+      "faq": [
+        {
+          "question": "Quelle formation choisir pour passer le permis B ?",
+          "answer": "Tu peux choisir le permis B en boîte manuelle ou automatique, la conduite accompagnée dès 15 ans, la conduite supervisée pour un candidat majeur ou une formation accélérée selon tes disponibilités."
+        },
+        {
+          "question": "Comment préparer l'examen du code de la route ?",
+          "answer": "La formation théorique comprend des cours de code, des séries d'entraînement, des corrections et des examens blancs pour préparer l'épreuve théorique."
+        },
+        {
+          "question": "Combien d'heures de conduite faut-il ?",
+          "answer": "Le minimum réglementaire général est de 20 heures en boîte manuelle et de 13 heures en boîte automatique, sous réserve des situations particulières. L'évaluation initiale et la progression réelle permettent d'adapter la formation pratique."
+        },
+        {
+          "question": "Quand l'élève est-il présenté à l'examen pratique ?",
+          "answer": "La demande d'examen pratique est préparée lorsque les compétences sont acquises, le dossier est complet et qu'une place d'examen est disponible. La date apparaît dans l'espace élève après confirmation."
+        },
+        {
+          "question": "Où se trouve l'Auto-École Breteuil à Marseille ?",
+          "answer": "L'agence se trouve au 1A rue Édouard Delanglade, 13006 Marseille, près de Castellane."
+        }
+      ],
       "priority": "1.0",
       "changefreq": "weekly"
     },
@@ -67,8 +172,18 @@
       "file": "permis-accelere.html",
       "path": "/permis-accelere.html",
       "title": "Permis accéléré à Marseille | Auto-Ecole Breteuil",
-      "description": "Découvrez la formation permis accéléré à Marseille 6e : planning intensif, suivi régulier et formules en boîte manuelle ou automatique.",
+      "description": "Permis accéléré à Marseille 6e : une date d'examen dans le mois, avec des cours en boîte manuelle ou automatique et un suivi par l'Auto-École Breteuil.",
       "h1Includes": ["permis accéléré", "Marseille"],
+      "type": "WebPage",
+      "priority": "0.8",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "permis-intensif.html",
+      "path": "/permis-intensif.html",
+      "title": "Permis Express à Marseille, sans séjour | Breteuil",
+      "description": "Formation Permis Express à Marseille : 5 à 20 cours selon votre niveau. Programme et examen confirmés par l'auto-école avant inscription.",
+      "h1Includes": ["Permis", "Express"],
       "type": "WebPage",
       "priority": "0.8",
       "changefreq": "monthly"
@@ -90,6 +205,24 @@
       "description": "Préparez le code de la route à Marseille avec une plateforme en ligne, des cours en salle, des séries illimitées et un suivi personnalisé.",
       "h1Includes": ["code de la route", "Marseille"],
       "type": "WebPage",
+      "faq": [
+        {
+          "question": "Que comprend la formation au code de la route ?",
+          "answer": "La formation comprend des cours de code, des séries thématiques, des corrections détaillées, des examens blancs et un suivi de progression."
+        },
+        {
+          "question": "La formation au code en ligne est-elle payante ?",
+          "answer": "L'accès à la formation au code en ligne est offert après une inscription Code en ligne. Aucun paiement n'est demandé sur le site pour cette formule."
+        },
+        {
+          "question": "Peut-on réviser le code sur téléphone ?",
+          "answer": "Oui. Les séries de code et les corrections sont accessibles depuis un téléphone ou un ordinateur dans l'espace élève."
+        },
+        {
+          "question": "Quand passer l'examen théorique ?",
+          "answer": "Les résultats aux séries et aux examens blancs permettent de repérer les thèmes à retravailler avant de s'inscrire à l'épreuve théorique."
+        }
+      ],
       "priority": "0.8",
       "changefreq": "monthly"
     },
@@ -114,16 +247,6 @@
       "changefreq": "monthly"
     },
     {
-      "file": "forfait-second-chance.html",
-      "path": "/forfait-second-chance.html",
-      "title": "Repasser le permis après un échec à Marseille | Breteuil",
-      "description": "Après un échec au permis, reprenez confiance avec un bilan, des cours ciblés et un accompagnement personnalisé à Marseille 6e.",
-      "h1Includes": ["permis", "échec", "Marseille"],
-      "type": "WebPage",
-      "priority": "0.7",
-      "changefreq": "monthly"
-    },
-    {
       "file": "avis.html",
       "path": "/avis.html",
       "title": "Avis Google Auto-Ecole Breteuil à Marseille",
@@ -138,7 +261,7 @@
       "path": "/qui-sommes-nous.html",
       "title": "Notre auto-école à Marseille 6e | Breteuil",
       "description": "Découvrez l'équipe, les valeurs et l'accompagnement de l'Auto-Ecole Breteuil, située au 1A rue Édouard Delanglade à Marseille 13006.",
-      "h1Includes": ["auto-école", "Marseille"],
+      "h1Includes": ["permis", "ensemble"],
       "type": "AboutPage",
       "priority": "0.7",
       "changefreq": "monthly"
@@ -167,7 +290,7 @@
       "file": "recrutement.html",
       "path": "/recrutement.html",
       "title": "Recrutement auto-école à Marseille | Breteuil",
-      "description": "Consultez les offres d'emploi de l'Auto-Ecole Breteuil à Marseille et candidatez comme enseignant de la conduite ou personnel administratif.",
+      "description": "Rejoignez l’Auto-École Breteuil à Marseille : conduite, accueil, administration, communication et réseaux sociaux. Stages et profils diplômés.",
       "h1Includes": ["recrute", "Marseille"],
       "type": "WebPage",
       "priority": "0.5",
@@ -181,6 +304,61 @@
       "h1Includes": ["conseiller", "Marseille"],
       "type": "WebPage",
       "priority": "0.5",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "cgv.html",
+      "path": "/cgv.html",
+      "title": "CGV - Auto-Ecole Breteuil",
+      "description": "Conditions generales de vente Auto-Ecole Breteuil.",
+      "h1Includes": ["Conditions générales de vente"],
+      "type": "WebPage",
+      "descriptionPolicy": "published-legal",
+      "priority": "0.3",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "confidentialite.html",
+      "path": "/confidentialite.html",
+      "title": "Confidentialite - Auto-Ecole Breteuil",
+      "description": "Politique de confidentialite Auto-Ecole Breteuil.",
+      "h1Includes": ["Politique de confidentialité"],
+      "type": "WebPage",
+      "descriptionPolicy": "published-legal",
+      "priority": "0.3",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "mentions-legales.html",
+      "path": "/mentions-legales.html",
+      "title": "Mentions legales - Auto-Ecole Breteuil",
+      "description": "Mentions legales du site Auto-Ecole Breteuil a Marseille.",
+      "h1Includes": ["Mentions légales"],
+      "type": "WebPage",
+      "descriptionPolicy": "published-legal",
+      "priority": "0.3",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "resiliation.html",
+      "path": "/resiliation.html",
+      "title": "Résilier mon contrat | Auto-Ecole Breteuil",
+      "description": "Notifier une résiliation de contrat auprès de l'Auto-Ecole Breteuil.",
+      "h1Includes": ["Résilier mon contrat"],
+      "type": "WebPage",
+      "descriptionPolicy": "published-legal",
+      "priority": "0.3",
+      "changefreq": "monthly"
+    },
+    {
+      "file": "retractation.html",
+      "path": "/retractation.html",
+      "title": "Renoncer au contrat ici | Auto-Ecole Breteuil",
+      "description": "Notifier une rétractation de contrat auprès de l'Auto-Ecole Breteuil.",
+      "h1Includes": ["Renoncer au contrat ici"],
+      "type": "WebPage",
+      "descriptionPolicy": "published-legal",
+      "priority": "0.3",
       "changefreq": "monthly"
     }
   ]
