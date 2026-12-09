@@ -4,37 +4,53 @@ const { safeOfficeXml } = require('./recruitment-office-xml');
 const TYPES = { 'application/pdf':'pdf','application/msword':'doc',
  'application/vnd.openxmlformats-officedocument.wordprocessingml.document':'docx',
  'application/rtf':'rtf','text/rtf':'rtf','image/png':'png','image/jpeg':'jpg','image/jpg':'jpg','image/webp':'webp' };
+const crcTable=Array.from({length:256},(_,n)=>{for(let i=0;i<8;i++)n=(n>>>1)^((n&1)?0xedb88320:0);return n>>>0;});
+function crc32(bytes){let crc=0xffffffff;for(const byte of bytes)crc=(crc>>>8)^crcTable[(crc^byte)&255];return (crc^0xffffffff)>>>0;}
 function docx(bytes) {
     // Read the central directory; bound both compressed and expanded content.
     let end=-1;
     for(let i=bytes.length-22;i>=Math.max(0,bytes.length-65557);i--)if(bytes.readUInt32LE(i)===0x06054b50){end=i;break;}
-    if(end<0||bytes.readUInt16LE(end+4)||bytes.readUInt16LE(end+6))return false;
+    if(end<0||end+22!==bytes.length||bytes.readUInt16LE(end+20)||bytes.readUInt16LE(end+4)||bytes.readUInt16LE(end+6))return false;
     const count=bytes.readUInt16LE(end+10),size=bytes.readUInt32LE(end+12),offset=bytes.readUInt32LE(end+16);
-    if(!count||count>512||offset+size>end)return false;
-    let at=offset,total=0;const names=new Set();let document=false,types=false;
+    if(!count||count>512||bytes.readUInt16LE(end+8)!==count||offset+size!==end)return false;
+    // A second plausible EOCD makes reader selection ambiguous, even if it is
+    // hidden in an extra field or a file payload. Ordinary Word ZIPs have one.
+    for(let i=0;i+22<=end;i++)if(bytes.readUInt32LE(i)===0x06054b50&&i+22+bytes.readUInt16LE(i+20)===bytes.length)return false;
+    let at=offset,total=0;const names=new Set(),ranges=[];let document=false,types=false;
     for(let i=0;i<count;i++){
         if(at+46>offset+size||bytes.readUInt32LE(at)!==0x02014b50)return false;
-        const flags=bytes.readUInt16LE(at+8),method=bytes.readUInt16LE(at+10),packed=bytes.readUInt32LE(at+20),unpacked=bytes.readUInt32LE(at+24);
+        const flags=bytes.readUInt16LE(at+8),method=bytes.readUInt16LE(at+10),crc=bytes.readUInt32LE(at+16),packed=bytes.readUInt32LE(at+20),unpacked=bytes.readUInt32LE(at+24);
         const length=bytes.readUInt16LE(at+28),extra=bytes.readUInt16LE(at+30),comment=bytes.readUInt16LE(at+32),local=bytes.readUInt32LE(at+42);
         if(at+46+length+extra+comment>offset+size||flags&1||![0,8].includes(method))return false;
         const name=bytes.subarray(at+46,at+46+length).toString('utf8');
-        if(names.has(name)||name.includes('..')||name.includes('\\')||name.startsWith('/')||/vbaProject|activeX|embeddings\//i.test(name))return false;
-        names.add(name);total+=unpacked;
+        if(names.has(name.toLowerCase())||name.includes('\0')||name.includes('..')||name.includes('\\')||name.startsWith('/')||/vbaProject|activeX|embeddings\//i.test(name))return false;
+        names.add(name.toLowerCase());total+=unpacked;
         if(total>12000000||local+30>offset||bytes.readUInt32LE(local)!==0x04034b50)return false;
         const start=local+30+bytes.readUInt16LE(local+26)+bytes.readUInt16LE(local+28);
         if(start+packed>offset)return false;
+        if(bytes.readUInt16LE(local+6)!==flags||bytes.readUInt16LE(local+8)!==method||bytes.readUInt16LE(local+26)!==length||!bytes.subarray(local+30,local+30+length).equals(bytes.subarray(at+46,at+46+length)))return false;
+        let stop=start+packed;
+        if(flags&8){
+            if(stop+12>offset)return false;
+            if(bytes.readUInt32LE(stop)===0x08074b50)stop+=4;
+            if(stop+12>offset||bytes.readUInt32LE(stop)!==crc||bytes.readUInt32LE(stop+4)!==packed||bytes.readUInt32LE(stop+8)!==unpacked)return false;
+            stop+=12;
+        }else if(bytes.readUInt32LE(local+14)!==crc||bytes.readUInt32LE(local+18)!==packed||bytes.readUInt32LE(local+22)!==unpacked)return false;
+        ranges.push([local,stop]);
+        const input=bytes.subarray(start,start+packed);
+        const content=method===8?inflateRawSync(input,{maxOutputLength:4000000}):input;
+        if(content.length!==unpacked||crc32(content)!==crc)return false;
         if(/\.(?:xml|rels)$/i.test(name)){
-            const input=bytes.subarray(start,start+packed);
-            const xml=(method===8?inflateRawSync(input,{maxOutputLength:4000000}):input);
-            if(xml.length!==unpacked)return false;
-            const text=xml.toString('utf8');
+            const text=content.toString('utf8');
             if(/<!DOCTYPE|<!ENTITY/i.test(text)||!safeOfficeXml(text))return false;
             if(name==='word/document.xml')document=/<(?:\w+:)?document\b/.test(text);
             else if(name==='[Content_Types].xml') types=/<(?:\w+:)?Types\b/.test(text)&&/wordprocessingml\.document\.main\+xml/.test(text)&&!/macroEnabled/i.test(text);
         }
         at+=46+length+extra+comment;
     }
-    return at===offset+size&&document&&types;
+    ranges.sort((a,b)=>a[0]-b[0]);let covered=0;
+    for(const [from,to] of ranges){if(from!==covered)return false;covered=to;}
+    return covered===offset&&at===offset+size&&document&&types;
 }
 function legacyDoc(bytes) {
     if(bytes.length<1536 || !bytes.subarray(0,8).equals(Buffer.from('d0cf11e0a1b11ae1','hex')) ||

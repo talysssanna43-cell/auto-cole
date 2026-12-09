@@ -3,6 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <script>
+    (() => {
+        const token = new URLSearchParams(location.hash.slice(1)).get('registration-email-link');
+        if (!/^[A-Za-z0-9_-]{43}$/.test(token || '')) return;
+        window.registrationEmailLink = token;
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
+    })();
+    </script>
     <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon.png">
     <title>Inscription - Auto-Ecole Breteuil</title>
     <meta name="description" content="Inscrivez-vous en ligne à l'Auto-Ecole Breteuil à Marseille et transmettez les informations nécessaires à votre dossier de formation.">
@@ -1144,7 +1153,7 @@ document.documentElement.dataset.siteMobileNavigation=String(isMobileNavigationD
     <script src="/assets/performance/min-8d1b9106f1a8/home-school-calendar.js" data-minify-source="assets/js/home-school-calendar.js?v=20261103-official-calendar"></script>
     <script src="/assets/performance/min-ec9224262458/home-campaign.js" data-calendar-only data-minify-source="assets/js/home-campaign.js?v=20261110-seasonal-prices"></script>
     <script src="/assets/performance/min-19e3462290a5/seasonal-pack-offer.js" data-minify-source="assets/js/seasonal-pack-offer.js?v=20261110-seasonal-prices"></script>
-    <script src="/assets/performance/min-2fbafb996965/inscription.js" data-minify-source="assets/js/inscription.js?v=20261125-ba10"></script>
+    <script src="/assets/performance/min-526acbfcda27/inscription.js" data-minify-source="assets/js/inscription.js?v=20261125-ba10"></script>
     
     <script defer src="/assets/performance/min-76e5f27a72f6/registration-draft.js" data-minify-source="assets/js/registration-draft.js?v=20261120-contract-defaults"></script>
     <script defer src="/assets/performance/min-9a957556632f/registration-tariff-content.js" data-minify-source="assets/js/registration-tariff-content.js?v=20261117"></script>

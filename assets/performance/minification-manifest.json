@@ -649,11 +649,11 @@
     },
     {
       "source": "/assets/js/inscription.js",
-      "sourceHash": "7c49b3ff3d0e89866bf9130941bb6ed71fed5d2d21b2b6fd990989254c16c65a",
-      "target": "/assets/performance/min-2fbafb996965/inscription.js",
-      "outputHash": "2fbafb996965611fb6803dea9a5d59a0c14d73f495c89290804163e9c236f236",
-      "sourceBytes": 169069,
-      "outputBytes": 129295
+      "sourceHash": "8b8eaf4bb4a522fe99f57039c1540e07dd98cbb40502e9a60e205781ad2e8278",
+      "target": "/assets/performance/min-526acbfcda27/inscription.js",
+      "outputHash": "526acbfcda27c67337a073e3909c7195a22e6a6050bdf4f0b86ddcad704b3662",
+      "sourceBytes": 169072,
+      "outputBytes": 129314
     },
     {
       "source": "/assets/js/registration-draft.js",

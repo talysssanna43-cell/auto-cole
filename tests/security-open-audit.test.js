@@ -117,14 +117,14 @@ test('registration email code is bound to the address, expires, is rate limited 
  },{fetch:async(url,options)=>{mails.push(JSON.parse(options.body));return {ok:true}}});
  const event={headers:{}},email=registrationBody.email;
  const issued=await helper.verifyRegistrationEmail(db,event,{},email),challenge=JSON.parse(issued.body).challenge_id,code=mails[0].html.match(/font-size:28px">(\d{6})</)[1];
- assert.equal(db.tokens.length,1);assert.equal(db.tokens[0].token_hash.includes(code),false);
+ assert.equal(db.tokens.length,2);assert.equal(db.tokens[0].token_hash.includes(code),false);
  const proof={email_verification:{challenge_id:challenge,code}};
  assert.equal((await helper.verifyRegistrationEmail(db,event,proof,'other@example.invalid')).statusCode,400);
  assert.equal((await helper.verifyRegistrationEmail(db,event,{email_verification:{challenge_id:challenge,code:'abcdef'}},email)).statusCode,400);
  assert.equal(await helper.verifyRegistrationEmail(db,event,proof,email),null);
  assert.equal((await helper.verifyRegistrationEmail(db,event,proof,email)).statusCode,400);
  const expired=await helper.verifyRegistrationEmail(db,event,{},email);
- const last=db.tokens.at(-1);last.expires_at=new Date(0).toISOString();
+ const last=db.tokens.at(-2);last.expires_at=new Date(0).toISOString();
  assert.equal((await helper.verifyRegistrationEmail(db,event,{email_verification:{challenge_id:JSON.parse(expired.body).challenge_id,code:mails.at(-1).html.match(/font-size:28px">(\d{6})</)[1]}},email)).statusCode,400);
 });
 test('voice recognition and failed proof never reveal whether a valid phone has an account',async()=>{
@@ -315,17 +315,18 @@ function compoundDoc(extraName) {
  entry(1024,'Root Entry',5);entry(1152,'WordDocument',2);
  if(extraName)entry(1280,extraName,1);return b;
 }
-function cvDocx(relationships='') {
+function cvDocx(relationships='',deflated=false,descriptor=false) {
  const parts={'[Content_Types].xml':'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
  'word/document.xml':'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Curriculum vitae</w:t></w:r></w:p></w:body></w:document>'};
  if(relationships)parts['word/_rels/document.xml.rels']=relationships;
  const locals=[],central=[];let offset=0;
  for(const [name,value] of Object.entries(parts)){
-  const n=Buffer.from(name),b=Buffer.from(value);let crc=0xffffffff;
+  const n=Buffer.from(name),b=Buffer.from(value),packed=deflated?require('node:zlib').deflateRawSync(b):b;let crc=0xffffffff;
   for(const byte of b){crc^=byte;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}crc=(crc^0xffffffff)>>>0;
-  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50);h.writeUInt16LE(20,4);h.writeUInt32LE(crc,14);h.writeUInt32LE(b.length,18);h.writeUInt32LE(b.length,22);h.writeUInt16LE(n.length,26);
-  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt32LE(crc,16);c.writeUInt32LE(b.length,20);c.writeUInt32LE(b.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);
-  locals.push(h,n,b);central.push(c,n);offset+=h.length+n.length+b.length;
+  const h=Buffer.alloc(30);h.writeUInt32LE(0x04034b50);h.writeUInt16LE(20,4);h.writeUInt16LE(descriptor?8:0,6);h.writeUInt16LE(deflated?8:0,8);h.writeUInt32LE(descriptor?0:crc,14);h.writeUInt32LE(descriptor?0:packed.length,18);h.writeUInt32LE(descriptor?0:b.length,22);h.writeUInt16LE(n.length,26);
+  const c=Buffer.alloc(46);c.writeUInt32LE(0x02014b50);c.writeUInt16LE(20,4);c.writeUInt16LE(20,6);c.writeUInt16LE(descriptor?8:0,8);c.writeUInt16LE(deflated?8:0,10);c.writeUInt32LE(crc,16);c.writeUInt32LE(packed.length,20);c.writeUInt32LE(b.length,24);c.writeUInt16LE(n.length,28);c.writeUInt32LE(offset,42);
+  const tail=Buffer.alloc(descriptor?16:0);if(descriptor){tail.writeUInt32LE(0x08074b50);tail.writeUInt32LE(crc,4);tail.writeUInt32LE(packed.length,8);tail.writeUInt32LE(b.length,12);}
+  locals.push(h,n,packed,tail);central.push(c,n);offset+=h.length+n.length+packed.length+tail.length;
  }
  const cd=Buffer.concat(central),end=Buffer.alloc(22);end.writeUInt32LE(0x06054b50);end.writeUInt16LE(Object.keys(parts).length,8);end.writeUInt16LE(Object.keys(parts).length,10);end.writeUInt32LE(cd.length,12);end.writeUInt32LE(offset,16);
  return 'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'+Buffer.concat([...locals,cd,end]).toString('base64');
@@ -336,6 +337,7 @@ test('DOCX rejects external templates/resources after XML entity decoding and re
  assert.throws(()=>safeOfficeXml('<n>'.repeat(129)+'</n>'.repeat(129)),/OFFICE_XML_LIMIT/);
  const rel=(type,target,mode='External')=>'<r:Relationships xmlns:r="http://schemas.openxmlformats.org/package/2006/relationships"><r:Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/'+type+'" Target="'+target+'" TargetMode="'+mode+'"/></r:Relationships>';
  assert.equal(validateRecruitmentDocument(cvDocx()).extension,'docx');
+ assert.equal(validateRecruitmentDocument(cvDocx('',true,true)).extension,'docx');
  assert.equal(validateRecruitmentDocument(cvDocx(rel('hyperlink','https://example.invalid/portfolio'))).extension,'docx');
  for(const xml of [rel('attachedTemplate','https://example.invalid/template.dotm'),rel('image','https://example.invalid/image.png'),rel('attachedTemplate','https://example.invalid/','Ext&#x65;rnal'),rel('attachedTemplate','https://example.invalid/',' External '),rel('hyperlink','file://example.invalid/share')])
   assert.throws(()=>validateRecruitmentDocument(cvDocx(xml)),/INVALID_DOCUMENT/);
@@ -353,8 +355,51 @@ test('unverified callers cannot exhaust another address checkout or email-proof 
  for(let i=0;i<10;i++)assert.equal((await api.verifyRegistrationEmail(db,attacker,{},email)).statusCode,202);
  assert.equal((await api.verifyRegistrationEmail(db,attacker,{},email)).statusCode,429);
  for(let i=0;i<6;i++)assert.equal((await api.verifyRegistrationEmail(db,attacker,{email_verification:{}},email)).statusCode,400);
- const issued=await api.verifyRegistrationEmail(db,victim,{},email),challenge=JSON.parse(issued.body).challenge_id,code=mails.at(-1).html.match(/font-size:28px">(\d{6})</)[1];
- assert.equal(await api.verifyRegistrationEmail(db,victim,{email_verification:{challenge_id:challenge,code}},email),null);
+ const issued=await api.verifyRegistrationEmail(db,victim,{},email);
+ assert.equal(issued.statusCode,202);assert.equal(mails.length,3);assert.equal(db.tokens.length,6);
+ const token=mails.at(-1).html.match(/registration-email-link=([A-Za-z0-9_-]{43})/)[1];
+ // Codes may already be expired when the destination budget is full. The
+ // mailbox-only link remains valid throughout the whole delivery window.
+ for(let i=0;i<db.tokens.length;i+=2)db.tokens[i].expires_at=new Date(0).toISOString();
+ assert.equal((await api.verifyRegistrationEmail(db,victim,{registration_email_link:token},'other@example.invalid')).statusCode,400);
+ assert.equal(await api.verifyRegistrationEmail(db,victim,{registration_email_link:token},email),null);
+ assert.equal((await api.verifyRegistrationEmail(db,victim,{registration_email_link:token},email)).statusCode,400);
+});
+test('verification delivery is capped across IPs without invalidating mailbox proof',async()=>{
+ const db=syntheticDb(),mails=[];
+ const api=load('netlify/functions/_lib/registration-email-verification.js',{
+ './auth':{getEnv:key=>({APP_SESSION_SECRET:'synthetic-session-secret-at-least-32-chars',RESEND_API_KEY:'synthetic',RESEND_FROM_EMAIL:'from@example.invalid'}[key]||'')}
+ },{fetch:async(url,options)=>{mails.push(JSON.parse(options.body));return {ok:true}}});
+ for(let i=1;i<=12;i++){
+  const result=await api.verifyRegistrationEmail(db,{headers:{'x-nf-client-connection-ip':'198.51.100.'+i}},{},'distributed@example.invalid');
+  assert.equal(result.statusCode,202);
+ }
+ assert.equal(mails.length,3);assert.equal(db.tokens.length,6);
+ const blocked=load('netlify/functions/_lib/registration-email-verification.js',{
+ './rate-limit':{consumeRateLimit:async(event,opts)=>({allowed:opts.scope!=='registration-email-global'})}
+ },{fetch:async()=>{throw Error('must not send')}});
+ const empty=syntheticDb();assert.equal((await blocked.verifyRegistrationEmail(empty,{}, {},'global@example.invalid')).statusCode,202);
+ assert.equal(empty.tokens.length,0);
+});
+test('registration mail capability is stripped before external resources and forwarded in the form body',()=>{
+ const html=read('inscription.html'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1],changes=[];
+ const token='x'.repeat(43),window={},location={hash:'#registration-email-link='+token,pathname:'/inscription.html',search:''};
+ vm.runInNewContext(script,{window,location,URLSearchParams,history:{replaceState(...args){changes.push(args)}}});
+ assert.equal(window.registrationEmailLink,token);assert.equal(changes[0][2],'/inscription.html');
+ assert.ok(html.indexOf('history.replaceState')<html.indexOf('<link'));
+ assert.match(read('assets/js/inscription.js'),/registration_email_link:window\.registrationEmailLink/);
+});
+test('DOCX rejects ambiguous end records, inconsistent names and corrupt compressed data',()=>{
+ const {validateRecruitmentDocument}=require('../netlify/functions/_lib/recruitment-document');
+ const original=Buffer.from(cvDocx().split(',')[1],'base64'),data=b=>'data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,'+b.toString('base64');
+ const duplicate=Buffer.concat([original,original.subarray(-22)]);
+ assert.throws(()=>validateRecruitmentDocument(data(duplicate)),/INVALID_DOCUMENT/);
+ const wrongComment=Buffer.from(original);wrongComment.writeUInt16LE(1,wrongComment.length-2);
+ assert.throws(()=>validateRecruitmentDocument(data(wrongComment)),/INVALID_DOCUMENT/);
+ const wrongName=Buffer.from(original);wrongName[30]^=1;
+ assert.throws(()=>validateRecruitmentDocument(data(wrongName)),/INVALID_DOCUMENT/);
+ const corrupted=Buffer.from(cvDocx('',true).split(',')[1],'base64');corrupted[60]^=1;
+ assert.throws(()=>validateRecruitmentDocument(data(corrupted)),/INVALID_DOCUMENT/);
 });
 test('legacy Word directory blocks macro projects and embedded objects while ordinary DOC is retained',()=>{
  const api=require('../netlify/functions/_lib/recruitment-document');

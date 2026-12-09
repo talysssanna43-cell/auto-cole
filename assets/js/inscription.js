@@ -2886,10 +2886,7 @@ async function processPublicRegistration(formData, documents) {
                 },
                 body: JSON.stringify({
                     ...formData,
-                    ...(window.registrationEmailChallenge ? { email_verification: {
-                        challenge_id: window.registrationEmailChallenge,
-                        code: document.getElementById('registrationEmailCode')?.value || ''
-                    } } : {}),
+                    ...window.registrationEmailProofPayload(),
                     documents,
                     cgvAccepted: document.getElementById('cgv')?.checked === true,
                     cgvVersion: '2026-11-21',
@@ -3029,6 +3026,7 @@ function reviewRegistrationPriceBeforePayment(contractReview = false) {
 
 // Kept in memory only; the server binds this short-lived authorization to email and password.
 window.registrationEmailProofPayload = () => ({
+    ...(window.registrationEmailLink ? {registration_email_link:window.registrationEmailLink} : {}),
     ...(window.registrationEmailAuthorization ? {registration_email_authorization:window.registrationEmailAuthorization} : {}),
     ...(window.registrationEmailChallenge ? {email_verification:{challenge_id:window.registrationEmailChallenge,code:document.getElementById('registrationEmailCode')?.value || ''}} : {})
 });
@@ -3041,11 +3039,12 @@ window.handleRegistrationEmailResponse = result => {
                     group = document.createElement('div');
                     group.id = 'registrationEmailVerification';
                     group.className = 'form-group';
-                    group.innerHTML = '<label for="registrationEmailCode">Code reçu par e-mail</label><p>Saisis le code à six chiffres reçu à ton adresse pour confirmer l’inscription. Si tu n’as rien reçu, vérifie les spams ou contacte l’agence.</p><input id="registrationEmailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code reçu par e-mail"><button type="button" id="registrationEmailResend">Renvoyer le code</button>';
+                    group.innerHTML = '<label for="registrationEmailCode">Code reçu par e-mail</label><p>Saisis le code reçu ou utilise le lien personnel du dernier e-mail pour reprendre le formulaire. Les renvois sont limités ; vérifie les spams si nécessaire.</p><input id="registrationEmailCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" aria-label="Code reçu par e-mail"><button type="button" id="registrationEmailResend">Renvoyer le code</button>';
                     const button = document.querySelector('#submitBtn') || document.querySelector('button[type="submit"]');
                     button.parentNode.insertBefore(group, button);
                     group.querySelector('#registrationEmailResend').addEventListener('click', () => {
                         window.registrationEmailChallenge = '';
+                        window.registrationEmailLink = '';
                         group.querySelector('input').value = '';
                         group.remove();
                         restoreRegistrationSubmitButton();
@@ -3057,6 +3056,7 @@ window.handleRegistrationEmailResponse = result => {
                 return true;
             }
             if (result.error === 'EMAIL_VERIFICATION_REQUIRED') {
+                window.registrationEmailLink = '';
                 restoreRegistrationSubmitButton();
                 document.getElementById('registrationEmailCode')?.focus();
                 alert('Le code est invalide ou expiré. Vérifie les six chiffres ou demande un nouveau code.');
