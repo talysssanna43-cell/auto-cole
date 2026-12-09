@@ -1,54 +1,71 @@
-# Dix signalements complémentaires — préparation des corrections
+# Dix corrections de sécurité — état du 9 décembre 2026
 
-Branche `security/daybreak-17-2026-12-08`. Aucun déploiement ni changement de base de production.
+Branche `security/daybreak-17-2026-12-08`. Code : `5d9ef5df030e4b63e557277f44e47acf64ecb14b`.
 
-La version de travail traite les dix signalements conservés après les audits du 8 décembre :
-1. Webhook PayPal : limites de taille et quotas durables avant les appels, cache OAuth et délais réseau.
-2. Réinitialisation : nouveaux liens avec fragment, retrait immédiat de l’URL, no-referrer et no-store ; anciens liens query encore acceptés.
-3. Publication : exclusion Supabase et SQL, routes 404 explicites.
-4. Inscription gratuite : preuve e-mail avant création de compte, code lié à l’adresse, expiration, budget et consommation unique.
-5. Énumération à l’inscription : même réponse initiale, sans recherche de compte avant la preuve e-mail. Les messages explicites ultérieurs sont réservés au détenteur de cette preuve.
-6. Avis Google : cache, rafraîchissement partagé, quota global durable, délais et pagination bornée. Les avis réels restent inchangés.
-7. Responsable partenaire : une adresse ne peut plus servir à créer à la fois un compte élève et un compte partenaire ; les comptes déjà en conflit sont résolus vers l’identité partenaire à la connexion. Adresse réservée sans distinction de casse ; priorité partenaire à la connexion et garde transactionnelle en base.
-8. Téléphone : réponses et références opaques identiques pour un numéro connu, absent ou ambigu ; aucune adresse masquée ni méthode de rapprochement avant vérification.
-9. Mots de passe historiques : lecture d’une empreinte scrypt ; script de conversion avec comparaison atomique, sans changer les mots de passe des comptes.
-10. Candidatures : contrôle des octets et des conteneurs des formats autorisés, également avant la pièce jointe. Ceci ne constitue pas un antivirus.
+Les correctifs des dix signalements retenus sont préparés dans le code. Aucune publication du site, modification de la base réelle, conversion de données réelles ou émission réelle de message/paiement n’a été effectuée pendant cette préparation. Les statistiques de l’école et les bilans individuels restent privés.
 
-## État de validation
+## Correctifs et compatibilité
 
-- Version de code vérifiée : `90265fa50589ad058a9eb35cd33b1a1fa2f522c0`.
-- 218 tests ciblés réussis sur les sources GitHub ; les tests étaient exécutés en mémoire pour éviter les écritures sur C:.
-- [Vérification GitHub sur checkout propre](https://github.com/talysssanna43-cell/auto-cole/actions/runs/48091964627) : 25 tests réussis, dont 23 recoupent les tests ciblés et deux scénarios PostgreSQL supplémentaires valident la conversion, les droits, la concurrence et le blocage des activations payantes sans preuve d’e-mail.
-- Les 81 scripts/styles du catalogue ont été reconstruits ; 229 dépendances statiques vérifiées. Ce contrôle ne constitue pas un paquet de publication complet avec les médias privés exclus de cette branche.
-- Les anciens liens de réinitialisation en query restent acceptés, mais sont retirés de l’URL immédiatement. Les nouveaux liens utilisent un fragment.
-- Les essais de date de naissance restent bornés par compte ; les compteurs ne sont plus renvoyés avant vérification. Les demandes de rappel sans preuve ne reçoivent aucune identité officielle.
-- Le serveur PostgreSQL local n’a pas pu démarrer faute d’espace ; le contrôle de concurrence correspondant a donc été exécuté dans le service GitHub temporaire. Aucun compte, courriel, SMS ou paiement réel n’a été utilisé.
-- Le [contre-audit complet](https://chatgpt.com/codex/cloud/security/runs/wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7), cible `b8f555a470ec83a6eeb174f16317bd6ebb50d24f`, est terminé : six constats (un élevé, cinq moyens). Deux prolongent les dix points et sont corrigés ici : preuve d’e-mail des inscriptions payantes et macros des fichiers Word historiques. Leur [contre-vérification ciblée](https://chatgpt.com/codex/cloud/security/runs/wfr_5edce57f8ee1aa4b292502e7f2ec83854751e0c89012ab672eb17c4ca303c187) est en cours sur `360aec86588310043b3325bc0c67fbea51628e55`. Depuis cette cible, les seuls changements de fonctionnement ajoutent le lien de reprise PayPal avant chargement du SDK ; leurs sources et bundles ont passé les tests ciblés.
-- Une nouvelle alerte de dépendance, hors de ces dix constats, concerne `ws@8.21.3` amené par `@supabase/realtime-js@2.103.0` : [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr). Le correctif `8.23.0` respecte la plage `^8.18.2`. Aucun WebSocketServer ni abonnement Realtime n’a été trouvé dans les fonctions Netlify examinées ; la présence du paquet affecté ne démontre pas à elle seule une attaque réalisable sur l’application. L’alerte reste ouverte et n’a pas été acceptée comme risque ni masquée.
-- La copie locale n’est pas synchronisée avec ces commits, faute d’espace. Les sources complètes et leurs scripts construits sont sauvegardés dans la branche GitHub ; les documents et modifications sans rapport dans les checkouts locaux sont préservés.
+1. **Webhook PayPal** : taille et quotas durables vérifiés avant le fournisseur, OAuth mis en cache et délais réseau bornés.
+2. **Réinitialisation** : nouveaux liens avec fragment, retrait immédiat du jeton de l’URL, no-referrer et no-store. Les anciens liens query restent utilisables.
+3. **Sources techniques** : exclusion de Supabase et des SQL du paquet statique ; routes 404 explicites.
+4. **Preuve d’e-mail** : obligatoire avant une création publique de compte, y compris Stripe et PayPal. Le code expire en dix minutes. Le lien personnel alternatif expire en trente minutes et permet la reprise lorsque les renvois sont plafonnés. Il ne crée aucun compte par simple clic.
+5. **Énumération d’adresses** : réponse initiale identique et aucune recherche d’identité avant la preuve. L’envoi est limité à trois messages par destinataire sur trente minutes, avec budget général de soixante admissions par minute et limites par IP. Une demande refusée par le budget général ne consomme pas le budget du destinataire. Une preuve existante reste utilisable depuis une autre IP.
+6. **Avis Google** : cache et rafraîchissement partagé, quota global durable, délais et pagination bornée. Aucun avis réel n’est modifié.
+7. **Identités partenaires** : adresses des responsables et membres réservées sans distinction de casse ; priorité partenaire à la connexion et garde transactionnelle contre les collisions concurrentes.
+8. **Identification téléphonique** : références et réponses opaques avant preuve ; absence d’identité officielle dans un rappel non vérifié. Les essais restent limités sans divulguer leur compteur.
+9. **Mots de passe historiques** : lecture d’une empreinte scrypt et script de conversion par comparaison atomique, sans écrasement du mot de passe actuel du compte. La conversion réelle reste à exécuter lors d’une installation autorisée.
+10. **Types de CV** : contrôle réel des signatures et conteneurs, également lors de l’envoi à l’équipe. Les DOCX exigent un seul répertoire ZIP cohérent, des noms locaux/centraux identiques, des tailles, descripteurs et CRC valides, une couverture sans recouvrement et une décompression bornée. Les macros Word et ressources externes automatiques DOCX sont refusées. Les liens ordinaires de portfolio restent admis.
 
-Ces vérifications portent sur le code préparé, pas sur les droits ni le déploiement réels. La suite complète du dépôt n’est pas déclarée entièrement verte.
+Le point 10 contrôle les formats ; il ne constitue ni un antivirus ni une neutralisation de tout contenu actif. Le constat supplémentaire correspondant reste explicitement ouvert ci-dessous. Le propriétaire a réaffirmé le périmètre des dix corrections ; aucun nouveau traitement de conversion des CV n’est installé.
 
-## Installation coordonnée à préparer après validation et autorisation
+## Vérification de la version préparée
 
-- Conserver les quatre migrations précédentes et leur guide.
-- Ajouter, dans l’ordre, `supabase/migrations/20261208140819_remaining_security_email_and_legacy_credentials.sql` puis `supabase/migrations/20261208151351_paid_registration_email_activation_guard.sql`.
-- Les nouvelles tentatives Stripe et PayPal exigent le code reçu par e-mail avant toute recherche d’identité, création de paiement ou réservation. Une autorisation HMAC de dix minutes, conservée en mémoire et liée à l’e-mail et au mot de passe, permet les reprises. Le serveur fixe seul la preuve dans le profil temporaire. Les anciennes tentatives payées sans preuve sont orientées vers le rapprochement manuel, sans création d’un compte ni nouvel encaissement automatique.
-- Avant de déployer le nouvel auth-login, exécuter `node scripts/migrate-legacy-registration-passwords.cjs --execute` avec la configuration serveur dans un contexte privé autorisé. Le script ne journalise que des nombres ; le mode sans --execute compte au plus les 100 premières lignes et n’écrit rien.
-- Vérifier que `inscription_notifications.user_password IS NOT NULL` ne renvoie plus aucune ligne. La conversion conserve une empreinte scrypt pour la compatibilité des comptes sans hash ; un hash de compte existant reste prioritaire.
-- Déployer ensemble les fonctions et les fichiers navigateur construits, puis vérifier les routes et les en-têtes.
-- Mettre à jour le prompt Emma avec le script existant seulement lors de l’installation autorisée ; aucun appel ni SMS réel n’a été effectué pendant la préparation.
+- **224 tests ciblés réussis**, aucun échec, sur dix-neuf fichiers de tests de la version ci-dessus.
+- [Vérification GitHub sur checkout propre](https://github.com/talysssanna43-cell/auto-cole/actions/runs/48365995414) : **31 tests réussis**, aucun échec ni test sauté. Vingt-neuf recoupent les tests ciblés ; deux scénarios PostgreSQL supplémentaires s’y ajoutent.
+- Le contrôle PostgreSQL GitHub utilise uniquement une base temporaire synthétique. Il vérifie conversion des empreintes, droits, concurrence et refus d’activation d’une inscription payante sans preuve d’e-mail.
+- Les 81 scripts/styles ont été reconstruits ; **229 dépendances statiques vérifiées** sur disque.
+- Le code navigateur effectivement servi est référencé par `inscription.html` et le manifeste ; le jeton du lien d’inscription est capturé puis retiré avant les ressources externes.
+- Les codes et liens sont liés à l’adresse et consommés atomiquement une seule fois. Le lien ne peut pas servir au rétablissement du mot de passe, son empreinte ayant un domaine HMAC distinct.
+- La copie locale de travail est synchronisée ; les six documents sans rapport et les médias privés sont préservés.
+- Revue indépendante terminée sur les derniers correctifs : aucun blocage concret restant dans ce périmètre. Elle a confirmé le contrôle ZIP avec un CV standard python-docx, les échecs attendus sur les sources vulnérables et la reprise de l’envoi après refus global. Le blocage par consommation anticipée du quota destinataire a été reproduit puis corrigé dans la version finale.
 
-Les migrations, droits et données réels restent à vérifier au moment de l’installation. L’ancienne clé Stripe et l’historique Git relèvent toujours du guide de la première livraison.
+Ces essais utilisent des identités et fournisseurs simulés, sans requêtes d’exploitation sur le site en production. La suite intégrale du dépôt et le fonctionnement réel des fournisseurs ne sont pas déclarés entièrement vérifiés.
 
-## Constats nouveaux conservés ouverts, hors des dix corrections
+## Contre-audits et limites de leur preuve
 
-Le propriétaire a demandé de terminer uniquement les dix corrections. Ces nouveaux constats restent visibles et ne sont ni acceptés comme risques ni masqués :
+- [Audit complet](https://chatgpt.com/codex/cloud/security/runs/wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7), cible `b8f555a470ec83a6eeb174f16317bd6ebb50d24f` : six constats.
+- [Audit ciblé suivant](https://chatgpt.com/codex/cloud/security/runs/wfr_5edce57f8ee1aa4b292502e7f2ec83854751e0c89012ab672eb17c4ca303c187), cible `360aec86588310043b3325bc0c67fbea51628e55` : quatre constats.
+- [Dernier audit ciblé](https://chatgpt.com/codex/cloud/security/runs/wfr_17a0dff018d29e04b5df72a6ee77f00af0c57d248ac6f1aaf727f3de309a8145), cible `f4324d0794eeeed8473398b73f4eb6a306ef20cb` : trois constats. Le plafonnement d’envoi et l’ambiguïté ZIP ont été corrigés depuis cette cible, puis contrôlés par les tests et la revue du correctif. Le contenu actif des formats valides reste ouvert.
 
-- Priorité élevée : collision de noms entre moniteurs dans les bilans et la liste des cours en attente ; les accès doivent reposer sur l’identifiant du moniteur, et les anciens libellés doivent être non ambigus. Fichiers `_lib/pending-lesson-reports.js` et `instructor-lesson-report.js`.
-- Priorité moyenne : remboursement ou litige de paiement ne révoquant pas les droits et écritures associés.
-- Priorité moyenne : agrégations coûteuses de l’annuaire public des moniteurs, sans budget serveur partagé.
-- Priorité moyenne : justificatifs d’annulation acceptant des fichiers arbitraires transmis ensuite à l’équipe.
-- L’alerte `ws` ci-dessus reste ouverte conformément au choix explicite de ne pas ajouter cette mise à jour.
+Ces scans Cloud sont terminés et leurs rapports complets sont conservés. Ils ne constituent pas un nouveau scan Cloud de la version finale ni une preuve de correction en production. Les statuts locaux ne clôturent pas automatiquement les constats dans Daybreak.
 
-Les deux prolongements des points 4/5 et 10 ont été corrigés dans le périmètre : vérification des inscriptions payantes et contrôle des répertoires OLE (VBA, Macros, ObjectPool, objets embarqués, cycles et bornes). Les documents Word ordinaires, PDF, images et RTF usuels restent acceptés par les contrôles ciblés.
+## Nouveaux constats conservés ouverts
+
+Ils sont distincts du périmètre des dix correctifs. Ils ne sont ni masqués ni acceptés comme risques.
+
+| Priorité | Constat |
+| --- | --- |
+| Élevée | [Homonymes de moniteurs : accès aux bilans et cours d’un autre moniteur](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7%3Awfo_d93d56e54ca20983b945a6f22f18c272fe7022f38ea4abe43b5b94553e086944%3Aocc_70624f76522fe342304f657d) |
+| Moyenne | [Droits et écritures conservés après remboursement ou litige](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7%3Awfo_d93d56e54ca20983b945a6f22f18c272fe7022f38ea4abe43b5b94553e086944%3Aocc_68dbcd39be58770b7eb3b65a) |
+| Moyenne | [Agrégations coûteuses de l’annuaire public des moniteurs](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7%3Awfo_d93d56e54ca20983b945a6f22f18c272fe7022f38ea4abe43b5b94553e086944%3Aocc_82e6d60735751e973e75e80c) |
+| Moyenne | [Fichiers arbitraires dans les justificatifs d’annulation](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_ce625da15402bc66aea9dd261521ff099af3a492b0d12b55aeca8f81a7893ce7%3Awfo_d93d56e54ca20983b945a6f22f18c272fe7022f38ea4abe43b5b94553e086944%3Aocc_c0b4e1598afb879c648deae9) |
+| Moyenne | [Quota de candidature consommé avant validation](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_5edce57f8ee1aa4b292502e7f2ec83854751e0c89012ab672eb17c4ca303c187%3Awfo_d11e9dc5b7ff19bdf00c4ab77874a200147b7a9bc69791470de57f2e13e3f46e%3Aocc_66486c898be7a7601111f4b6) |
+| Moyenne | [Identité et libellés de facturation fournis par le client](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_5edce57f8ee1aa4b292502e7f2ec83854751e0c89012ab672eb17c4ca303c187%3Awfo_d11e9dc5b7ff19bdf00c4ab77874a200147b7a9bc69791470de57f2e13e3f46e%3Aocc_ea8d718c214c2ead4d576ee6) |
+| Moyenne | [Contenu actif dans des documents natifs pourtant valides](https://chatgpt.com/mcp-app/connector_openai_defense_factory/open_defense_factory#/findings/raw/rf_wfr_17a0dff018d29e04b5df72a6ee77f00af0c57d248ac6f1aaf727f3de309a8145%3Awfo_66f53d7013036ef32aae63b7aa4b39936ac69e9f2a26bd02c613a1589d2f3b76%3Aocc_91cfc5acf9535c6ade62422a) |
+
+L’alerte de dépendance [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) reste également ouverte : `ws` est conservé en **8.21.3**, conformément au choix explicite de ne pas ajouter sa mise à jour. La présence du paquet ne démontre pas à elle seule une attaque réalisable dans les fonctions examinées.
+
+## Installation coordonnée, après autorisation
+
+1. Conserver les quatre migrations du [premier guide](security-remediation-20261208.md).
+2. Ajouter dans l’ordre `supabase/migrations/20261208140819_remaining_security_email_and_legacy_credentials.sql`, puis `supabase/migrations/20261208151351_paid_registration_email_activation_guard.sql`.
+3. Dans un contexte serveur privé autorisé, lancer `node scripts/migrate-legacy-registration-passwords.cjs --execute` avant le nouveau login ; vérifier qu’aucune valeur `inscription_notifications.user_password IS NOT NULL` ne subsiste. Le mode sans --execute compte au plus les cent premières lignes et n’écrit rien.
+4. Installer ensemble fonctions, dépendances verrouillées et fichiers navigateur construits. Vérifier la configuration Resend et l’URL publique de confiance. Les anciens paiements sans preuve d’e-mail passent au rapprochement par l’agence.
+5. Installer le prompt Emma avec le script existant lors de cette installation, puis vérifier les routes, droits et en-têtes.
+
+Cette branche de correction exclut des médias privés et ne constitue pas un paquet de publication complet. Les droits et migrations réels, la révocation de l’ancienne clé Stripe et l’historique Git restent à vérifier selon le premier guide.
+
+## Espace disque
+
+La suppression des trois bases temporaires arrêtées a été refusée par le contrôle automatique (`blocked by policy`). Aucun de ces dossiers n’a été supprimé. L’espace libéré ensuite a permis la synchronisation locale et les vérifications.
