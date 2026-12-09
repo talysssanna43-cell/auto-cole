@@ -381,6 +381,21 @@ test('verification delivery is capped across IPs without invalidating mailbox pr
  const empty=syntheticDb();assert.equal((await blocked.verifyRegistrationEmail(empty,{}, {},'global@example.invalid')).statusCode,202);
  assert.equal(empty.tokens.length,0);
 });
+test('global admission denial does not consume an undelivered recipient allowance',async()=>{
+ let now=Date.now();const Clock=class extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}};
+ const limiter=load('netlify/functions/_lib/rate-limit.js',{}, {Date:Clock});
+ const seed={headers:{'x-nf-client-connection-ip':'203.0.113.201'}};
+ for(let i=0;i<60;i++)assert.equal((await limiter.consumeRateLimit(seed,{scope:'registration-email-global',identifier:'all-destinations',limit:60,windowMs:60000})).allowed,true);
+ const db=syntheticDb(),mails=[];
+ const api=load('netlify/functions/_lib/registration-email-verification.js',{
+ './rate-limit':limiter,'./auth':{getEnv:key=>({APP_SESSION_SECRET:'synthetic-session-secret-at-least-32-chars',RESEND_API_KEY:'synthetic',RESEND_FROM_EMAIL:'from@example.invalid'}[key]||'')}
+ },{Date:Clock,fetch:async(url,options)=>{mails.push(JSON.parse(options.body));return {ok:true}}});
+ for(let i=1;i<=3;i++)assert.equal((await api.verifyRegistrationEmail(db,{headers:{'x-nf-client-connection-ip':'203.0.113.'+i}},{},'admission@example.invalid')).statusCode,202);
+ assert.equal(mails.length,0);assert.equal(db.tokens.length,0);
+ now+=61000;
+ assert.equal((await api.verifyRegistrationEmail(db,{headers:{'x-nf-client-connection-ip':'203.0.113.204'}},{},'admission@example.invalid')).statusCode,202);
+ assert.equal(mails.length,1);assert.equal(db.tokens.length,2);
+});
 test('registration mail capability is stripped before external resources and forwarded in the form body',()=>{
  const html=read('inscription.html'),script=html.match(/<script>([\s\S]*?)<\/script>/)[1],changes=[];
  const token='x'.repeat(43),window={},location={hash:'#registration-email-link='+token,pathname:'/inscription.html',search:''};

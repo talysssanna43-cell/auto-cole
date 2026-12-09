@@ -43,10 +43,10 @@ async function verifyRegistrationEmail(db, event, body, email) {
     const pending=()=>response(202,{ok:true,verification_required:true,challenge_id:challenge});
     // Admission never depends on this destination budget: any prior mail link
     // stays usable for the whole window, from a different browser or IP.
-    const destination=await consumeRateLimit(event,{scope:'registration-email-destination',identifier:email,limit:3,windowMs:1800000});
-    if(!destination.allowed)return pending();
     const global=await consumeRateLimit(event,{scope:'registration-email-global',identifier:'all-destinations',limit:60,windowMs:60000});
     if(!global.allowed)return pending();
+    const destination=await consumeRateLimit(event,{scope:'registration-email-destination',identifier:email,limit:3,windowMs:1800000});
+    if(!destination.allowed)return pending();
     const apiKey=getEnv('RESEND_API_KEY'),from=getEnv('RESEND_FROM_EMAIL');
     if (!apiKey || !from) throw new Error('EMAIL_VERIFICATION_UNAVAILABLE');
     const code=String(crypto.randomInt(1000000)).padStart(6,'0');
