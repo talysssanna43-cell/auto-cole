@@ -26,6 +26,8 @@ test('upload allowance is atomic, persistent and service-only; expense owners pr
   `);
   const migration=fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261210083343_instructor_ownership_and_document_upload_allowance.sql'),'utf8');
   const before=(await pool.query('SELECT * FROM expenses')).rows[0];
+  // Supabase's existing default ACLs grant service_role ALL on new tables.
+  await pool.query('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role; ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO anon,authenticated,service_role;');
   await pool.query(migration);await pool.query(migration);
   const after=(await pool.query('SELECT * FROM expenses')).rows[0];
   assert.deepEqual(after,{...before,instructor_id:null});

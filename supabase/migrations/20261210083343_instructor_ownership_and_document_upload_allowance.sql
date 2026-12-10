@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.student_document_upload_allowances (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 ALTER TABLE public.student_document_upload_allowances ENABLE ROW LEVEL SECURITY;
-REVOKE ALL ON public.student_document_upload_allowances FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.student_document_upload_allowances FROM PUBLIC, anon, authenticated, service_role;
 GRANT SELECT, INSERT, UPDATE ON public.student_document_upload_allowances TO service_role;
 
 CREATE OR REPLACE FUNCTION public.reserve_student_document_upload(p_user_id bigint)
