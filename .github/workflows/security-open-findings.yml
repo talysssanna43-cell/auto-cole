@@ -53,7 +53,9 @@ jobs:
       - name: Install the pinned isolated PostgreSQL test driver
         run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
       - name: Test attack boundaries, ordinary flows and concurrent writes
-        run: node --test tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js tests/security-five-findings.test.js tests/security-five-findings-postgres.test.js tests/professional-contract-stripe.test.js tests/student-document-storage.test.js
+        # PostgreSQL roles are cluster-wide even though each file gets its own database.
+        # Keep file setup sequential; concurrent-write assertions inside each test remain active.
+        run: node --test --test-concurrency=1 tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js tests/security-five-findings.test.js tests/security-five-findings-postgres.test.js tests/professional-contract-stripe.test.js tests/student-document-storage.test.js
       - name: Record production dependency advisories
         if: always()
         continue-on-error: true
