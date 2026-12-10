@@ -2,6 +2,7 @@ const { reportObjectiveIds } = require('./student-journey');
 const { NOTIFICATION_START } = require('./notification-start');
 const { unitAssessmentComplete } = require('./supplemental-unit-assessment');
 const { annotateLessonAttendance, isAbsent } = require('./lesson-attendance');
+const { trustedInstructorLabels, instructorOwnsSlot } = require('./instructor-identity');
 
 function isComplete(report) {
     if (report?.assessment_source === 'standalone_admin') return false;
@@ -34,17 +35,24 @@ async function loadTransferredMockSlotIds(supabase, lessons) {
 }
 
 async function loadPendingReports(supabase, instructor) {
-    const names = instructor && [instructor.prenom, `${instructor.prenom || ''} ${instructor.nom || ''}`.trim()].filter(Boolean);
+    let labels;
     const pending = [];
     const cutoff = new Date().toISOString();
     for (let offset = 0; ; offset += 200) {
         let query = supabase.from('slots')
             .select('id,start_at,end_at,instructor,instructor_id,reservations(id,email,first_name,last_name,status)');
-        if (names) query = query.in('instructor', names);
+        // Only a database UUID is interpolated; display names never enter filter syntax.
+        if (instructor && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(String(instructor.id))) {
+            query = query.or(`instructor_id.eq.${instructor.id},instructor_id.is.null`);
+        }
         const { data: slots, error } = await query.gte('end_at', NOTIFICATION_START).lte('end_at', cutoff)
             .order('start_at', { ascending: false }).order('id', { ascending: true }).range(offset, offset + 199);
         if (error) throw error;
-        let lessons = (slots || []).flatMap(slot => {
+        if (instructor && labels === undefined && (slots || []).some(slot => slot.instructor_id == null)) {
+            labels = await trustedInstructorLabels(supabase, instructor);
+        }
+        const ownedSlots = instructor ? (slots || []).filter(slot => instructorOwnsSlot(slot, instructor, labels)) : slots || [];
+        let lessons = ownedSlots.flatMap(slot => {
             const reservations = (slot.reservations || []).filter(r => ['upcoming', 'booked', 'pending', 'done', 'completed'].includes(r.status));
             return reservations.length === 1 && reservations[0].email ? [{ slot, reservation: reservations[0] }] : [];
         });

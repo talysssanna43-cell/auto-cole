@@ -14,10 +14,6 @@ function validDate(value) {
     return Boolean(dateOnly(value));
 }
 
-function instructorNameFromSession(session) {
-    return clean(session.profile?.instructor_name || session.profile?.prenom || session.email, 120);
-}
-
 function buildMotif(body) {
     const kind = clean(body.kind, 40) === 'incident' ? 'Incident vehicule' : 'Ticket essence';
     const pieces = [
@@ -46,14 +42,18 @@ exports.handler = async (event) => {
         const supabase = getSupabaseAdmin();
         await assertSessionActive(session, supabase);
 
-        const instructorName = instructorNameFromSession(session);
-        if (!instructorName) return response(403, { ok: false, error: 'INSTRUCTOR_NOT_FOUND' });
+        const emailPattern = String(session.email || '').trim().replace(/[\\%_]/g, '\\$&');
+        const { data: instructor, error: identityError } = await supabase.from('instructors')
+            .select('id,prenom,nom').ilike('email', emailPattern).maybeSingle();
+        if (identityError) throw identityError;
+        if (!instructor?.id) return response(403, { ok: false, error: 'INSTRUCTOR_NOT_FOUND' });
+        const instructorName = clean(instructor.prenom || [instructor.prenom, instructor.nom].filter(Boolean).join(' '), 120);
 
         if (event.httpMethod === 'GET') {
             const { data, error } = await supabase
                 .from('expenses')
                 .select('id, motif, montant, date, created_at, photo_url, instructor_name')
-                .eq('instructor_name', instructorName)
+                .eq('instructor_id', instructor.id)
                 .order('date', { ascending: false })
                 .order('created_at', { ascending: false })
                 .limit(30);
@@ -92,6 +92,7 @@ exports.handler = async (event) => {
         const { data, error } = await supabase
             .from('expenses')
             .insert({
+                instructor_id: instructor.id,
                 instructor_name: instructorName,
                 motif: buildMotif(body),
                 montant: Number(amount.toFixed(2)),
@@ -104,6 +105,9 @@ exports.handler = async (event) => {
         if (error) throw error;
         return response(200, { ok: true, expense: data });
     } catch (error) {
+        if (['42703', 'PGRST204'].includes(error.code) && /instructor_id/i.test(error.message || '')) {
+            return response(503, { ok: false, error: 'INSTRUCTOR_EXPENSE_MIGRATION_REQUIRED' });
+        }
         const authErrors = ['AUTH_REQUIRED', 'INVALID_SESSION', 'SESSION_EXPIRED', 'FORBIDDEN', 'ACCOUNT_DISABLED'];
         const status = authErrors.includes(error.message) ? 401 : 500;
         console.error('instructor-expenses:', error.message);

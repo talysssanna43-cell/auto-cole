@@ -54,11 +54,12 @@ async function verifyCapturedIntent(stripe, intent, intentId, amountCents, valid
         reversed: charge.refunded === true || Number(charge.amount_refunded || 0) > 0 || charge.disputed === true };
 }
 
-async function verifyCapturedCheckout(stripe, session, validateIntent, intentObject, mismatch = 'CONTRACT_CHECKOUT_MISMATCH') {
+async function verifyCapturedCheckout(stripe, session, validateIntent, mismatch = 'CONTRACT_CHECKOUT_MISMATCH') {
     if (session.payment_status !== 'paid' || session.status !== 'complete') return null;
     const intentId = providerId(session.payment_intent);
     if (!INTENT.test(intentId)) throw Error(mismatch);
-    const intent = intentObject?.id === intentId ? intentObject : await stripe.paymentIntents.retrieve(intentId);
+    // Webhook objects describe the event time. Always refresh before first settlement.
+    const intent = await stripe.paymentIntents.retrieve(intentId);
     return verifyCapturedIntent(stripe, intent, intentId, session.amount_total, validateIntent, mismatch);
 }
 
@@ -74,10 +75,11 @@ async function verifyPriorProfessionalReceipt(stripe, receipt) {
     if (captured.reversed) throw Error(mismatch);
 }
 
-async function settleCheckout(db, stripe, session, eventId, intentObject) {
+async function settleCheckout(db, stripe, session, eventId) {
     const meta = verifyCheckout(session);
-    const captured = await verifyCapturedCheckout(stripe, session, intent => matchingMetadata(paymentMetadata(intent), meta), intentObject);
+    const captured = await verifyCapturedCheckout(stripe, session, intent => matchingMetadata(paymentMetadata(intent), meta));
     if (!captured) return null;
+    if (captured.reversed) throw Error('CONTRACT_PAYMENT_REVERSED');
     return contractPaymentRpc(db, meta.contract_id, normalizeEmail(meta.customer_email), 'settle', {
         order_id: meta.order_id, checkout_session_id: session.id, payment_intent_id: captured.payment_intent_id, paid_at: captured.paid_at,
         amount_cents: session.amount_total, currency: session.currency,
@@ -107,7 +109,7 @@ async function processContractStripeEvent(db, stripe, event) {
             // Stripe may deliver the intent event before Checkout finalizes its Session.
             throw Error('CONTRACT_CHECKOUT_CONFIRMATION_PENDING');
         }
-        return settleCheckout(db, stripe, session, event.id, object);
+        return settleCheckout(db, stripe, session, event.id);
     }
     return null;
 }

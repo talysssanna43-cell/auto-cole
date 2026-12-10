@@ -55,6 +55,13 @@ async function issueUpload(db, input, options = {}) {
     if (size > MAX_BYTES) throw fail('DOCUMENT_TOO_LARGE');
     const {secret, now} = settings(options);
     const path = `${owner}/${key}/${crypto.randomUUID()}`;
+    // Charge a full bucket-sized capability, not the untrusted declared size.
+    // Never refund: an issued URL may outlive this ticket or finish after a timeout.
+    let allowance;
+    try { allowance = await db.rpc('reserve_student_document_upload', { p_user_id: owner }); }
+    catch { throw fail('DOCUMENT_STORAGE_UNAVAILABLE'); }
+    if (allowance.error || ![true, false].includes(allowance.data)) throw fail('DOCUMENT_STORAGE_UNAVAILABLE');
+    if (!allowance.data) throw fail('DOCUMENT_UPLOAD_QUOTA_EXCEEDED');
     const signed = await db.storage.from(BUCKET).createSignedUploadUrl(path, {upsert: false});
     if (signed.error || !signed.data?.signedUrl) throw fail('DOCUMENT_STORAGE_UNAVAILABLE');
     const ticket = sign({purpose: PURPOSE, userId: owner, email, key, path, name: cleanName(input.name), type, size, iat: now, exp: now + TICKET_TTL_SECONDS}, secret);

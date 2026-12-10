@@ -363,7 +363,8 @@ exports.handler = async (event) => {
             if (!id) return response(400, { ok: false, error: 'ID_REQUIRED' });
             const { error } = await supabase
                 .from('instructors')
-                .delete()
+                // Retain identity history so recycled names cannot inherit old records.
+                .update({ is_active: false })
                 .eq('id', id);
             if (error) throw error;
             return response(200, { ok: true });

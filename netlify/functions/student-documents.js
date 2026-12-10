@@ -134,9 +134,9 @@ function createHandler({ getDb = getSupabaseAdmin, documentStorage = storage, au
         } catch(error) {
             console.error('student-documents:',error.message);
             const auth = ['AUTH_REQUIRED','INVALID_SESSION','SESSION_EXPIRED','FORBIDDEN','ACCOUNT_DISABLED','INSCRIPTION_PENDING','INSCRIPTION_REJECTED'].includes(error.message);
-            const known = ['INVALID_DOCUMENT_UPLOAD','DOCUMENT_UPLOAD_EXPIRED','DOCUMENT_STORAGE_UNAVAILABLE','DOCUMENT_UNSUPPORTED_TYPE','DOCUMENT_TOO_LARGE','DOCUMENT_READ_FAILED','INVALID_DOCUMENT','INVALID_REQUEST','DOCUMENT_CHANGED','DOCUMENT_NOT_FOUND','DOCUMENT_ALREADY_ACCEPTED','STUDENT_NOT_FOUND'].find(code => String(error.message).includes(code));
+            const known = ['INVALID_DOCUMENT_UPLOAD','DOCUMENT_UPLOAD_EXPIRED','DOCUMENT_STORAGE_UNAVAILABLE','DOCUMENT_UPLOAD_QUOTA_EXCEEDED','DOCUMENT_UNSUPPORTED_TYPE','DOCUMENT_TOO_LARGE','DOCUMENT_READ_FAILED','INVALID_DOCUMENT','INVALID_REQUEST','DOCUMENT_CHANGED','DOCUMENT_NOT_FOUND','DOCUMENT_ALREADY_ACCEPTED','STUDENT_NOT_FOUND'].find(code => String(error.message).includes(code));
             const missing = migrationMissing(error);
-            const status=auth?401:missing||known==='DOCUMENT_STORAGE_UNAVAILABLE'?503:known==='DOCUMENT_TOO_LARGE'?413:known==='DOCUMENT_UNSUPPORTED_TYPE'?415:known==='DOCUMENT_READ_FAILED'?502:['STUDENT_NOT_FOUND','DOCUMENT_NOT_FOUND'].includes(known)?404:known==='DOCUMENT_CHANGED'?409:known?400:500;
+            const status=auth?401:missing||known==='DOCUMENT_STORAGE_UNAVAILABLE'?503:known==='DOCUMENT_UPLOAD_QUOTA_EXCEEDED'?429:known==='DOCUMENT_TOO_LARGE'?413:known==='DOCUMENT_UNSUPPORTED_TYPE'?415:known==='DOCUMENT_READ_FAILED'?502:['STUDENT_NOT_FOUND','DOCUMENT_NOT_FOUND'].includes(known)?404:known==='DOCUMENT_CHANGED'?409:known?400:500;
             return response(status,
                 {ok:false,error:auth ? 'AUTH_REQUIRED' : known || (missing ? 'DOCUMENT_MIGRATION_REQUIRED' : 'STUDENT_DOCUMENTS_FAILED')});
         }

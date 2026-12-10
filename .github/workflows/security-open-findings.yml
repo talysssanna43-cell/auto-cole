@@ -9,10 +9,14 @@ on:
       - 'assets/js/reset-password.js'
       - 'assets/js/paypal-registration.js'
       - 'assets/js/stripe-installments-payment.js'
+      - 'assets/js/student-profile-upgrade.js'
       - 'assets/performance/**'
       - 'inscription.html'
       - 'supabase/migrations/**'
       - 'tests/security-open-audit*'
+      - 'tests/security-five-findings*'
+      - 'tests/professional-contract-stripe.test.js'
+      - 'tests/student-document-storage.test.js'
       - 'tests/helpers/postgres-ci.mjs'
 permissions:
   contents: read
@@ -49,7 +53,7 @@ jobs:
       - name: Install the pinned isolated PostgreSQL test driver
         run: npm install --no-save --package-lock=false --ignore-scripts pg@8.16.3
       - name: Test attack boundaries, ordinary flows and concurrent writes
-        run: node --test tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js
+        run: node --test tests/security-open-audit.test.js tests/security-open-audit-postgres.test.js tests/security-five-findings.test.js tests/security-five-findings-postgres.test.js tests/professional-contract-stripe.test.js tests/student-document-storage.test.js
       - name: Record production dependency advisories
         if: always()
         continue-on-error: true

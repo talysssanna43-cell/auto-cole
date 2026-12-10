@@ -75,9 +75,9 @@ function harness(options = {}) {
                 if (table === 'slots') {
                     if (selectedFields === 'id,reservations(email,status)') return { data:
                         options.otherInstructor ? [] : [{ id: slotId, reservations: [{ email: 'student@example.invalid', status: 'upcoming' }] }] };
-                    if (!options.admin) assert.deepEqual(Array.from(filters.find(([key]) => key === 'instructor')[1]), [caller.prenom, `${caller.prenom} ${caller.nom}`]);
+                    assert.equal(filters.some(([key]) => key === 'instructor'), false, 'display names are not an authorization filter');
                     if (options.groupSlots) return { data: options.groupSlots.find(slot => slot.id === filters.find(([key]) => key === 'id')?.[1]) || null };
-                    return { data: options.otherInstructor ? null : { id: slotId, instructor:options.slotLabel || 'Nail', instructor_id: options.slotInstructorId, start_at: options.startAt || (options.future ? '2099-01-01T09:00:00Z' : '2026-01-01T09:00:00Z'), end_at: options.endAt || (options.future ? '2099-01-01T09:45:00Z' : '2026-01-01T09:45:00Z'), reservations: [
+                    return { data: options.otherInstructor ? null : { id: slotId, instructor:options.slotLabel || 'Nail', instructor_id: Object.hasOwn(options,'slotInstructorId') ? options.slotInstructorId : caller.id, start_at: options.startAt || (options.future ? '2099-01-01T09:00:00Z' : '2026-01-01T09:00:00Z'), end_at: options.endAt || (options.future ? '2099-01-01T09:45:00Z' : '2026-01-01T09:45:00Z'), reservations: [
                         { id: 'cancelled', email: 'wrong@example.invalid', status: 'cancelled' },
                         { id: booked, email: 'student@example.invalid', user_id: options.reservationUserId, created_at: options.reservationCreatedAt,
                             status: 'upcoming', lesson_contract_id: options.lessonContractId || null }
@@ -176,7 +176,7 @@ test('private notes are blocked for unauthorised roles, replaced reservations an
         [{ unauthorized: true }, 401], [{ otherInstructor: true }, 404], [{ reservationUserId: 65 }, 503],
         [{ reservationId: '33333333-3333-4333-8333-333333333333' }, 404],
         [{ reservationUserId: null, reservationCreatedAt: '2025-11-30T10:00:00Z' }, 503],
-        [{ slotInstructorId: null, slotLabel: 'Test', legacyInstructorMatches: [instructor, { ...instructor, id: 2 }] }, 503]
+        [{ slotInstructorId: null, slotLabel: 'Test', legacyInstructorMatches: [instructor, { ...instructor, id: 2 }] }, 404]
     ]) {
         const h = harness({ ...options, ...overrides });
         assert.equal((await h.call(save)).status, status);

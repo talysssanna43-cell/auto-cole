@@ -859,6 +859,7 @@
     }
 
     function documentErrorMessage(error) {
+        if (error.message === 'DOCUMENT_UPLOAD_QUOTA_EXCEEDED') return 'La limite de transferts de ton dossier est atteinte. Contacte l’auto-école pour poursuivre. Tes documents sont conservés.';
         if (error.message === 'DOCUMENT_TOO_LARGE') return 'Fichier trop lourd : choisis un fichier de 20 Mo maximum.';
         if (['DOCUMENT_UPLOAD_TICKET_EXPIRED', 'DOCUMENT_UPLOAD_EXPIRED'].includes(error.message)) return 'Le délai de transfert a expiré. Ta sélection est conservée : clique sur « Valider et envoyer le dossier » pour réessayer.';
         if (error.message === 'DOCUMENT_STORAGE_UNAVAILABLE') return 'Le transfert sécurisé des fichiers est momentanément indisponible. Ta sélection est conservée : réessaie dans quelques instants.';

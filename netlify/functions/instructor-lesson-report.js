@@ -276,16 +276,16 @@ async function loadInstructor(supabase, session) {
 }
 
 async function loadLesson(supabase, slotId, instructor) {
-    const names = instructor && [instructor.prenom, `${instructor.prenom || ''} ${instructor.nom || ''}`.trim()].filter(Boolean);
-    let query = supabase.from('slots')
+    const query = supabase.from('slots')
         .select('id,start_at,end_at,status,instructor,instructor_id,reservations(id,email,user_id,created_at,first_name,last_name,status,lesson_contract_id)')
         .eq('id', slotId);
-    if (names) query = query.in('instructor', names);
     const { data, error } = await query.maybeSingle();
     if (error) throw error;
+    const { trustedInstructorLabels, instructorOwnsSlot } = require('./_lib/instructor-identity');
+    const labels = instructor && data && data.instructor_id == null ? await trustedInstructorLabels(supabase, instructor) : [];
     const reservations = (data?.reservations || []).filter((row) => ['upcoming', 'booked', 'pending', 'done', 'completed'].includes(row.status));
     const reservation = reservations.length === 1 ? reservations[0] : null;
-    if (!data || (instructor && data.instructor_id != null && String(data.instructor_id) !== String(instructor.id))
+    if (!data || (instructor && !instructorOwnsSlot(data, instructor, labels))
         || !reservation?.id || !reservation.email) throw new Error('LESSON_NOT_FOUND');
     return { slot: data, reservation };
 }

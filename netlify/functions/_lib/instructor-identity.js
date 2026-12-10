@@ -17,4 +17,11 @@ async function trustedInstructorLabels(supabase, profile) {
         });
 }
 
-module.exports = { trustedInstructorLabels, nameKey };
+function instructorOwnsSlot(slot, profile, trustedLabels = []) {
+    if (!slot || !profile?.id) return false;
+    if (slot.instructor_id != null) return String(slot.instructor_id) === String(profile.id);
+    const label = nameKey(slot.instructor);
+    return Boolean(label) && trustedLabels.some(value => nameKey(value) === label);
+}
+
+module.exports = { trustedInstructorLabels, nameKey, instructorOwnsSlot };
